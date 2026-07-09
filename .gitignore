@@ -1,0 +1,17 @@
+# Java / Spring Boot
+backend/target/
+backend/.idea/
+backend/*.iml
+
+# Angular
+frontend/node_modules/
+frontend/.angular/
+frontend/dist/
+
+# Python
+ai-service/venv/
+ai-service/__pycache__/
+
+# Général
+.env
+*.log
