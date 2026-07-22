@@ -3,49 +3,63 @@ package com.tenderai.tenderai_backend.entities;
 import com.tenderai.tenderai_backend.enums.*;
 import jakarta.persistence.*;
 import lombok.*;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.sql.Date;
 
 @Entity
-@Table(name="exigence")
-@EntityListeners(AuditingEntityListener.class)
-@Data
+@Table(name = "exigence")
+@NoArgsConstructor
+@AllArgsConstructor
+@Getter
+@Setter
+@Builder
 public class Exigence {
+
     @Id
-    @GeneratedValue(strategy=GenerationType.IDENTITY)
-    @Column(name="id_exigence")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_exigence")
     private Long idExigence;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name="type_exigence")
+    private Long idAppelOffres;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "idAppelOffres",referencedColumnName="id_appel_offres", insertable = false,updatable = false)
+    private AppelOffres appelOffres;
+
+    private Long idLot;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "idLot",referencedColumnName="id_lot", insertable = false,updatable = false)
+    private Lot lot;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_type_exigence", nullable = false)
     private TypeExigence type;
 
-    @Column(name="libelle")
+    @Column(name = "libelle", nullable = false, length = 255)
     private String libelle;
 
-    @Column(name="description")
+    @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
-    @Column(name="niveau")
-    private int niveau;
+    @ManyToOne
+    @JoinColumn(name = "id_niveau", nullable = false)
+    private Niveau niveau;
 
     @Enumerated(EnumType.STRING)
-    @Column(name="origine")
+    @Column(name = "origine", nullable = false, length = 20)
     private OrigineDonnee origine;
 
-    @Column(name="page_source")
-    private int pageSource;
+    @Column(name = "page_source")
+    private Integer pageSource;
+
+    @Column(name = "date_creation", nullable = false, updatable = false)
+    private Date dateCreation ;
 
     @Enumerated(EnumType.STRING)
-    @Column(name="statut_validation")
+    @Column(name = "statut_validation", nullable = false, length = 3)
     private StatutValidation statutValidation;
 
-    @Column(name="traite_par")
+    @Column(name = "traite_par")
     private String traitePar;
-
-    @CreatedDate
-    @Column(name = "date_creation", nullable = false, updatable = false)
-    private LocalDateTime dateCreation;
 }
