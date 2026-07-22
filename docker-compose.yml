@@ -1,0 +1,29 @@
+services:
+  tenderai-db:
+    image: postgres:16
+    container_name: tenderai-db
+    environment:
+      POSTGRES_PASSWORD: motdepasse
+      POSTGRES_DB: tenderai
+    ports:
+      - "5432:5432"
+    volumes:
+      - tenderai_pgdata:/var/lib/postgresql/data
+
+  tenderai-keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: tenderai-keycloak
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - "8081:8080"
+    command: start-dev
+    volumes:
+      - tenderai_keycloak_data:/opt/keycloak/data
+
+volumes:
+  tenderai_pgdata:
+    external: true
+    name: a4ceec4dbb8142c6878015ac481616ba3d7fc4418fa2930f190c161ed20a48be
+  tenderai_keycloak_data:
