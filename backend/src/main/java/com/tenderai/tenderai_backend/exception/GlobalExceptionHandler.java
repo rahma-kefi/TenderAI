@@ -1,4 +1,30 @@
 package com.tenderai.tenderai_backend.exception;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.time.Instant;
+import java.util.Map;
+
+@RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(RessourceIntrouvableException.class)
+    public ResponseEntity<Map<String, Object>> gererIntrouvable(RessourceIntrouvableException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(corps(ex.getMessage()));
+    }
+
+    @ExceptionHandler(TransitionInvalideException.class)
+    public ResponseEntity<Map<String, Object>> gererTransitionInvalide(TransitionInvalideException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(corps(ex.getMessage()));
+    }
+
+    private Map<String, Object> corps(String message) {
+        return Map.of(
+                "timestamp", Instant.now().toString(),
+                "message", message
+        );
+    }
 }

@@ -5,16 +5,25 @@ import lombok.*;
 
 @Entity
 @Table(name="lot")
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class Lot {
     @Id
     @GeneratedValue(strategy= GenerationType.IDENTITY)
     @Column(name="id_lot")
     private Long idLot;
 
-    @Column(name="numero")
+    private Long idAppelOffres;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "idAppelOffres",referencedColumnName="id_appel_offres", insertable = false,updatable = false)
+    private AppelOffres appelOffres;
+
+    @Column(name="numero", nullable = false, length = 50)
     private String numero;
 
-    @Column(name="intitulé")
-    private String intitulé;
+    @Column(name="intitule", nullable = false, length = 255)
+    private String intitule;
 }

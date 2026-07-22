@@ -5,14 +5,17 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import com.tenderai.tenderai_backend.enums.StatutTraitement;
 
 @Entity
 @Table(name="appel_offres")
 @EntityListeners(AuditingEntityListener.class)
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class AppelOffres {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -31,18 +34,18 @@ public class AppelOffres {
     @Column(name = "date_limite_reponse", nullable = false)
     private LocalDate dateLimiteReponse;
 
-    @CreatedDate
     @Column(name = "date_televersement", nullable = false, updatable = false)
-    private LocalDateTime dateTeleversement;
+    @Builder.Default
+    private LocalDateTime dateTeleversement = LocalDateTime.now();
 
     @Column(name = "budget_estime", precision = 15, scale = 2)
     private BigDecimal budgetEstime;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "statut", nullable = false, length = 3)
+    @Builder.Default
     private StatutTraitement statut = StatutTraitement.TEL;
 
-    @Lob
     @Column(name = "contenu_document", nullable = false)
     private byte[] contenuDocument;
 

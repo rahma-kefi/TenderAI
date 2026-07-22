@@ -1,47 +1,59 @@
 package com.tenderai.tenderai_backend.entities;
 
+import com.tenderai.tenderai_backend.common.Auditable;
 import com.tenderai.tenderai_backend.enums.OrigineDonnee;
 import com.tenderai.tenderai_backend.enums.StatutValidation;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
-import org.springframework.data.annotation.CreatedDate;
+import lombok.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name="jalon")
-@Data
-public class Jalon {
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Jalon  {
     @Id
     @GeneratedValue(strategy= GenerationType.IDENTITY)
     @Column(name="id_jalon")
     private Long idJalon;
 
-    @Column(name="libelle")
+    private Long idAppelOffres;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "idAppelOffres",referencedColumnName="id_appel_offres", insertable = false,updatable = false)
+    private AppelOffres appelOffres;
+
+    @Column(name="libelle", nullable = false, length = 255)
     private String libelle;
 
-    @CreatedDate
-    @Column(name = "date_prevu", nullable = false, updatable = false)
-    private LocalDateTime datePrevu;
+    // LocalDate : date metier (juste le jour), correspond a la colonne SQL DATE.
+    @Column(name = "date_prevue")
+    private LocalDate datePrevue;
 
     @Enumerated(EnumType.STRING)
-    @Column(name="origine")
+    @Column(name="origine", nullable = false)
     private OrigineDonnee origine;
 
     @Column(name="page_source")
-    private int pageSource;
+    private Integer pageSource;
 
     @Enumerated(EnumType.STRING)
-    @Column(name="statut_validation")
+    @Column(name="statut_validation", nullable = false)
     private StatutValidation statutValidation;
+
+    @Column(name = "date_creation", nullable = false, updatable = false)
+    @Builder.Default
+    private LocalDateTime dateCreation = LocalDateTime.now();
+
 
     @Column(name="traite_par")
     private String traitePar;
 
-    @CreatedDate
-    @Column(name = "date_creation", nullable = false, updatable = false)
-    private LocalDateTime dateCreation;
 }

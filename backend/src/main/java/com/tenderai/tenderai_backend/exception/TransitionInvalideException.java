@@ -1,4 +1,7 @@
 package com.tenderai.tenderai_backend.exception;
 
-public class TransitionInvalideException {
+public class TransitionInvalideException extends RuntimeException {
+    public TransitionInvalideException(String message) {
+        super(message);
+    }
 }
