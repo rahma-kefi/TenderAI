@@ -1,0 +1,83 @@
+.layout-wrapper {
+  min-height: 100vh;
+  background-color: #f5f7fa;
+}
+
+/* ===== BARRE DE NAVIGATION ===== */
+:host ::ng-deep .app-toolbar {
+  background: #1a237e !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0.75rem 2rem !important;
+}
+
+.app-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: white;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+
+  i {
+    font-size: 1.6rem;
+    color: #90caf9;
+  }
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: white;
+  font-size: 0.95rem;
+
+  i { color: #90caf9; }
+}
+
+/* ===== CONTENU ===== */
+.page-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.page-header {
+  margin-bottom: 1.5rem;
+
+  h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #1a237e;
+    margin: 0 0 0.25rem 0;
+  }
+
+  p {
+    color: #666;
+    margin: 0;
+  }
+}
+
+/* ===== TABLEAU ===== */
+:host ::ng-deep .p-datatable {
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+
+  .p-datatable-header {
+    background: #1a237e;
+    color: white;
+  }
+
+  .p-datatable-thead > tr > th {
+    background: #283593;
+    color: white;
+    font-weight: 600;
+    border-color: #3949ab;
+  }
+}
+
+.text-muted {
+  color: #aaa;
+}

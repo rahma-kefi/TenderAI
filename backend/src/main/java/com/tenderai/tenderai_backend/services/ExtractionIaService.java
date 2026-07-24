@@ -1,34 +1,163 @@
 package com.tenderai.tenderai_backend.services;
 
+import com.tenderai.tenderai_backend.dto.ExigenceExtraiteDto;
+import com.tenderai.tenderai_backend.dto.ExtractionIaResponse;
+import com.tenderai.tenderai_backend.dto.JalonExtraitDto;
+import com.tenderai.tenderai_backend.entities.Niveau;
+import com.tenderai.tenderai_backend.entities.TypeExigence;
+import com.tenderai.tenderai_backend.enums.StatutTraitement;
+import com.tenderai.tenderai_backend.exception.ServiceIndisponibleException;
+import com.tenderai.tenderai_backend.repositories.NiveauRepository;
+import com.tenderai.tenderai_backend.repositories.TypeExigenceRepository;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
-import io.github.resilience4j.timelimiter.annotation.TimeLimiter;
-import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 
+import java.util.Map;
+
+/**
+ * Service responsable du déclenchement et de la persistance de l'extraction IA.
+ *
+ * Flux :
+ *   1. Passage statut AO → ENC (Analyse en cours)
+ *   2. Appel POST /extract/{id} sur le Service IA via le Gateway
+ *   3. Persistance des Exigences et Jalons extraits
+ *   4. Passage statut AO → ANA (Analysé)
+ *
+ * Résilience :
+ *   - @Retry       : réessaie jusqu'à 3 fois sur erreur réseau transitoire
+ *   - @CircuitBreaker : coupe le circuit après trop d'échecs consécutifs
+ *   - fallback     : restaure le statut TEL et retourne une erreur 503 claire
+ */
 @Service
-@RequiredArgsConstructor
 public class ExtractionIaService {
 
-    //private final WebClient webClient;
+    private static final Logger log = LoggerFactory.getLogger(ExtractionIaService.class);
+    private static final String INSTANCE_NAME = "fastapiExtraction";
 
-   /*
+    private final WebClient iaWebClient;
+    private final ExigenceService exigenceService;
+    private final JalonService jalonService;
+    private final AppelOffresService appelOffresService;
+    private final TypeExigenceRepository typeExigenceRepository;
+    private final NiveauRepository niveauRepository;
 
-    @CircuitBreaker(name = "fastapiExtraction", fallbackMethod = "extractionIndisponible")
-    @Retry(name = "fastapiExtraction")
-    @TimeLimiter(name = "fastapiExtraction")
-    public CompletableFuture<ExtractionResponse> extraireExigences(Long appelOffresId) {
-        return webClient.post()
-                .uri("/extract/{id}", appelOffresId)
-                .retrieve()
-                .bodyToMono(ExtractionResponse.class)
-                .toFuture();
+    public ExtractionIaService(WebClient iaWebClient,
+                               ExigenceService exigenceService,
+                               JalonService jalonService,
+                               AppelOffresService appelOffresService,
+                               TypeExigenceRepository typeExigenceRepository,
+                               NiveauRepository niveauRepository) {
+        this.iaWebClient = iaWebClient;
+        this.exigenceService = exigenceService;
+        this.jalonService = jalonService;
+        this.appelOffresService = appelOffresService;
+        this.typeExigenceRepository = typeExigenceRepository;
+        this.niveauRepository = niveauRepository;
     }
 
-    private CompletableFuture<ExtractionResponse> extractionIndisponible(Long appelOffresId, Throwable t) {
-        // appelé automatiquement si le circuit est ouvert ou si tous les retries échouent
-        // ex: repasser le statut de l'AO à TEL, logger l'erreur, notifier l'utilisateur
-        throw new ServiceIndisponibleException("Le service d'extraction IA est indisponible pour le moment");
-    }*/
+    /**
+     * Déclenche l'extraction IA pour un Appel d'Offres donné et persiste les résultats.
+     *
+     * @param appelOffresId l'identifiant de l'AO à analyser
+     * @return un Map contenant le nombre d'exigences et jalons créés
+     */
+    @CircuitBreaker(name = INSTANCE_NAME, fallbackMethod = "extraireEtPersisterFallback")
+    @Retry(name = INSTANCE_NAME, fallbackMethod = "extraireEtPersisterFallback")
+    @Transactional
+    public Map<String, Integer> extraireEtPersister(Long appelOffresId) {
+        // 1. Passage en statut ENC (Analyse en cours)
+        appelOffresService.changerStatut(appelOffresId, StatutTraitement.ENC);
+        log.info("[IA] Début extraction pour AO id={}", appelOffresId);
+
+        // 2. Appel du Service IA via le Gateway (POST /ia/extract/{id} → /extract/{id})
+        ExtractionIaResponse response = iaWebClient.post()
+                .uri("/extract/{id}", appelOffresId)
+                .retrieve()
+                .bodyToMono(ExtractionIaResponse.class)
+                .block();
+
+        if (response == null) {
+            throw new ServiceIndisponibleException("Le service IA a retourné une réponse vide");
+        }
+
+        // 3. Persistance des exigences extraites
+        int exigencesCreees = 0;
+        for (ExigenceExtraiteDto dto : response.exigencesExtraites()) {
+            // Résolution du type par code (PROFIL, TECHNOLOGIE, CONFORMITE)
+            TypeExigence type = typeExigenceRepository.findByCode(dto.type())
+                    .orElseGet(() -> typeExigenceRepository.findByCode("CONFORMITE")
+                            .orElseThrow(() -> new ServiceIndisponibleException(
+                                    "Type d'exigence 'CONFORMITE' introuvable en base")));
+            // Résolution du niveau par valeur (1-5), fallback sur 3 (Moyenne)
+            Niveau niveau = niveauRepository.findByValeur(dto.niveau())
+                    .orElseGet(() -> niveauRepository.findByValeur(3)
+                            .orElseThrow(() -> new ServiceIndisponibleException(
+                                    "Niveau 3 introuvable en base")));
+
+            exigenceService.creerDepuisExtraction(
+                    appelOffresId,
+                    type.getIdTypeExigence(),
+                    dto.libelle(),
+                    dto.description(),
+                    niveau.getIdNiveau(),
+                    dto.pageSource()
+            );
+            exigencesCreees++;
+        }
+
+        // 4. Persistance des jalons extraits
+        int jalonsCreees = 0;
+        for (JalonExtraitDto dto : response.jalonsExtraits()) {
+            jalonService.creerDepuisExtraction(
+                    appelOffresId,
+                    dto.libelle(),
+                    dto.datePrevue(),
+                    dto.pageSource()
+            );
+            jalonsCreees++;
+        }
+
+        // 5. Passage en statut ANA (Analysé)
+        appelOffresService.changerStatut(appelOffresId, StatutTraitement.ANA);
+        log.info("[IA] Extraction terminée pour AO id={} : {} exigences, {} jalons créés",
+                appelOffresId, exigencesCreees, jalonsCreees);
+
+        return Map.of("exigencesCreees", exigencesCreees, "jalonsCreees", jalonsCreees);
+    }
+
+    /**
+     * Méthode de fallback Resilience4j — appelée automatiquement si :
+     * - Le circuit est OPEN (trop d'échecs consécutifs)
+     * - Tous les réessais (@Retry) ont échoué
+     *
+     * Restaure le statut de l'AO à TEL pour permettre une nouvelle tentative manuelle.
+     */
+    public Map<String, Integer> extraireEtPersisterFallback(Long appelOffresId, Throwable cause) {
+        log.error("[IA] Fallback activé pour AO id={} — cause : {}", appelOffresId, cause.getMessage());
+
+        // Restauration du statut pour permettre une nouvelle tentative
+        try {
+            appelOffresService.changerStatut(appelOffresId, StatutTraitement.TEL);
+            log.info("[IA] Statut AO id={} restauré à TEL", appelOffresId);
+        } catch (Exception e) {
+            log.error("[IA] Impossible de restaurer le statut de l'AO id={} : {}", appelOffresId, e.getMessage());
+        }
+
+        // Remontée d'une erreur HTTP 4xx du service IA (ex: PDF non trouvé)
+        if (cause instanceof WebClientResponseException wcre) {
+            throw new ServiceIndisponibleException(
+                    "Le service IA a retourné une erreur HTTP " + wcre.getStatusCode() +
+                            " pour l'AO " + appelOffresId + ". Vérifiez que le document existe.");
+        }
+
+        throw new ServiceIndisponibleException(
+                "Le service d'extraction IA est indisponible pour l'AO " + appelOffresId +
+                        ". Veuillez réessayer dans quelques instants. (Cause: " + cause.getMessage() + ")");
+    }
 }

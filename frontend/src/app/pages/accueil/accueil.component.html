@@ -1,0 +1,101 @@
+<div class="layout-wrapper">
+
+  <!-- ===== BARRE DE NAVIGATION ===== -->
+  <p-toolbar styleClass="app-toolbar">
+    <ng-template pTemplate="start">
+      <div class="app-logo">
+        <i class="pi pi-file-pdf"></i>
+        <span>TenderAI</span>
+      </div>
+    </ng-template>
+    <ng-template pTemplate="end">
+      <div class="user-info">
+        <i class="pi pi-user"></i>
+        <span>{{ username }}</span>
+        <p-button
+          label="Déconnexion"
+          icon="pi pi-sign-out"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          (onClick)="logout()">
+        </p-button>
+      </div>
+    </ng-template>
+  </p-toolbar>
+
+  <!-- ===== CONTENU PRINCIPAL ===== -->
+  <div class="page-content">
+
+    <div class="page-header">
+      <h1>Appels d'Offres</h1>
+      <p>Liste de tous les appels d'offres enregistrés dans le système.</p>
+    </div>
+
+    <!-- ===== TABLEAU PRIMENG ===== -->
+    <p-table
+      [value]="appelOffres"
+      [loading]="loading"
+      [paginator]="true"
+      [rows]="10"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} éléments"
+      [rowsPerPageOptions]="[5, 10, 25]"
+      styleClass="p-datatable-gridlines p-datatable-striped"
+      responsiveLayout="scroll">
+
+      <!-- En-tête du tableau -->
+      <ng-template pTemplate="header">
+        <tr>
+          <th>ID</th>
+          <th>Référence</th>
+          <th>Titre</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </ng-template>
+
+      <!-- Corps du tableau -->
+      <ng-template pTemplate="body" let-ao>
+        <tr>
+          <td>{{ ao.id }}</td>
+          <td><strong>{{ ao.reference }}</strong></td>
+          <td>{{ ao.titre }}</td>
+          <td>
+            <p-tag
+              [value]="ao.statut"
+              [severity]="getSeverity(ao.statut)">
+            </p-tag>
+          </td>
+          <td>
+            <p-button
+              *ngIf="isChefProjet"
+              label="Lancer l'IA"
+              icon="pi pi-bolt"
+              severity="warning"
+              size="small"
+              [disabled]="ao.statut === 'ANALYSE_IA'"
+              (onClick)="lancerExtraction(ao)">
+            </p-button>
+            <span *ngIf="!isChefProjet" class="text-muted">—</span>
+          </td>
+        </tr>
+      </ng-template>
+
+      <!-- Message si tableau vide -->
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="5" style="text-align: center; padding: 2rem;">
+            <i class="pi pi-inbox" style="font-size: 2rem; color: #aaa;"></i>
+            <p>Aucun appel d'offres trouvé.</p>
+          </td>
+        </tr>
+      </ng-template>
+
+    </p-table>
+
+  </div>
+
+  <!-- Notifications toast -->
+  <p-toast></p-toast>
+</div>

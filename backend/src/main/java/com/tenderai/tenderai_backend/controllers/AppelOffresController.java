@@ -4,6 +4,8 @@ import com.tenderai.tenderai_backend.dto.AppelOffresCreationRequest;
 import com.tenderai.tenderai_backend.dto.AppelOffresResponse;
 import com.tenderai.tenderai_backend.enums.StatutTraitement;
 import com.tenderai.tenderai_backend.services.AppelOffresService;
+import com.tenderai.tenderai_backend.services.ExportService;
+import com.tenderai.tenderai_backend.services.ExtractionIaService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -19,15 +21,34 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 
+/**
+ * Contrôleur REST pour la gestion des Appels d'Offres.
+ *
+ * Endpoints :
+ *  GET    /api/appels-offres           → liste tous les AO
+ *  GET    /api/appels-offres/{id}      → détail d'un AO
+ *  POST   /api/appels-offres/          → créer un AO (multipart : données + fichier PDF)
+ *  GET    /api/appels-offres/{id}/document → télécharger le PDF
+ *  PATCH  /api/appels-offres/{id}/statut   → changer le statut manuellement
+ *  POST   /api/appels-offres/{id}/extraire → lancer l'extraction IA
+ *  GET    /api/appels-offres/{id}/export   → télécharger la matrice CSV
+ */
 @RestController
 @RequestMapping("/api/appels-offres")
 public class AppelOffresController {
 
     private final AppelOffresService appelOffresService;
+    private final ExtractionIaService extractionIaService;
+    private final ExportService exportService;
 
-    public AppelOffresController(AppelOffresService appelOffresService) {
+    public AppelOffresController(AppelOffresService appelOffresService,
+                                 ExtractionIaService extractionIaService,
+                                 ExportService exportService) {
         this.appelOffresService = appelOffresService;
+        this.extractionIaService = extractionIaService;
+        this.exportService = exportService;
     }
 
     @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET','ADMIN')")
@@ -43,9 +64,10 @@ public class AppelOffresController {
     }
 
     @PreAuthorize("hasAnyRole('CHEF_PROJET')")
-    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE,path="/")
-    public ResponseEntity<AppelOffresResponse> creer(@RequestPart("donnees") AppelOffresCreationRequest requete,
-                                                      @RequestPart("fichier") MultipartFile fichier) {
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE, path = "/")
+    public ResponseEntity<AppelOffresResponse> creer(
+            @RequestPart("donnees") AppelOffresCreationRequest requete,
+            @RequestPart("fichier") MultipartFile fichier) {
         AppelOffresResponse reponse = appelOffresService.creer(requete, fichier);
         return ResponseEntity.status(HttpStatus.CREATED).body(reponse);
     }
@@ -54,14 +76,45 @@ public class AppelOffresController {
     @GetMapping("/{id}/document")
     public ResponseEntity<byte[]> telechargerDocument(@PathVariable Long id) {
         byte[] contenu = appelOffresService.telechargerDocument(id);
+        AppelOffresResponse ao = appelOffresService.obtenir(id);
         return ResponseEntity.ok()
-                .header("Content-Disposition", "attachment")
+                .header("Content-Disposition", "attachment; filename=\"" + ao.nomFichierOriginal() + "\"")
+                .contentType(MediaType.parseMediaType(ao.contentType() != null ? ao.contentType() : "application/pdf"))
                 .body(contenu);
     }
 
     @PreAuthorize("hasAnyRole('CHEF_PROJET')")
     @PatchMapping("/{id}/statut")
-    public AppelOffresResponse changerStatut(@PathVariable Long id, @RequestParam StatutTraitement nouveauStatut) {
+    public AppelOffresResponse changerStatut(@PathVariable Long id,
+                                             @RequestParam StatutTraitement nouveauStatut) {
         return appelOffresService.changerStatut(id, nouveauStatut);
+    }
+
+    /**
+     * Déclenche l'extraction IA pour l'AO donné.
+     * Le statut passe de TEL → ENC puis ANA une fois terminé.
+     *
+     * @return un Map JSON : { "exigencesCreees": N, "jalonsCreees": M }
+     */
+    @PreAuthorize("hasAnyRole('CHEF_PROJET')")
+    @PostMapping("/{id}/extraire")
+    public ResponseEntity<Map<String, Integer>> extraire(@PathVariable Long id) {
+        Map<String, Integer> resultat = extractionIaService.extraireEtPersister(id);
+        return ResponseEntity.ok(resultat);
+    }
+
+    /**
+     * Exporte la matrice de conformité d'un AO au format CSV.
+     * Compatible Excel (séparateur point-virgule, encodage UTF-8 avec BOM).
+     */
+    @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET','ADMIN')")
+    @GetMapping("/{id}/export")
+    public ResponseEntity<byte[]> exporter(@PathVariable Long id) {
+        byte[] csv = exportService.exporterCsv(id);
+        return ResponseEntity.ok()
+                .header("Content-Disposition",
+                        "attachment; filename=\"matrice-conformite-ao-" + id + ".csv\"")
+                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(csv);
     }
 }

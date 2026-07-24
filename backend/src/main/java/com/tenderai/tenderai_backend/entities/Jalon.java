@@ -1,6 +1,5 @@
 package com.tenderai.tenderai_backend.entities;
 
-import com.tenderai.tenderai_backend.common.Auditable;
 import com.tenderai.tenderai_backend.enums.OrigineDonnee;
 import com.tenderai.tenderai_backend.enums.StatutValidation;
 import jakarta.persistence.*;

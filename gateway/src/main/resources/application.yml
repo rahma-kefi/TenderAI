@@ -1,0 +1,76 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: tenderai-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8081/realms/tenderai
+
+# -------------------------------------------------------
+# Eureka Service Discovery
+# -------------------------------------------------------
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+  # -------------------------------------------------------
+  # Routes statiques (Spring Cloud Gateway MVC)
+  # -------------------------------------------------------
+  cloud:
+    gateway:
+      mvc:
+        routes:
+          - id: tenderai-backend
+            uri: lb://TENDERAI-BACKEND
+            predicates:
+              - Path=/api/**
+            filters:
+              - CircuitBreaker=backendCB,forward:/fallback/backend
+          - id: tenderai-ia
+            uri: http://localhost:8000
+            predicates:
+              - Path=/ia/**
+            filters:
+              - StripPrefix=1
+              - CircuitBreaker=iaCB,forward:/fallback/ia
+
+# -------------------------------------------------------
+# Resilience4j Circuit Breakers du Gateway
+# backendCB  : protège les routes /api/** vers le Backend
+# iaCB       : protège les routes /ia/**  vers le Service IA
+# -------------------------------------------------------
+resilience4j:
+  circuitbreaker:
+    instances:
+      backendCB:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 15s
+        permitted-number-of-calls-in-half-open-state: 3
+      iaCB:
+        sliding-window-size: 5
+        failure-rate-threshold: 60
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 2
+
+# -------------------------------------------------------
+# Actuator - Endpoints de monitoring exposés
+# -------------------------------------------------------
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway,circuitbreakers
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true

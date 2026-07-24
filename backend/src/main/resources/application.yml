@@ -1,6 +1,9 @@
 server:
   port: 8082
+
 spring:
+  application:
+    name: tenderai-backend
   datasource:
     url: jdbc:postgresql://localhost:5432/tenderai
     username: postgres
@@ -17,3 +20,74 @@ spring:
   flyway:
     enabled: true
 
+# -------------------------------------------------------
+# URL du Service IA (lue par WebClientConfig)
+# En production Docker, remplacée par la variable d'env :
+#   TENDERAI_IA-SERVICE_URL=http://tenderai-ai:8000
+# -------------------------------------------------------
+tenderai:
+  ia-service:
+    url: http://localhost:8000
+
+# -------------------------------------------------------
+# Eureka Service Discovery
+# -------------------------------------------------------
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+# -------------------------------------------------------
+# Resilience4j - Résilience pour les appels au Service IA
+# -------------------------------------------------------
+resilience4j:
+
+  # Circuit Breaker : coupe le circuit si le service IA est trop souvent en erreur
+  circuitbreaker:
+    instances:
+      fastapiExtraction:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3
+        record-exceptions:
+          - java.lang.Exception
+        ignore-exceptions:
+          - com.tenderai.tenderai_backend.exception.ServiceIndisponibleException
+
+  # Retry : réessaie sur erreur réseau transitoire (3 tentatives, 2s d'attente)
+  retry:
+    instances:
+      fastapiExtraction:
+        max-attempts: 3
+        wait-duration: 2s
+        retry-exceptions:
+          - org.springframework.web.reactive.function.client.WebClientRequestException
+          - java.net.ConnectException
+          - java.io.IOException
+        ignore-exceptions:
+          - com.tenderai.tenderai_backend.exception.ServiceIndisponibleException
+
+  # Time Limiter : 120s max (les analyses IA sur de gros PDFs peuvent prendre du temps)
+  timelimiter:
+    instances:
+      fastapiExtraction:
+        timeout-duration: 120s
+        cancel-running-future: true
+
+# -------------------------------------------------------
+# Actuator - Exposition des endpoints de monitoring
+# -------------------------------------------------------
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,circuitbreakers,retries
+  endpoint:
+    health:
+      show-details: when_authorized
+  health:
+    circuitbreakers:
+      enabled: true

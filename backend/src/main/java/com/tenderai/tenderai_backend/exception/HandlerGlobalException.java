@@ -9,7 +9,12 @@ import java.time.Instant;
 import java.util.Map;
 
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class HandlerGlobalException {
+
+    @ExceptionHandler(ServiceIndisponibleException.class)
+    public ResponseEntity<Map<String, Object>> gererServiceIndisponible(ServiceIndisponibleException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(corps(ex.getMessage()));
+    }
 
     @ExceptionHandler(RessourceIntrouvableException.class)
     public ResponseEntity<Map<String, Object>> gererIntrouvable(RessourceIntrouvableException ex) {

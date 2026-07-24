@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-// contenuDocument volontairement exclu : trop volumineux pour une reponse JSON.
+// contenuDocument  exclu : trop volumineux pour une reponse JSON.
 // Voir GET /api/appels-offres/{id}/document pour le telechargement direct des octets.
 public record AppelOffresResponse(
         Long idAppelOffres,
