@@ -52,7 +52,7 @@ public class AppelOffresController {
     }
 
     @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET','ADMIN')")
-    @GetMapping
+    @GetMapping("/")
     public List<AppelOffresResponse> lister() {
         return appelOffresService.lister();
     }
