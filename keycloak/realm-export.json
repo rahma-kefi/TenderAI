@@ -1,6 +1,7 @@
 {
   "realm": "tenderai",
   "enabled": true,
+  "loginTheme": "tenderai",
   "roles": {
     "realm": [
       { "name": "ADMIN", "description": "Administrateur système" },
