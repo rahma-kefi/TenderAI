@@ -13,4 +13,5 @@ public interface ExigenceRepository extends JpaRepository<Exigence, Long> {
     List<Exigence> findByIdAppelOffres(Long idAppelOffres);
 
     List<Exigence> findByStatutValidation(StatutValidation statutValidation);
+    List<Exigence> findByIdTypeExigence(Long idTypeExigence);
 }

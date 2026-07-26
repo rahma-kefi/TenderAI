@@ -113,9 +113,11 @@ public class ExigenceService {
                 .lot(lot)
                 .idLot(lot != null ? lot.getIdLot() : null)
                 .type(type)
+                .idTypeExigence(type.getIdTypeExigence())
                 .libelle(libelle)
                 .description(description)
                 .niveau(niveau)
+                .idNiveau(niveau.getIdNiveau())
                 .pageSource(pageSource)
                 .origine(origine)
                 .statutValidation(statutValidation)
@@ -169,7 +171,7 @@ public class ExigenceService {
 
         exigence.setLibelle(requete.libelle());
         exigence.setDescription(requete.description());
-        exigence.setNiveau(nouveauNiveau);
+        exigence.setIdNiveau(nouveauNiveau.getIdNiveau());
         Exigence sauvegardee = exigenceRepository.save(exigence);
 
         if (!ancienLibelle.equals(requete.libelle())) {

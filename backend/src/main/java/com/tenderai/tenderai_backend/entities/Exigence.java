@@ -32,8 +32,9 @@ public class Exigence {
     @JoinColumn(name = "idLot",referencedColumnName="id_lot", insertable = false,updatable = false)
     private Lot lot;
 
+    private Long idTypeExigence;
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_type_exigence", nullable = false)
+    @JoinColumn(name = "idTypeExigence",referencedColumnName="id_type_exigence", insertable = false,updatable = false)
     private TypeExigence type;
 
     @Column(name = "libelle", nullable = false, length = 255)
@@ -42,8 +43,9 @@ public class Exigence {
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
+    private long idNiveau;
     @ManyToOne
-    @JoinColumn(name = "id_niveau", nullable = false)
+    @JoinColumn(name = "idNiveau",referencedColumnName="id_niveau", insertable = false,updatable = false)
     private Niveau niveau;
 
     @Enumerated(EnumType.STRING)
