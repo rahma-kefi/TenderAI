@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/appels-offres/{idAppelOffres}/jalons")
+@RequestMapping("/api/jalons")
 public class JalonController {
 
     private final JalonService jalonService;
@@ -30,13 +30,13 @@ public class JalonController {
     }
 
     @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET','ADMIN')")
-    @GetMapping
+    @GetMapping("/")
     public List<JalonResponse> lister(@PathVariable Long idAppelOffres) {
         return jalonService.listerParAppelOffres(idAppelOffres);
     }
 
     @PreAuthorize("hasAnyRole('CHEF_PROJET')")
-    @PostMapping
+    @PostMapping("/{idAppelOffres}")
     public ResponseEntity<JalonResponse> creerManuellement(@PathVariable Long idAppelOffres,
                                                             @Valid @RequestBody JalonCreationRequest requete,
                                                             Authentication auth) {

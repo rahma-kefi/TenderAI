@@ -30,7 +30,7 @@ public class ExigenceController {
     }
 
     @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET','ADMIN')")
-    @GetMapping
+    @GetMapping("/")
     public List<ExigenceResponse> lister(@PathVariable Long idAppelOffres) {
         return exigenceService.listerParAppelOffres(idAppelOffres);
     }

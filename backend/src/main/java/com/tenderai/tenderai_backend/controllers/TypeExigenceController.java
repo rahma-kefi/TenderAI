@@ -20,7 +20,7 @@ public class TypeExigenceController {
     }
 
     @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET','ADMIN')")
-    @GetMapping
+    @GetMapping("/")
     public List<TypeExigenceResponse> lister() {
         return typeExigenceService.listerTous();
     }

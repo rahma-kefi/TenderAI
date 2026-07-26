@@ -20,7 +20,7 @@ public class NiveauController {
     }
 
     @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET','ADMIN')")
-    @GetMapping()
+    @GetMapping("/")
     public List<NiveauResponse> lister() {
         return niveauService.listerTous();
     }

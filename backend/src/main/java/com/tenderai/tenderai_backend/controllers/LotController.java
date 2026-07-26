@@ -27,7 +27,7 @@ public class LotController {
     }
 
     @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET','ADMIN')")
-    @GetMapping
+    @GetMapping("/")
     public List<LotResponse> lister(@PathVariable Long idAppelOffres) {
         return lotService.listerParAppelOffres(idAppelOffres);
     }
