@@ -32,7 +32,7 @@ public class LotController {
         return lotService.listerParAppelOffres(idAppelOffres);
     }
 
-   // @PreAuthorize("hasAnyRole('CHEF_PROJET')")
+   @PreAuthorize("hasAnyRole('CHEF_PROJET')")
     @PostMapping("/{idAppelOffres}")
     public ResponseEntity<LotResponse> creer(@PathVariable Long idAppelOffres,
                                               @Valid @RequestBody LotCreationRequest requete) {
