@@ -22,6 +22,25 @@ export class AppelOffresService {
     return this.http.get<AppelOffres[]>(this.apiUrl);
   }
 
+  getById(id: number): Observable<AppelOffres> {
+    return this.http.get<AppelOffres>(`${this.apiUrl}/${id}`);
+  }
+
+  create(donnees: any, fichier: File): Observable<AppelOffres> {
+    const formData = new FormData();
+    formData.append('donnees', new Blob([JSON.stringify(donnees)], { type: 'application/json' }));
+    formData.append('fichier', fichier);
+    return this.http.post<AppelOffres>(`${this.apiUrl}/`, formData);
+  }
+
+  exportCsv(id: number): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/${id}/export`, { responseType: 'blob' });
+  }
+
+  getDocument(id: number): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/${id}/document`, { responseType: 'blob' });
+  }
+
   /**
    * Déclenche l'extraction IA pour un appel d'offres donné (par son ID).
    */
