@@ -1,0 +1,29 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: tenderai-auth
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+# -------------------------------------------------------
+# Config Keycloak - c'est ce service, et lui seul, qui
+# communique directement avec Keycloak.
+# -------------------------------------------------------
+tenderai:
+  keycloak:
+    base-url: http://localhost:8081
+    realm: tenderai
+    client-id: tenderai-backend
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
