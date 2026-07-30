@@ -1,0 +1,284 @@
+<p-toast />
+
+<!-- ===== NAVBAR ===== -->
+<div class="app-navbar">
+  <div class="navbar-brand">
+    <div class="brand-logo">T</div>
+    <span class="brand-name">Tender<span>AI</span></span>
+  </div>
+  <div class="navbar-right">
+    <div class="user-chip">
+      <div class="user-avatar">{{ username().charAt(0).toUpperCase() }}</div>
+      <span class="username">{{ username() }}</span>
+    </div>
+    <p-button
+      label="Déconnexion"
+      icon="pi pi-sign-out"
+      (onClick)="logout()"
+      styleClass="btn-logout">
+    </p-button>
+  </div>
+</div>
+
+<!-- ===== PAGE HEADER ===== -->
+@if (appelOffres(); as ao) {
+<div class="detail-header">
+  <div class="detail-header-inner">
+    <div class="detail-header-left">
+      <a class="back-link" routerLink="/accueil">
+        <i class="pi pi-arrow-left"></i>
+        <span>Retour</span>
+      </a>
+      <div class="ao-meta">
+        <span class="ao-ref-badge">
+          <i class="pi pi-hashtag" style="font-size:0.6rem"></i>
+          {{ ao.reference }}
+        </span>
+        <span class="ao-status-badge status-{{ ao.statut }}">{{ statutLabel(ao.statut) }}</span>
+      </div>
+      <h1 class="ao-title">{{ ao.titre }}</h1>
+      <p class="ao-client">
+        {{ ao.organismeClient }}
+      </p>
+    </div>
+    <div class="detail-header-actions">
+      <button class="action-btn action-btn--ghost" (click)="ouvrirDialogLot()">
+        <i class="pi pi-layer"></i>
+        <span>Nouveau lot</span>
+      </button>
+      <button class="action-btn action-btn--ghost" (click)="ouvrirDialogJalon()">
+        <i class="pi pi-calendar-plus"></i>
+        <span>Nouveau jalon</span>
+      </button>
+      <button class="action-btn action-btn--ghost" (click)="ouvrirDialogExigence()">
+        <i class="pi pi-plus"></i>
+        <span>Nouvelle exigence</span>
+      </button>
+      <button class="action-btn action-btn--extract" [disabled]="chargementExtraction()" (click)="lancerExtraction()">
+        <i class="pi" [ngClass]="chargementExtraction() ? 'pi-spin pi-spinner' : 'pi-bolt'"></i>
+        <span>{{ chargementExtraction() ? 'Extraction en cours…' : "Lancer l'extraction IA" }}</span>
+      </button>
+    </div>
+  </div>
+</div>
+}
+
+<!-- ===== MAIN CONTENT : PDF + LISTE ===== -->
+<div class="detail-body detail-body--split">
+
+  <!-- ===== PANNEAU PDF ===== -->
+  <div class="pdf-panel">
+    @if (pdfChargement()) {
+      <div class="pdf-placeholder">
+        <i class="pi pi-spin pi-spinner" style="font-size:2rem; color:rgba(255,255,255,0.4)"></i>
+        <p>Chargement du document…</p>
+      </div>
+    } @else if (documentUrl()) {
+      <iframe [src]="documentUrl()!" class="pdf-frame" title="Cahier des charges"></iframe>
+    } @else {
+      <div class="pdf-placeholder">
+        <i class="pi pi-file-pdf"></i>
+        <p>{{ appelOffres()?.nomFichierOriginal || 'Aucun document' }}</p>
+        <span>Document non disponible pour cet appel d'offres.</span>
+        <span style="font-size:0.75rem; color:rgba(255,255,255,0.4);">
+          Cela peut arriver si l'AO a été créé avant la version actuelle.
+        </span>
+      </div>
+    }
+  </div>
+
+  <!-- ===== PANNEAU EXIGENCES / JALONS ===== -->
+  <div class="list-panel">
+
+    <!-- Tabs -->
+    <p-tabView [activeIndex]="ongletIndex()" (activeIndexChange)="onTabChange($event)" styleClass="detail-tabs">
+      <p-tabPanel header="Toutes"></p-tabPanel>
+      @for (lot of lots(); track lot.idLot) {
+        <p-tabPanel [header]="lot.numero + ' — ' + lot.intitule"></p-tabPanel>
+      }
+      <p-tabPanel header="Jalons"></p-tabPanel>
+    </p-tabView>
+
+    <!-- ===== LISTE DES EXIGENCES ===== -->
+    @if (ongletActif() !== 'jalons') {
+    <div class="exigences-toolbar">
+       <div class="filter-group">
+         <span class="filter-label"><i class="pi pi-filter"></i> Filtrer par</span>
+         <p-dropdown 
+           [options]="typesExigence()" 
+           [ngModel]="filtreTypeExigence()"
+           (ngModelChange)="filtreTypeExigence.set($event)"
+           optionLabel="libelle" 
+           optionValue="idTypeExigence" 
+           placeholder="Technologie, Profil..." 
+           [showClear]="true"
+           styleClass="filter-dropdown">
+         </p-dropdown>
+       </div>
+    </div>
+    <div class="exigence-list">
+      @for (exigence of exigencesOnglet(); track exigence.idExigence) {
+        <div class="exigence-row">
+          <span class="exigence-dot dot-{{ exigence.type.code }}"></span>
+          <div class="exigence-text">
+            <span class="exigence-libelle">{{ exigence.libelle }}</span>
+            @if (exigence.description) {
+              <span class="exigence-desc">{{ exigence.description }}</span>
+            }
+          </div>
+          <span class="niveau-badge niveau-{{ exigence.niveau.valeur }}">{{ exigence.niveau.description }}</span>
+          <div class="row-actions">
+            @if (exigence.statutValidation === 'ATT') {
+              <button class="round-btn round-btn--success" (click)="valider(exigence)" title="Valider">
+                <i class="pi pi-check"></i>
+              </button>
+              <button class="round-btn round-btn--danger" (click)="rejeter(exigence)" title="Rejeter">
+                <i class="pi pi-times"></i>
+              </button>
+            } @else {
+              <span class="val-badge val-{{ exigence.statutValidation }}">
+                {{ exigence.statutValidation === 'VAL' ? 'Validé' : 'Rejeté' }}
+              </span>
+            }
+          </div>
+        </div>
+      } @empty {
+        <div class="empty-row">
+          <i class="pi pi-list"></i>
+          Aucune exigence pour le moment.
+        </div>
+      }
+    </div>
+    }
+
+    <!-- ===== LISTE DES JALONS ===== -->
+    @else {
+    <div class="exigence-list">
+      @for (jalon of jalons(); track jalon.idJalon) {
+        <div class="exigence-row">
+          <span class="exigence-dot dot-JALON"></span>
+          <span class="exigence-libelle">{{ jalon.libelle }}</span>
+          <span class="date-chip">
+            <i class="pi pi-calendar" style="font-size:0.7rem"></i>
+            {{ jalon.datePrevue | date:'dd/MM/yyyy' }}
+          </span>
+          <div class="row-actions">
+            @if (jalon.statutValidation === 'ATT') {
+              <button class="round-btn round-btn--success" (click)="validerJalon(jalon)" title="Valider">
+                <i class="pi pi-check"></i>
+              </button>
+            } @else {
+              <span class="val-badge val-{{ jalon.statutValidation }}">
+                {{ jalon.statutValidation === 'VAL' ? 'Validé' : 'Rejeté' }}
+              </span>
+            }
+          </div>
+        </div>
+      } @empty {
+        <div class="empty-row">
+          <i class="pi pi-calendar"></i>
+          Aucun jalon pour le moment.
+        </div>
+      }
+    </div>
+    }
+
+  </div>
+</div>
+
+<!-- ===== DIALOG : Nouveau Lot ===== -->
+<p-dialog header="Nouveau lot" [visible]="dialogLotVisible()" (visibleChange)="dialogLotVisible.set($event)"
+  [modal]="true" [style]="{ width: '440px' }" styleClass="tender-dialog">
+  <form [formGroup]="lotForm" class="dialog-form">
+    <div class="dialog-field">
+      <label>Numéro</label>
+      <input pInputText formControlName="numero" placeholder="Ex : Lot 1" class="w-full" />
+    </div>
+    <div class="dialog-field">
+      <label>Intitulé</label>
+      <input pInputText formControlName="intitule" placeholder="Intitulé du lot" class="w-full" />
+    </div>
+  </form>
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <button class="action-btn action-btn--cancel" (click)="dialogLotVisible.set(false)">Annuler</button>
+      <button class="action-btn action-btn--primary" [disabled]="lotForm.invalid" (click)="enregistrerLot()">Enregistrer</button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- ===== DIALOG : Nouvelle Exigence ===== -->
+<p-dialog header="Nouvelle exigence" [visible]="dialogExigenceVisible()" (visibleChange)="dialogExigenceVisible.set($event)"
+  [modal]="true" [style]="{ width: '500px' }" styleClass="tender-dialog">
+  <form [formGroup]="exigenceForm" class="dialog-form">
+    <div class="dialog-field">
+      <label>Type d'exigence <span class="req">*</span></label>
+      <p-dropdown
+        [options]="typesExigence()"
+        formControlName="idTypeExigence"
+        optionLabel="libelle"
+        optionValue="idTypeExigence"
+        placeholder="Sélectionner un type"
+        appendTo="body"
+        styleClass="w-full" />
+    </div>
+    <div class="dialog-field">
+      <label>Libellé <span class="req">*</span></label>
+      <input pInputText formControlName="libelle" placeholder="Libellé de l'exigence" class="w-full" />
+    </div>
+    <div class="dialog-field">
+      <label>Description</label>
+      <textarea pInputTextarea formControlName="description" placeholder="Description (optionnel)" rows="3" class="w-full"></textarea>
+    </div>
+    <div class="dialog-field">
+      <label>Niveau de priorité <span class="req">*</span></label>
+      <p-dropdown
+        [options]="niveaux()"
+        formControlName="idNiveau"
+        optionLabel="description"
+        optionValue="idNiveau"
+        placeholder="Sélectionner un niveau"
+        appendTo="body"
+        styleClass="w-full" />
+    </div>
+    <div class="dialog-field">
+      <label>Lot (optionnel)</label>
+      <p-dropdown
+        [options]="lots()"
+        formControlName="idLot"
+        optionLabel="numero"
+        optionValue="idLot"
+        placeholder="Aucun lot"
+        [showClear]="true"
+        appendTo="body"
+        styleClass="w-full" />
+    </div>
+  </form>
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <button class="action-btn action-btn--cancel" (click)="dialogExigenceVisible.set(false)">Annuler</button>
+      <button class="action-btn action-btn--primary" [disabled]="exigenceForm.invalid" (click)="enregistrerExigence()">Enregistrer</button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- ===== DIALOG : Nouveau Jalon ===== -->
+<p-dialog header="Nouveau jalon" [visible]="dialogJalonVisible()" (visibleChange)="dialogJalonVisible.set($event)"
+  [modal]="true" [style]="{ width: '440px' }" styleClass="tender-dialog">
+  <form [formGroup]="jalonForm" class="dialog-form">
+    <div class="dialog-field">
+      <label>Libellé <span class="req">*</span></label>
+      <input pInputText formControlName="libelle" placeholder="Ex : Remise des offres" class="w-full" />
+    </div>
+    <div class="dialog-field">
+      <label>Date prévue <span class="req">*</span></label>
+      <p-calendar formControlName="datePrevue" dateFormat="dd/mm/yy" placeholder="Sélectionner une date" [showIcon]="true" appendTo="body" styleClass="w-full" />
+    </div>
+  </form>
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <button class="action-btn action-btn--cancel" (click)="dialogJalonVisible.set(false)">Annuler</button>
+      <button class="action-btn action-btn--primary" [disabled]="jalonForm.invalid" (click)="enregistrerJalon()">Enregistrer</button>
+    </div>
+  </ng-template>
+</p-dialog>

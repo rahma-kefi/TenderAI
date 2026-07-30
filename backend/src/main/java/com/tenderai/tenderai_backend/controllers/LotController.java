@@ -27,13 +27,13 @@ public class LotController {
     }
 
     @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET','ADMIN')")
-    @GetMapping("/")
+    @GetMapping("/appel-offres/{idAppelOffres}")
     public List<LotResponse> lister(@PathVariable Long idAppelOffres) {
         return lotService.listerParAppelOffres(idAppelOffres);
     }
 
    @PreAuthorize("hasAnyRole('CHEF_PROJET')")
-    @PostMapping("/{idAppelOffres}")
+    @PostMapping("/appel-offres/{idAppelOffres}")
     public ResponseEntity<LotResponse> creer(@PathVariable Long idAppelOffres,
                                               @Valid @RequestBody LotCreationRequest requete) {
         return ResponseEntity.status(HttpStatus.CREATED).body(lotService.creer(idAppelOffres, requete));

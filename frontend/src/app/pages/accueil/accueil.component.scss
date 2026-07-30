@@ -3,7 +3,24 @@
   background-color: #f5f7fa;
 }
 
-/* ===== BARRE DE NAVIGATION ===== */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ===== BARRE DE NAVIGATION ===== 
 :host ::ng-deep .app-toolbar {
   background: #1a237e !important;
   border: none !important;
@@ -36,7 +53,7 @@
   i { color: #90caf9; }
 }
 
-/* ===== CONTENU ===== */
+/* ===== CONTENU ===== 
 .page-content {
   max-width: 1200px;
   margin: 0 auto;
@@ -59,7 +76,7 @@
   }
 }
 
-/* ===== TABLEAU ===== */
+/* ===== TABLEAU ===== 
 :host ::ng-deep .p-datatable {
   border-radius: 8px;
   overflow: hidden;
@@ -81,3 +98,4 @@
 .text-muted {
   color: #aaa;
 }
+*/

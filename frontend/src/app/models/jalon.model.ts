@@ -1,12 +1,18 @@
+import {StatutValidation,OrigineDonnee } from './enums';
+
 export interface Jalon {
-  id: number;
-  description: string;
-  dateEstimee?: string;
-  typeJalon: string;
-  criticite: string;
-  estObligatoire: boolean;
-  referenceDocument?: string;
-  pageOrigine?: number;
-  statutValidation?: string;
-  commentaire?: string;
+  idJalon: number;
+  libelle: string;
+  datePrevue: string;
+  pageSource: number | null;
+  origine: OrigineDonnee;
+  statutValidation: StatutValidation;
+  traitePar: string | null;
+  idAppelOffres: number;
 }
+
+
+export interface JalonCreationRequest extends
+  Pick<Jalon,'libelle'|'datePrevue'>{}
+
+export interface JalonUpdateRequest extends Pick<Jalon,'libelle'|'datePrevue'>{}

@@ -4,9 +4,8 @@ import com.tenderai.tenderai_backend.enums.*;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.sql.Date;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "exigence")
@@ -64,4 +63,11 @@ public class Exigence {
 
     @Column(name = "traite_par")
     private String traitePar;
+
+    @PrePersist
+    protected void onCreate() {
+        if (this.dateCreation == null) {
+            this.dateCreation = Date.valueOf(LocalDate.now());
+        }
+    }
 }

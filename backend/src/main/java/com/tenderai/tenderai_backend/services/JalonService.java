@@ -67,6 +67,7 @@ public class JalonService {
                                  OrigineDonnee origine, StatutValidation statutValidation, String traitePar) {
         return Jalon.builder()
                 .appelOffres(appelOffres)
+                .idAppelOffres(appelOffres.getIdAppelOffres())
                 .libelle(libelle)
                 .datePrevue(datePrevue)
                 .pageSource(pageSource)

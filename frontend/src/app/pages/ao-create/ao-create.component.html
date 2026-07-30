@@ -1,0 +1,170 @@
+<p-toast></p-toast>
+
+<!-- ===== PAGE HEADER ===== -->
+<div class="page-header" *ngIf="!extractionInProgress">
+  <div class="header-inner">
+    <button class="header-back-btn" type="button" (click)="annuler()">
+      <i class="pi pi-arrow-left" style="font-size:0.8rem"></i>
+    </button>
+    <div>
+      <div class="header-eyebrow">
+        <span class="header-badge">Création</span>
+      </div>
+      <h1 class="header-title">Nouvel Appel d'Offres</h1>
+      <p class="header-subtitle">Renseignez les informations et déposez le document PDF pour l'analyse IA.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== FORM ===== -->
+<div class="page-container" *ngIf="!extractionInProgress">
+  <div class="form-card">
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+
+      <!-- Section 1 : Identification -->
+      <div class="form-section">
+        <div class="section-label">
+          <span>Identification</span>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="reference">Référence <span class="required">*</span></label>
+            <input id="reference" pInputText formControlName="reference" placeholder="Ex: AO-2025-001" />
+            <small class="error-msg" *ngIf="form.get('reference')?.invalid && form.get('reference')?.touched">
+              La référence est obligatoire.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label for="organismeClient">Organisme Client <span class="required">*</span></label>
+            <input id="organismeClient" pInputText formControlName="organismeClient" placeholder="Ex: Ministère des Finances" />
+            <small class="error-msg" *ngIf="form.get('organismeClient')?.invalid && form.get('organismeClient')?.touched">
+              L'organisme est obligatoire.
+            </small>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="titre">Titre de l'Appel d'Offres <span class="required">*</span></label>
+            <input id="titre" pInputText formControlName="titre" placeholder="Ex: Fourniture et installation d'un système de gestion..." />
+            <small class="error-msg" *ngIf="form.get('titre')?.invalid && form.get('titre')?.touched">
+              Le titre est obligatoire.
+            </small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 2 : Planification & Budget -->
+      <div class="form-section">
+        <div class="section-label">
+          <span>Planification &amp; Budget</span>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="dateLimiteReponse">Date Limite de Réponse <span class="required">*</span></label>
+            <p-calendar
+              id="dateLimiteReponse"
+              formControlName="dateLimiteReponse"
+              dateFormat="dd/mm/yy"
+              [showIcon]="true"
+              styleClass="w-full"
+              placeholder="Sélectionner une date">
+            </p-calendar>
+            <small class="error-msg" *ngIf="form.get('dateLimiteReponse')?.invalid && form.get('dateLimiteReponse')?.touched">
+              La date limite est obligatoire.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label for="budgetEstime">Budget Estimé (TND)</label>
+            <p-inputNumber
+              id="budgetEstime"
+              formControlName="budgetEstime"
+              [min]="0"
+              mode="decimal"
+              placeholder="Optionnel"
+              styleClass="w-full">
+            </p-inputNumber>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 3 : Document PDF -->
+      <div class="form-section">
+        <div class="section-label">
+          <span>Document PDF</span>
+        </div>
+
+        <!-- Zone de dépôt -->
+        <div class="upload-zone"
+             [class.upload-zone--has-file]="selectedFile"
+             [class.upload-zone--dragging]="isDragging"
+             (dragover)="onDragOver($event)"
+             (dragleave)="onDragLeave($event)"
+             (drop)="onDrop($event)"
+             (click)="fileInput.click()">
+
+          <input #fileInput type="file" accept=".pdf" style="display:none" (change)="onNativeFileSelect($event)" />
+
+          @if (!selectedFile) {
+            <div class="upload-placeholder">
+              <i class="pi pi-upload upload-icon"></i>
+              <p class="upload-title">Glissez votre PDF ici</p>
+              <p class="upload-hint">ou cliquez pour parcourir vos fichiers</p>
+              <span class="upload-constraint">PDF uniquement </span>
+            </div>
+          } @else {
+            <div class="upload-file-preview">
+              <div class="file-icon-wrap">
+                <i class="pi pi-file-pdf"></i>
+              </div>
+              <div class="file-details">
+                <span class="file-name">{{ selectedFile.name }}</span>
+                <span class="file-size">{{ (selectedFile.size / 1024 / 1024).toFixed(2) }} Mo</span>
+              </div>
+              <button type="button" class="file-remove-btn" (click)="removeFile($event)" title="Supprimer">
+                <i class="pi pi-times"></i>
+              </button>
+            </div>
+          }
+        </div>
+
+      </div>
+
+      <!-- Form Actions -->
+      <div class="form-actions">
+        <p-button
+          label="Annuler"
+          styleClass="btn-secondary p-button-outlined p-button-secondary"
+          type="button"
+          (onClick)="annuler()"
+          [disabled]="loading">
+        </p-button>
+        <p-button
+          label="Créer l'Appel d'Offres"
+          styleClass="btn-primary"
+          type="submit"
+          [loading]="loading">
+        </p-button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<!-- ===== IA OVERLAY ===== -->
+<div class="ia-extraction-overlay" *ngIf="extractionInProgress">
+  <div class="ia-extraction-card">
+    <div class="ia-icon-container">
+      <i class="pi pi-sparkles ia-icon spin-pulse"></i>
+    </div>
+    <h2>Analyse par Intelligence Artificielle</h2>
+    <p class="ia-subtitle">Veuillez patienter pendant que TenderAI traite votre cahier des charges...</p>
+    <div class="progress-container">
+      <p-progressBar [value]="progressValue" [showValue]="false"></p-progressBar>
+      <div class="progress-footer">
+        <span class="progress-text">{{ progressText }}</span>
+        <span class="progress-percent">{{ progressValue }}%</span>
+      </div>
+    </div>
+  </div>
+</div>

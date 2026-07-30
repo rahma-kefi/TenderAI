@@ -1,105 +1,102 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { KeycloakService } from 'keycloak-angular';
+import { Router, RouterModule } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
 
-// PrimeNG Modules
-import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
-import { ButtonModule } from 'primeng/button';
-import { ToastModule } from 'primeng/toast';
-import { ToolbarModule } from 'primeng/toolbar';
-import { MessageService } from 'primeng/api';
-
-// App
 import { AppelOffresService } from '../../services/appel-offres.service';
 import { AppelOffres } from '../../models/appel-offres.model';
+import { MessageService } from 'primeng/api';
+
+import { TableModule } from 'primeng/table';
+import { ButtonModule } from 'primeng/button';
+import { TagModule } from 'primeng/tag';
+import { ToastModule } from 'primeng/toast';
+import { TooltipModule } from 'primeng/tooltip';
+import { CountByStatutPipe } from '../../pipes/count-by-statut.pipe';
 
 @Component({
   selector: 'app-accueil',
   standalone: true,
   imports: [
     CommonModule,
+    RouterModule,
     TableModule,
-    TagModule,
     ButtonModule,
+    TagModule,
     ToastModule,
-    ToolbarModule,
+    TooltipModule,
+    CountByStatutPipe
   ],
   providers: [MessageService],
   templateUrl: './accueil.component.html',
-  styleUrl: './accueil.component.scss'
+  styleUrls: ['./accueil.component.css']
 })
 export class AccueilComponent implements OnInit {
-
-  private keycloak = inject(KeycloakService);
-  private appelOffresService = inject(AppelOffresService);
-
-  /** Nom de l'utilisateur connecté (lu depuis le token Keycloak) */
-  username: string = '';
-
-  /** Rôles de l'utilisateur connecté */
-  roles: string[] = [];
-
-  /** Liste des appels d'offres récupérés depuis le backend */
   appelOffres: AppelOffres[] = [];
+  loading = true;
+  username = '';
+  isChefProjet = false;
 
-  /** Indique si le chargement initial est en cours */
-  loading: boolean = true;
+  constructor(
+    private aoService: AppelOffresService,
+    private authService: AuthService,
+    private router: Router,
+    private messageService: MessageService
+  ) {}
 
   ngOnInit(): void {
-    // Récupérer le nom et les rôles de l'utilisateur connecté
-    this.username = this.keycloak.getUsername();
-    this.roles = this.keycloak.getUserRoles();
+    this.authService.user$.subscribe(user => {
+      if (user) {
+        this.username = user.username;
+        this.isChefProjet = user.roles.includes('CHEF_PROJET') || user.roles.includes('ADMIN');
+      }
+    });
+    this.chargerListe();
+  }
 
-    // Charger la liste des appels d'offres
-    this.appelOffresService.getAll().subscribe({
-      next: (data) => {
-        this.appelOffres = data;
-        this.loading = false;
-      },
+  chargerListe() {
+    this.loading = true;
+    this.aoService.getAll().subscribe({
+      next: (data) => { this.appelOffres = data; this.loading = false; },
       error: () => {
+        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger les données.' });
         this.loading = false;
       }
     });
   }
 
-  /**
-   * Retourne la sévérité PrimeNG du Tag selon le statut de l'appel d'offres.
-   */
-  getSeverity(statut: string): 'success' | 'info' | 'warning' | 'danger' | 'secondary' {
+  voirDetail(ao: AppelOffres) {
+    this.router.navigate(['/appels-offres', ao.idAppelOffres]);
+  }
+
+  nouveau() {
+    this.router.navigate(['/appels-offres/nouveau']);
+  }
+
+  lancerExtraction(ao: AppelOffres) {
+    this.messageService.add({ severity: 'info', summary: 'IA en cours...', detail: 'L\'extraction a été lancée pour : ' + ao.reference });
+    this.aoService.extraire(ao.idAppelOffres).subscribe({
+      next: (res) => {
+        this.messageService.add({ severity: 'success', summary: 'Extraction terminée', detail: `${res.exigencesCreees} exigences et ${res.jalonsCreees} jalons extraits.` });
+        this.chargerListe();
+      },
+      error: () => {
+        this.messageService.add({ severity: 'error', summary: 'Erreur IA', detail: 'L\'extraction a échoué.' });
+      }
+    });
+  }
+
+  getSeverity(statut: string): "success" | "info" | "warning" | "danger" | "secondary" | "contrast" {
     switch (statut) {
-      case 'PUBLIE':       return 'success';
-      case 'EN_COURS':     return 'info';
-      case 'ANALYSE_IA':   return 'warning';
-      case 'CLOS':         return 'danger';
-      default:             return 'secondary';
+      case 'ANA': return 'success';
+      case 'ENC': return 'info';
+      case 'TEL': return 'warning';
+      case 'ERREUR': return 'danger';
+      default: return 'secondary';
     }
   }
 
-  /**
-   * Déclenche l'extraction IA pour un appel d'offres.
-   * Réservé au rôle CHEF_PROJET.
-   */
-  lancerExtraction(ao: AppelOffres): void {
-    ao.statut = 'ANALYSE_IA';
-    this.appelOffresService.extraire(ao.id).subscribe({
-      next: (res) => {
-        console.log(`Extraction terminée : ${res.exigencesCreees} exigences, ${res.jalonsCreees} jalons`);
-        ao.statut = 'ANALYSE_TERMINEE';
-      },
-      error: () => {
-        ao.statut = 'ERREUR';
-      }
-    });
-  }
-
-  /** Déconnexion de l'utilisateur via Keycloak */
-  logout(): void {
-    this.keycloak.logout(window.location.origin);
-  }
-
-  /** Vérifie si l'utilisateur est Chef de Projet */
-  get isChefProjet(): boolean {
-    return this.roles.includes('CHEF_PROJET');
+  logout() {
+    this.authService.logout();
   }
 }

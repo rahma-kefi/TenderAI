@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Jalon } from '../models/jalon.model';
+import { Jalon , JalonCreationRequest , JalonUpdateRequest} from '../models/jalon.model';
 import { environment } from '../../environments/environment';
 
 @Injectable({
@@ -12,15 +12,24 @@ export class JalonService {
 
   constructor(private http: HttpClient) {}
 
-  getByAppelOffresId(aoId: number): Observable<Jalon[]> {
-    return this.http.get<Jalon[]>(`${this.apiUrl}/appel-offres/${aoId}`);
+  getByAppelOffresId(idAppelOffres: number): Observable<Jalon[]> {
+    return this.http.get<Jalon[]>(`${this.apiUrl}/appel-offres/${idAppelOffres}`);
   }
 
-  valider(aoId: number, id: number): Observable<Jalon> {
-    return this.http.post<Jalon>(`${this.apiUrl}/appel-offres/${aoId}/${id}/valider`, {});
+  creerManuellement(idAppelOffres: number, dto: JalonCreationRequest): Observable<Jalon> {
+    return this.http.post<Jalon>(`${this.apiUrl}/appel-offres/${idAppelOffres}`, dto);
   }
 
-  rejeter(aoId: number, id: number): Observable<Jalon> {
-    return this.http.post<Jalon>(`${this.apiUrl}/appel-offres/${aoId}/${id}/rejeter`, {});
+  modifier(idAppelOffres: number, idJalon: number, dto: JalonUpdateRequest): Observable<Jalon> {
+    return this.http.put<Jalon>(`${this.apiUrl}/appel-offres/${idAppelOffres}/${idJalon}`, dto);
+  }
+
+  valider(idAppelOffres: number, idJalon: number): Observable<Jalon> {
+    return this.http.post<Jalon>(`${this.apiUrl}/appel-offres/${idAppelOffres}/${idJalon}/valider`, {});
+  }
+
+  rejeter(idAppelOffres: number, idJalon: number): Observable<Jalon> {
+    return this.http.post<Jalon>(`${this.apiUrl}/appel-offres/${idAppelOffres}/${idJalon}/rejeter`, {});
   }
 }
+

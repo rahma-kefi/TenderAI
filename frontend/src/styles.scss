@@ -13,3 +13,119 @@ body {
   color: #333;
   font-size: 14px;
 }
+
+/* Global PrimeNG Overlay Styles (for appendTo="body") */
+.p-dropdown-panel {
+  background: white !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 24px rgba(15, 31, 61, 0.15) !important;
+  z-index: 10000 !important;
+}
+
+.p-dropdown-panel .p-dropdown-items {
+  padding: 0.5rem 0 !important;
+}
+
+.p-dropdown-panel .p-dropdown-items .p-dropdown-item {
+  padding: 0.65rem 1rem !important;
+  font-family: 'Inter', sans-serif !important;
+  font-size: 0.9rem !important;
+  color: #0f172a !important;
+  transition: background 0.15s ease !important;
+}
+
+.p-dropdown-panel .p-dropdown-items .p-dropdown-item:hover {
+  background: #f8fafc !important;
+}
+
+.p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  font-weight: 600 !important;
+}
+
+.p-datepicker {
+  background: white !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 24px rgba(15, 31, 61, 0.15) !important;
+  z-index: 10000 !important;
+  font-family: 'Inter', sans-serif !important;
+}
+
+/* ===== GLOBAL TOAST OVERRIDES ===== */
+.p-toast .p-toast-message {
+  font-family: 'Inter', sans-serif !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 24px rgba(15, 31, 61, 0.2) !important;
+  border: none !important;
+}
+
+.p-toast .p-toast-message-content {
+  padding: 1rem 1.25rem !important;
+}
+
+.p-toast .p-toast-summary {
+  font-weight: 700 !important;
+  font-size: 0.9rem !important;
+}
+
+.p-toast .p-toast-detail {
+  font-size: 0.82rem !important;
+  margin-top: 0.15rem !important;
+}
+
+/* Succès */
+.p-toast .p-toast-message.p-toast-message-success {
+  background: #0f1f3d !important;
+  border-left: 4px solid #10b981 !important;
+}
+.p-toast .p-toast-message.p-toast-message-success .p-toast-message-icon,
+.p-toast .p-toast-message.p-toast-message-success .p-toast-summary,
+.p-toast .p-toast-message.p-toast-message-success .p-toast-detail,
+.p-toast .p-toast-message.p-toast-message-success .p-toast-icon-close {
+  color: #ffffff !important;
+}
+
+/* Erreur */
+.p-toast .p-toast-message.p-toast-message-error {
+  background: #0f1f3d !important;
+  border-left: 4px solid #ef4444 !important;
+}
+.p-toast .p-toast-message.p-toast-message-error .p-toast-message-icon,
+.p-toast .p-toast-message.p-toast-message-error .p-toast-summary,
+.p-toast .p-toast-message.p-toast-message-error .p-toast-detail,
+.p-toast .p-toast-message.p-toast-message-error .p-toast-icon-close {
+  color: #ffffff !important;
+}
+
+/* Avertissement */
+.p-toast .p-toast-message.p-toast-message-warn {
+  background: #0f1f3d !important;
+  border-left: 4px solid #f59e0b !important;
+}
+.p-toast .p-toast-message.p-toast-message-warn .p-toast-message-icon,
+.p-toast .p-toast-message.p-toast-message-warn .p-toast-summary,
+.p-toast .p-toast-message.p-toast-message-warn .p-toast-detail,
+.p-toast .p-toast-message.p-toast-message-warn .p-toast-icon-close {
+  color: #ffffff !important;
+}
+
+/* Info */
+.p-toast .p-toast-message.p-toast-message-info {
+  background: #0f1f3d !important;
+  border-left: 4px solid #3b82f6 !important;
+}
+.p-toast .p-toast-message.p-toast-message-info .p-toast-message-icon,
+.p-toast .p-toast-message.p-toast-message-info .p-toast-summary,
+.p-toast .p-toast-message.p-toast-message-info .p-toast-detail,
+.p-toast .p-toast-message.p-toast-message-info .p-toast-icon-close {
+  color: #ffffff !important;
+}
+
+.p-toast .p-toast-icon-close:hover {
+  background: rgba(255,255,255,0.1) !important;
+  border-radius: 50% !important;
+}
+

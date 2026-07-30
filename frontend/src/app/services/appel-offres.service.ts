@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { AppelOffres } from '../models/appel-offres.model';
+import { AppelOffres,AppelOffresCreationRequest } from '../models/appel-offres.model';
 
 @Injectable({
   providedIn: 'root'
@@ -19,7 +19,7 @@ export class AppelOffresService {
    * Le token Bearer est ajouté automatiquement par l'intercepteur Keycloak.
    */
   getAll(): Observable<AppelOffres[]> {
-    return this.http.get<AppelOffres[]>(this.apiUrl);
+    return this.http.get<AppelOffres[]>(`${this.apiUrl}/`);
   }
 
   getById(id: number): Observable<AppelOffres> {
