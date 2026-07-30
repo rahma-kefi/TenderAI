@@ -26,10 +26,12 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        // Endpoints publics : santé et fallbacks
-                        .requestMatchers("/actuator/health/**", "/fallback/**").permitAll()
-                        // Toutes les autres routes nécessitent un JWT valide
-                        .anyRequest().authenticated())
+                        // Seules les vraies routes API exigent un JWT valide
+                        .requestMatchers("/api/**", "/ia/**").authenticated()
+                        // Tout le reste est public : santé, fallbacks, /auth/** (login),
+                        // et surtout la coquille Angular elle-même (/, /**) qui doit
+                        // pouvoir se charger sans token avant même que l'utilisateur se connecte
+                        .anyRequest().permitAll())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> {}));
         return http.build();

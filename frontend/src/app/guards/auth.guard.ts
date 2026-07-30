@@ -1,41 +1,47 @@
 import { Injectable } from '@angular/core';
 import {
   ActivatedRouteSnapshot,
+  CanActivate,
   Router,
   RouterStateSnapshot,
 } from '@angular/router';
-import { KeycloakAuthGuard, KeycloakService } from 'keycloak-angular';
+import { AuthService } from '../services/auth.service';
 
+/**
+ * Guard de route custom – ne dépend pas de keycloak-angular.
+ * Vérifie le token JWT stocké en sessionStorage (géré par AuthService).
+ * Redirige vers /login si l'utilisateur n'est pas authentifié.
+ */
 @Injectable({
   providedIn: 'root'
 })
-export class AuthGuard extends KeycloakAuthGuard {
-  constructor(
-    protected override readonly router: Router,
-    protected readonly keycloak: KeycloakService
-  ) {
-    super(router, keycloak);
-  }
+export class AuthGuard implements CanActivate {
 
-  public async isAccessAllowed(
+  constructor(private authService: AuthService, private router: Router) {}
+
+  canActivate(
     route: ActivatedRouteSnapshot,
     state: RouterStateSnapshot
-  ): Promise<boolean> {
-    // Si non connecté, on force le login
-    if (!this.authenticated) {
-      await this.keycloak.login({
-        redirectUri: window.location.origin + state.url,
-      });
+  ): boolean {
+    if (!this.authService.isAuthenticated()) {
+      this.router.navigate(['/login'], { queryParams: { returnUrl: state.url } });
       return false;
     }
 
-    // Si la route a des rôles requis
-    const requiredRoles = route.data['roles'];
-    if (!(requiredRoles instanceof Array) || requiredRoles.length === 0) {
+    // Vérification des rôles requis par la route (optionnel)
+    const requiredRoles: string[] = route.data['roles'] ?? [];
+    if (requiredRoles.length === 0) {
       return true; // Pas de rôles spécifiques = accès autorisé
     }
 
-    // Vérifie si l'utilisateur possède au moins un des rôles
-    return requiredRoles.some((role) => this.roles.includes(role));
+    const userRoles = this.authService.getRoles();
+    const hasRole = requiredRoles.some(role => userRoles.includes(role));
+
+    if (!hasRole) {
+      this.router.navigate(['/']);
+      return false;
+    }
+
+    return true;
   }
 }

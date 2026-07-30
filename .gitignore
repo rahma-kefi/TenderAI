@@ -3,6 +3,9 @@ backend/target/
 backend/.idea/
 backend/*.iml
 
+#Auth-Service
+auth-service/target/
+
 # Angular
 frontend/node_modules/
 frontend/.angular/

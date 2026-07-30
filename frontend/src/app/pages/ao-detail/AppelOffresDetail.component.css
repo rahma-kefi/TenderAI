@@ -299,7 +299,7 @@
 }
 
 .action-btn--extract {
-  background: white;
+  background: #D7A9A4;
   color: var(--bg-header); /* #0f1f3d */
   border: none;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
@@ -307,9 +307,9 @@
 }
 
 .action-btn--extract:hover:not(:disabled) {
-  background: #f8fafc;
+  background: #D7A9A4;
   transform: translateY(-1px);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.7);
 }
 
 .action-btn--extract:disabled {

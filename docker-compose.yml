@@ -75,6 +75,23 @@ services:
         condition: service_started
 
   # ─────────────────────────────────────────────
+  # Auth Service - Intermédiaire vers Keycloak
+  # ─────────────────────────────────────────────
+  tenderai-auth:
+    build: ./auth-service
+    container_name: tenderai-auth
+    ports:
+      - "8083:8083"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://tenderai-discovery:8761/eureka/
+      TENDERAI_KEYCLOAK_BASE-URL: http://tenderai-keycloak:8080
+    depends_on:
+      tenderai-discovery:
+        condition: service_healthy
+      tenderai-keycloak:
+        condition: service_started
+
+  # ─────────────────────────────────────────────
   # Backend Spring Boot - Logique Métier
   # ─────────────────────────────────────────────
   tenderai-backend:

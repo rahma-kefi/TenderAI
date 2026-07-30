@@ -54,4 +54,20 @@ public class FallbackController {
                         "service", "tenderai-ia"
                 ));
     }
+
+    /**
+     * Fallback pour le service d'authentification (toutes méthodes).
+     * Appelé quand le circuit "authCB" est ouvert.
+     */
+    @GetMapping("/auth")
+    @PostMapping("/auth")
+    public ResponseEntity<Map<String, String>> authFallback() {
+        log.warn("[Gateway] Circuit OUVERT : Service Auth indisponible, fallback activé");
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of(
+                        "erreur", "Service d'authentification temporairement indisponible",
+                        "detail", "Impossible de se connecter pour le moment. Veuillez réessayer dans quelques instants.",
+                        "service", "tenderai-auth"
+                ));
+    }
 }

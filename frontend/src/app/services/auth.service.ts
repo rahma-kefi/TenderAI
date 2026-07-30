@@ -1,48 +1,117 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { Router } from '@angular/router';
+import { Observable, tap, of, BehaviorSubject } from 'rxjs';
 
-export interface UserInfo {
+import { environment } from '../../environments/environment';
+import { JwtPayload, TokenResponse } from '../models/auth.model';
+
+const ACCESS_TOKEN_KEY = 'tenderai_access_token';
+const REFRESH_TOKEN_KEY = 'tenderai_refresh_token';
+
+/** Profil utilisateur simplifié exposé aux composants. */
+export interface UserProfile {
   username: string;
   email: string;
   roles: string[];
 }
 
-@Injectable({
-  providedIn: 'root'
-})
+/**
+ * Seul point de contact du frontend avec l'authentification.
+ * Ne parle jamais à Keycloak : uniquement à auth-service, via le Gateway
+ * (POST /auth/login, /auth/refresh, /auth/logout).
+ */
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-  private userSubject = new BehaviorSubject<UserInfo | null>(null);
-  public user$ = this.userSubject.asObservable();
 
-  constructor(private http: HttpClient) {}
+  private readonly authenticated = signal<boolean>(!!this.getAccessToken());
 
+  private userSubject = new BehaviorSubject<UserProfile | null>(this.buildUserProfile());
+  
   /**
-   * Appelle l'endpoint de la Gateway pour récupérer les infos de la session OAuth2 (cookie).
+   * Observable du profil utilisateur courant.
+   * Emets le profil à chaque connexion/déconnexion.
    */
-  loadUserProfile(): Observable<UserInfo> {
-    // On appelle directement la Gateway sur /me (définie dans notre AuthController)
-    // Note: Pour que les cookies de session soient envoyés, withCredentials doit être vrai si 
-    // on est sur un port différent, mais en prod le frontend et la gateway sont sur le même domaine.
-    // En dev, le proxy (s'il existe) ou le paramètre global d'intercepteur gère ça.
-    return this.http.get<UserInfo>('/me', { withCredentials: true }).pipe(
-      tap(user => this.userSubject.next(user))
-    );
-  }
+  readonly user$ = this.userSubject.asObservable();
 
-  getCurrentUser(): UserInfo | null {
-    return this.userSubject.value;
-  }
+  constructor(private http: HttpClient, private router: Router) {}
 
-  hasRole(role: string): boolean {
-    const user = this.getCurrentUser();
-    if (!user || !user.roles) return false;
-    return user.roles.includes(role);
+  login(username: string, password: string): Observable<TokenResponse> {
+    return this.http
+      .post<TokenResponse>(`${environment.authApiUrl}/login`, { username, password })
+      .pipe(tap((res) => this.storeTokens(res)));
   }
 
   logout(): void {
-    // Rediriger vers l'endpoint de logout de la Gateway
-    window.location.href = 'http://localhost:8080/logout';
+    const refreshToken = this.getRefreshToken();
+    sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+    sessionStorage.removeItem(REFRESH_TOKEN_KEY);
+    this.authenticated.set(false);
+    this.userSubject.next(null); // Clear the profile
+
+    if (refreshToken) {
+      // Best-effort : on quitte de toute façon côté frontend même si
+      // la révocation auprès de Keycloak échoue côté serveur.
+      this.http.post(`${environment.authApiUrl}/logout`, { refreshToken }).subscribe({ error: () => {} });
+    }
+
+    this.router.navigate(['/login']);
+  }
+
+  isAuthenticated(): boolean {
+    return this.authenticated();
+  }
+
+  getAccessToken(): string | null {
+    return sessionStorage.getItem(ACCESS_TOKEN_KEY);
+  }
+
+  getRefreshToken(): string | null {
+    return sessionStorage.getItem(REFRESH_TOKEN_KEY);
+  }
+
+  getUsername(): string {
+    return this.decodedToken()?.preferred_username ?? 'Utilisateur';
+  }
+
+  getRoles(): string[] {
+    return this.decodedToken()?.realm_access?.roles ?? [];
+  }
+
+  /**
+   * Construit le profil utilisateur depuis le JWT stocké localement.
+   */
+  getUserProfile(): UserProfile | null {
+    return this.userSubject.getValue();
+  }
+
+  private buildUserProfile(): UserProfile | null {
+    const payload = this.decodedToken();
+    if (!payload) return null;
+    return {
+      username: payload.preferred_username ?? '',
+      email: payload.email ?? '',
+      roles: payload.realm_access?.roles ?? []
+    };
+  }
+
+  private storeTokens(res: TokenResponse): void {
+    sessionStorage.setItem(ACCESS_TOKEN_KEY, res.accessToken);
+    sessionStorage.setItem(REFRESH_TOKEN_KEY, res.refreshToken);
+    this.authenticated.set(true);
+    this.userSubject.next(this.buildUserProfile());
+  }
+
+  /** Décodage manuel du payload JWT (base64url) - aucune dépendance externe nécessaire. */
+  private decodedToken(): JwtPayload | null {
+    const token = this.getAccessToken();
+    if (!token) return null;
+    try {
+      const payload = token.split('.')[1];
+      const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+      return JSON.parse(json) as JwtPayload;
+    } catch {
+      return null;
+    }
   }
 }

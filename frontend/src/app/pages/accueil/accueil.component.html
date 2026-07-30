@@ -48,8 +48,12 @@
     <div class="stat-value">{{ appelOffres.length }}</div>
   </div>
   <div class="stat-card">
+    <div class="stat-label">Validés</div>
+    <div class="stat-value green">{{ appelOffres | countByStatut:'VLD' }}</div>
+  </div>
+  <div class="stat-card">
     <div class="stat-label">Analysés</div>
-    <div class="stat-value green">{{ appelOffres | countByStatut:'ANA' }}</div>
+    <div class="stat-value blue">{{ appelOffres | countByStatut:'ANA' }}</div>
   </div>
   <div class="stat-card">
     <div class="stat-label">En cours</div>

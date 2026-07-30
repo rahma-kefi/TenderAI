@@ -55,7 +55,6 @@
         <span>Nouvelle exigence</span>
       </button>
       <button class="action-btn action-btn--extract" [disabled]="chargementExtraction()" (click)="lancerExtraction()">
-        <i class="pi" [ngClass]="chargementExtraction() ? 'pi-spin pi-spinner' : 'pi-bolt'"></i>
         <span>{{ chargementExtraction() ? 'Extraction en cours…' : "Lancer l'extraction IA" }}</span>
       </button>
     </div>

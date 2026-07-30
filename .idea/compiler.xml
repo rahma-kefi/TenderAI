@@ -18,11 +18,13 @@
         <outputRelativeToContentRoot value="true" />
         <module name="tenderai-gateway" />
         <module name="tenderai-discovery" />
+        <module name="tenderai-auth" />
       </profile>
     </annotationProcessing>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="tenderai-auth" options="-parameters" />
       <module name="tenderai-backend" options="-parameters" />
       <module name="tenderai-discovery" options="-parameters" />
       <module name="tenderai-gateway" options="-parameters" />

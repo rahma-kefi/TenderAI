@@ -16,6 +16,7 @@
   
   --accent-green: #059669;
   --accent-orange: #ea580c;
+  --accent-blue: #1e40af;
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
@@ -162,7 +163,7 @@
 .header-badge {
   background: rgba(255,255,255,0.12);
   border: 1px solid rgba(255,255,255,0.2);
-  color: white;
+  color: #D7A9A4;
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 1px;
@@ -224,6 +225,8 @@
 
 .stat-value.green { color: var(--accent-green); }
 .stat-value.orange { color: var(--accent-orange); }
+.stat-value.blue { color: var(--accent-blue); }
+
 
 /* ===== MAIN CONTENT ===== */
 .page-container {
@@ -403,7 +406,7 @@
 
 /* Bouton principal (Indigo) */
 :host ::ng-deep .btn-header-action {
-  background: white !important;
+  background: #D7A9A4 !important;
   border-color: white !important;
   color: #0f1f3d !important;
   padding: 0.75rem 1.75rem !important;
@@ -418,8 +421,8 @@
   color: #0f1f3d !important;
 }
 
+
 :host ::ng-deep .btn-header-action:hover {
-  background: #f0f4f8 !important;
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(0,0,0,0.2) !important;
 }

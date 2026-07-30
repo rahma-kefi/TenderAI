@@ -4,11 +4,49 @@ server:
 spring:
   application:
     name: tenderai-gateway
+  web:
+    resources:
+      add-mappings: false
   security:
     oauth2:
       resourceserver:
         jwt:
           issuer-uri: http://localhost:8081/realms/tenderai
+  # -------------------------------------------------------
+  # Routes statiques (Spring Cloud Gateway MVC)
+  # -------------------------------------------------------
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: tenderai-backend
+              uri: lb://TENDERAI-BACKEND
+              predicates:
+                - Path=/api/**
+              filters:
+                - CircuitBreaker=backendCB,forward:/fallback/backend
+            - id: tenderai-auth
+              uri: lb://TENDERAI-AUTH
+              predicates:
+                - Path=/auth/**
+              filters:
+                - CircuitBreaker=authCB,forward:/fallback/auth
+            - id: tenderai-ia
+              uri: http://localhost:8000
+              predicates:
+                - Path=/ia/**
+              filters:
+                - StripPrefix=1
+                - CircuitBreaker=iaCB,forward:/fallback/ia
+            - id: tenderai-frontend-root
+              uri: http://localhost:4200/
+              predicates:
+                - Path=/
+            - id: tenderai-frontend
+              uri: http://localhost:4200/
+              predicates:
+                - Path=/**
 
 # -------------------------------------------------------
 # Eureka Service Discovery
@@ -20,36 +58,21 @@ eureka:
   instance:
     prefer-ip-address: true
 
-  # -------------------------------------------------------
-  # Routes statiques (Spring Cloud Gateway MVC)
-  # -------------------------------------------------------
-  cloud:
-    gateway:
-      mvc:
-        routes:
-          - id: tenderai-backend
-            uri: lb://TENDERAI-BACKEND
-            predicates:
-              - Path=/api/**
-            filters:
-              - CircuitBreaker=backendCB,forward:/fallback/backend
-          - id: tenderai-ia
-            uri: http://localhost:8000
-            predicates:
-              - Path=/ia/**
-            filters:
-              - StripPrefix=1
-              - CircuitBreaker=iaCB,forward:/fallback/ia
-
 # -------------------------------------------------------
 # Resilience4j Circuit Breakers du Gateway
 # backendCB  : protège les routes /api/** vers le Backend
+# authCB     : protège les routes /auth/** vers le service Auth
 # iaCB       : protège les routes /ia/**  vers le Service IA
 # -------------------------------------------------------
 resilience4j:
   circuitbreaker:
     instances:
       backendCB:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 15s
+        permitted-number-of-calls-in-half-open-state: 3
+      authCB:
         sliding-window-size: 10
         failure-rate-threshold: 50
         wait-duration-in-open-state: 15s
