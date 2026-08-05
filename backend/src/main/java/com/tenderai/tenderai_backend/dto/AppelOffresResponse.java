@@ -18,5 +18,6 @@ public record AppelOffresResponse(
         BigDecimal budgetEstime,
         StatutTraitement statut,
         String nomFichierOriginal,
-        String contentType
+        String contentType,
+        String traitePar
 ) {}

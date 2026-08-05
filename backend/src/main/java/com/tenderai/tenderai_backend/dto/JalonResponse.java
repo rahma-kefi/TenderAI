@@ -12,6 +12,5 @@ public record JalonResponse(
         Integer pageSource,
         OrigineDonnee origine,
         StatutValidation statutValidation,
-        String traitePar,
         Long idAppelOffres
 ) {}

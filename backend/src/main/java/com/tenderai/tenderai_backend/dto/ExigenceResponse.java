@@ -16,7 +16,6 @@ public record ExigenceResponse(
         OrigineDonnee origine,
         Integer pageSource,
         StatutValidation statutValidation,
-        String traitePar,
         Date dateCreation,
         Long idAppelOffres,
         Long idLot
