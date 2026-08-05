@@ -42,8 +42,9 @@ public class JalonController {
     @PutMapping("/appel-offres/{idAppelOffres}/{idJalon}")
     public JalonResponse modifier(@PathVariable Long idAppelOffres,
                                    @PathVariable Long idJalon,
-                                   @Valid @RequestBody JalonUpdateRequest requete) {
-        return jalonService.modifier(idJalon, requete);
+                                   @Valid @RequestBody JalonUpdateRequest requete,
+                                   Authentication auth) {
+        return jalonService.modifier(idJalon, requete, auth);
     }
 
     @PreAuthorize("hasAnyRole('CHEF_PROJET')")

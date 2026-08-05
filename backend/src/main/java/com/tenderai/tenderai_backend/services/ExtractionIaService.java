@@ -72,7 +72,7 @@ public class ExtractionIaService {
     @Transactional
     public Map<String, Integer> extraireEtPersister(Long appelOffresId) {
         // 1. Passage en statut ENC (Analyse en cours)
-        appelOffresService.changerStatut(appelOffresId, StatutTraitement.ENC);
+        appelOffresService.changerStatut(appelOffresId, StatutTraitement.ENC, null);
         log.info("[IA] Début extraction pour AO id={}", appelOffresId);
 
         // 2. Appel du Service IA via le Gateway (POST /ia/extract/{id} → /extract/{id})
@@ -124,7 +124,7 @@ public class ExtractionIaService {
         }
 
         // 5. Passage en statut ANA (Analysé)
-        appelOffresService.changerStatut(appelOffresId, StatutTraitement.ANA);
+        appelOffresService.changerStatut(appelOffresId, StatutTraitement.ANA, null);
         log.info("[IA] Extraction terminée pour AO id={} : {} exigences, {} jalons créés",
                 appelOffresId, exigencesCreees, jalonsCreees);
 
@@ -143,7 +143,7 @@ public class ExtractionIaService {
 
         // Restauration du statut pour permettre une nouvelle tentative
         try {
-            appelOffresService.changerStatut(appelOffresId, StatutTraitement.TEL);
+            appelOffresService.changerStatut(appelOffresId, StatutTraitement.TEL, null);
             log.info("[IA] Statut AO id={} restauré à TEL", appelOffresId);
         } catch (Exception e) {
             log.error("[IA] Impossible de restaurer le statut de l'AO id={} : {}", appelOffresId, e.getMessage());

@@ -42,8 +42,9 @@ public class ExigenceController {
     @PutMapping("/appel-offres/{idAppelOffres}/{idExigence}")
     public ExigenceResponse modifier(@PathVariable Long idAppelOffres,
                                       @PathVariable Long idExigence,
-                                      @Valid @RequestBody ExigenceUpdateRequest requete) {
-        return exigenceService.modifier(idExigence, requete);
+                                      @Valid @RequestBody ExigenceUpdateRequest requete,
+                                      Authentication auth) {
+        return exigenceService.modifier(idExigence, requete, auth);
     }
 
     @PreAuthorize("hasAnyRole('CHEF_PROJET')")

@@ -10,12 +10,21 @@ import org.springframework.stereotype.Component;
 // d'identite change un jour (ex: passage d'un autre champ du JWT que le sub).
 @Component
 public class KeycloakUtils {
-
-    // Recupere le sub (id Keycloak) depuis le JWT valide par Spring Security OAuth2 Resource Server.
-    public String idKeycloak(Authentication auth) {
-        if (auth != null && auth.getPrincipal() instanceof Jwt jwt) {
+    // Recupere le l'id (id Keycloak) depuis le JWT valide par Spring Security OAuth2 Resource Server.
+    public String idKeycloak(Authentication auth){
+        if(auth!=null && auth.getPrincipal() instanceof Jwt jwt){
             return jwt.getSubject();
         }
         return null;
     }
+
+    // Recupere le username (username Keycloak) depuis le JWT valide par Spring Security OAuth2 Resource Server.
+    public String getUsernameKeycloak(Authentication auth) {
+        if (auth != null && auth.getPrincipal() instanceof Jwt jwt) {
+            return jwt.getClaimAsString("preferred_username");
+        }
+        return null;
+    }
+
+
 }

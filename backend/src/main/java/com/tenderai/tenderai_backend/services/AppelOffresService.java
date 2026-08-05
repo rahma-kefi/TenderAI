@@ -5,7 +5,11 @@ import com.tenderai.tenderai_backend.dto.AppelOffresResponse;
 import com.tenderai.tenderai_backend.entities.AppelOffres;
 import com.tenderai.tenderai_backend.enums.StatutTraitement;
 import com.tenderai.tenderai_backend.exception.RessourceIntrouvableException;
+import com.tenderai.tenderai_backend.exception.AccesInterditException;
+import com.tenderai.tenderai_backend.mappers.AppelOffresMapper;
 import com.tenderai.tenderai_backend.repositories.AppelOffresRepository;
+import com.tenderai.tenderai_backend.services.common.KeycloakUtils;
+import org.springframework.security.core.Authentication;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -32,9 +36,14 @@ public class AppelOffresService {
     private static final Logger log = LoggerFactory.getLogger(AppelOffresService.class);
 
     private final AppelOffresRepository appelOffresRepository;
+    private final AppelOffresMapper appelOffresMapper;
+    private final KeycloakUtils keycloakUtils;
 
-    public AppelOffresService(AppelOffresRepository appelOffresRepository) {
+    public AppelOffresService(AppelOffresRepository appelOffresRepository, AppelOffresMapper appelOffresMapper,
+                              KeycloakUtils keycloakUtils) {
         this.appelOffresRepository = appelOffresRepository;
+        this.appelOffresMapper = appelOffresMapper;
+        this.keycloakUtils=keycloakUtils;
     }
 
     /**
@@ -45,7 +54,7 @@ public class AppelOffresService {
      * @return la réponse DTO de l'AO créé (statut = TEL)
      * @throws IllegalArgumentException si la référence est déjà utilisée
      */
-    public AppelOffresResponse creer(AppelOffresCreationRequest requete, MultipartFile fichier) {
+    public AppelOffresResponse creer(AppelOffresCreationRequest requete, MultipartFile fichier, Authentication auth) {
         if (appelOffresRepository.findByReference(requete.reference()).isPresent()) {
             throw new IllegalArgumentException(
                     "Un appel d'offres avec la référence '" + requete.reference() + "' existe déjà");
@@ -58,31 +67,26 @@ public class AppelOffresService {
             throw new UncheckedIOException("Lecture du fichier téléversé impossible", e);
         }
 
-        AppelOffres appelOffres = AppelOffres.builder()
-                .reference(requete.reference())
-                .titre(requete.titre())
-                .organismeClient(requete.organismeClient())
-                .dateLimiteReponse(requete.dateLimiteReponse())
-                .budgetEstime(requete.budgetEstime())
-                .statut(StatutTraitement.TEL)
-                .contenuDocument(contenu)
-                .nomFichierOriginal(fichier.getOriginalFilename())
-                .contentType(fichier.getContentType())
-                .build();
+        AppelOffres appelOffres = appelOffresMapper.toEntity(requete);
+        appelOffres.setStatut(StatutTraitement.TEL);
+        appelOffres.setContenuDocument(contenu);
+        appelOffres.setNomFichierOriginal(fichier.getOriginalFilename());
+        appelOffres.setContentType(fichier.getContentType());
+        appelOffres.setTraitePar(keycloakUtils.getUsernameKeycloak(auth));
 
         AppelOffres sauvegarde = appelOffresRepository.save(appelOffres);
         log.info("Appel d'offres créé : id={}, référence={}", sauvegarde.getIdAppelOffres(), sauvegarde.getReference());
-        return toResponse(sauvegarde);
+        return appelOffresMapper.toRespone(sauvegarde);
     }
 
     @Transactional(readOnly = true)
     public List<AppelOffresResponse> lister() {
-        return appelOffresRepository.findAll().stream().map(this::toResponse).toList();
+        return appelOffresRepository.findAll().stream().map(appelOffresMapper::toRespone).toList();
     }
 
     @Transactional(readOnly = true)
     public AppelOffresResponse obtenir(Long id) {
-        return toResponse(getOuLeve(id));
+        return appelOffresMapper.toRespone(getOuLeve(id));
     }
 
     @Transactional(readOnly = true)
@@ -98,13 +102,23 @@ public class AppelOffresService {
      * Change le statut d'un Appel d'Offres.
      * Utilisé directement par l'API (changement manuel) et par ExtractionIaService.
      */
-    public AppelOffresResponse changerStatut(Long id, StatutTraitement nouveauStatut) {
+    public AppelOffresResponse changerStatut(Long id, StatutTraitement nouveauStatut, Authentication auth) {
         AppelOffres ao = getOuLeve(id);
+        verifierProprietaire(ao, auth);
         StatutTraitement ancienStatut = ao.getStatut();
         ao.setStatut(nouveauStatut);
         AppelOffres sauvegarde = appelOffresRepository.save(ao);
         log.info("AO id={} : statut {} → {}", id, ancienStatut, nouveauStatut);
-        return toResponse(sauvegarde);
+        return appelOffresMapper.toRespone(sauvegarde);
+    }
+
+    public void verifierProprietaire(AppelOffres ao, Authentication auth) {
+        if (auth != null) {
+            String currentUserId = keycloakUtils.idKeycloak(auth);
+            if (!ao.getTraitePar().equals(currentUserId)) {
+                throw new AccesInterditException("Vous n'êtes pas autorisé à manipuler cet appel d'offres.");
+            }
+        }
     }
 
     // ─────────────────────────────────────────────
@@ -116,18 +130,5 @@ public class AppelOffresService {
                 .orElseThrow(() -> new RessourceIntrouvableException("AppelOffres introuvable : id=" + id));
     }
 
-    private AppelOffresResponse toResponse(AppelOffres a) {
-        return new AppelOffresResponse(
-                a.getIdAppelOffres(),
-                a.getReference(),
-                a.getTitre(),
-                a.getOrganismeClient(),
-                a.getDateLimiteReponse(),
-                a.getDateTeleversement(),
-                a.getBudgetEstime(),
-                a.getStatut(),
-                a.getNomFichierOriginal(),
-                a.getContentType()
-        );
-    }
+
 }

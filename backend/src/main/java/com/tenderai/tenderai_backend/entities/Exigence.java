@@ -61,8 +61,7 @@ public class Exigence {
     @Column(name = "statut_validation", nullable = false, length = 3)
     private StatutValidation statutValidation;
 
-    @Column(name = "traite_par")
-    private String traitePar;
+
 
     @PrePersist
     protected void onCreate() {

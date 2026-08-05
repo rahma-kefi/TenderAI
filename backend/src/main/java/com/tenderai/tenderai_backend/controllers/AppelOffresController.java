@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.security.core.Authentication;
 
 import java.util.List;
 import java.util.Map;
@@ -67,8 +68,9 @@ public class AppelOffresController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE, path = "/")
     public ResponseEntity<AppelOffresResponse> creer(
             @RequestPart("donnees") AppelOffresCreationRequest requete,
-            @RequestPart("fichier") MultipartFile fichier) {
-        AppelOffresResponse reponse = appelOffresService.creer(requete, fichier);
+            @RequestPart("fichier") MultipartFile fichier,
+            Authentication auth) {
+        AppelOffresResponse reponse = appelOffresService.creer(requete, fichier, auth);
         return ResponseEntity.status(HttpStatus.CREATED).body(reponse);
     }
 
@@ -86,8 +88,9 @@ public class AppelOffresController {
     @PreAuthorize("hasAnyRole('CHEF_PROJET')")
     @PatchMapping("/{id}/statut")
     public AppelOffresResponse changerStatut(@PathVariable Long id,
-                                             @RequestParam StatutTraitement nouveauStatut) {
-        return appelOffresService.changerStatut(id, nouveauStatut);
+                                             @RequestParam StatutTraitement nouveauStatut,
+                                             Authentication auth) {
+        return appelOffresService.changerStatut(id, nouveauStatut, auth);
     }
 
     /**

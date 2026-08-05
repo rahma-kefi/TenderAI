@@ -26,6 +26,11 @@ public class HandlerGlobalException {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(corps(ex.getMessage()));
     }
 
+    @ExceptionHandler(AccesInterditException.class)
+    public ResponseEntity<Map<String, Object>> gererAccesInterdit(AccesInterditException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(corps(ex.getMessage()));
+    }
+
     private Map<String, Object> corps(String message) {
         return Map.of(
                 "timestamp", Instant.now().toString(),

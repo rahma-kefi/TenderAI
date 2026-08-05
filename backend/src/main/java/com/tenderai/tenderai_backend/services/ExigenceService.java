@@ -3,8 +3,6 @@ package com.tenderai.tenderai_backend.services;
 import com.tenderai.tenderai_backend.dto.ExigenceCreationRequest;
 import com.tenderai.tenderai_backend.dto.ExigenceResponse;
 import com.tenderai.tenderai_backend.dto.ExigenceUpdateRequest;
-import com.tenderai.tenderai_backend.dto.NiveauResponse;
-import com.tenderai.tenderai_backend.dto.TypeExigenceResponse;
 import com.tenderai.tenderai_backend.entities.AppelOffres;
 import com.tenderai.tenderai_backend.entities.Exigence;
 import com.tenderai.tenderai_backend.entities.Lot;
@@ -14,14 +12,13 @@ import com.tenderai.tenderai_backend.enums.OrigineDonnee;
 import com.tenderai.tenderai_backend.enums.StatutValidation;
 import com.tenderai.tenderai_backend.exception.RessourceIntrouvableException;
 import com.tenderai.tenderai_backend.exception.TransitionInvalideException;
+import com.tenderai.tenderai_backend.mappers.ExigenceMapper;
 import com.tenderai.tenderai_backend.repositories.AppelOffresRepository;
 import com.tenderai.tenderai_backend.repositories.ExigenceRepository;
 import com.tenderai.tenderai_backend.repositories.LotRepository;
 import com.tenderai.tenderai_backend.repositories.NiveauRepository;
 import com.tenderai.tenderai_backend.repositories.TypeExigenceRepository;
-import com.tenderai.tenderai_backend.services.common.KeycloakUtils;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,7 +36,8 @@ public class ExigenceService {
     private final TypeExigenceRepository typeExigenceRepository;
     private final NiveauRepository niveauRepository;
     private final AuditService auditService;
-    private final KeycloakUtils keycloakUtils;
+    private final ExigenceMapper exigenceMapper;
+    private final AppelOffresService appelOffresService;
 
     public ExigenceService(ExigenceRepository exigenceRepository,
                            AppelOffresRepository appelOffresRepository,
@@ -47,14 +45,16 @@ public class ExigenceService {
                            TypeExigenceRepository typeExigenceRepository,
                            NiveauRepository niveauRepository,
                            AuditService auditService,
-                           KeycloakUtils keycloakUtils) {
+                           ExigenceMapper exigenceMapper,
+                           AppelOffresService appelOffresService) {
         this.exigenceRepository = exigenceRepository;
         this.appelOffresRepository = appelOffresRepository;
         this.lotRepository = lotRepository;
         this.typeExigenceRepository = typeExigenceRepository;
         this.niveauRepository = niveauRepository;
         this.auditService = auditService;
-        this.keycloakUtils = keycloakUtils;
+        this.exigenceMapper=exigenceMapper;
+        this.appelOffresService = appelOffresService;
     }
 
     /**
@@ -68,7 +68,7 @@ public class ExigenceService {
         Niveau niveau = getNiveauOuLeve(idNiveau);
 
         Exigence exigence = construireExigence(appelOffres, null, type, libelle, description, niveau,
-                pageSource, OrigineDonnee.EXTRACTION_IA, StatutValidation.ATT, null);
+                pageSource, OrigineDonnee.EXTRACTION_IA, StatutValidation.ATT);
 
         Exigence sauvegardee = exigenceRepository.save(exigence);
         auditService.enregistrer(NOM_ENTITE, sauvegardee.getIdExigence(), "CREATE",
@@ -83,6 +83,7 @@ public class ExigenceService {
      */
     public ExigenceResponse creerManuellement(Long idAppelOffres, ExigenceCreationRequest requete, Authentication auth) {
         AppelOffres appelOffres = getAppelOffresOuLeve(idAppelOffres);
+        appelOffresService.verifierProprietaire(appelOffres, auth);
         TypeExigence type = getTypeExigenceOuLeve(requete.idTypeExigence());
         Niveau niveau = getNiveauOuLeve(requete.idNiveau());
 
@@ -93,20 +94,20 @@ public class ExigenceService {
         }
 
         Exigence exigence = construireExigence(appelOffres, lot, type, requete.libelle(), requete.description(),
-                niveau, 0, OrigineDonnee.SAISIE_MANUELLE, StatutValidation.VAL, keycloakUtils.idKeycloak(auth));
+                niveau, 0, OrigineDonnee.SAISIE_MANUELLE, StatutValidation.VAL);
 
         Exigence sauvegardee = exigenceRepository.save(exigence);
         auditService.enregistrer(NOM_ENTITE, sauvegardee.getIdExigence(), "CREATE",
                 null, null, "Saisie manuelle : " + requete.libelle());
-        return toResponse(sauvegardee);
+        return exigenceMapper.toResponse(sauvegardee);
     }
 
     // Extrait de creerDepuisExtraction() et creerManuellement() pour eviter de dupliquer
     // le builder : les deux methodes ne different que par les valeurs qu'elles passent
-    // (origine, statutValidation, lot, traitePar...), pas par la structure de construction.
+    // (origine, statutValidation, lot), pas par la structure de construction.
     public Exigence construireExigence(AppelOffres appelOffres, Lot lot, TypeExigence type, String libelle,
                                        String description, Niveau niveau, Integer pageSource,
-                                       OrigineDonnee origine, StatutValidation statutValidation, String traitePar) {
+                                       OrigineDonnee origine, StatutValidation statutValidation) {
         return Exigence.builder()
                 .appelOffres(appelOffres)
                 .idAppelOffres(appelOffres.getIdAppelOffres())
@@ -121,7 +122,6 @@ public class ExigenceService {
                 .pageSource(pageSource)
                 .origine(origine)
                 .statutValidation(statutValidation)
-                .traitePar(traitePar)
                 .build();
     }
 
@@ -130,14 +130,14 @@ public class ExigenceService {
      */
     public ExigenceResponse valider(Long idExigence, Authentication auth) {
         Exigence exigence = getExigenceOuLeve(idExigence);
+        appelOffresService.verifierProprietaire(exigence.getAppelOffres(), auth);
         exigerStatut(exigence, StatutValidation.ATT, "valider");
         StatutValidation ancien = exigence.getStatutValidation();
         exigence.setStatutValidation(StatutValidation.VAL);
-        exigence.setTraitePar(keycloakUtils.idKeycloak(auth));
         Exigence sauvegardee = exigenceRepository.save(exigence);
         auditService.enregistrer(NOM_ENTITE, idExigence, "VALIDATION",
                 "statutValidation", ancien.name(), StatutValidation.VAL.name());
-        return toResponse(sauvegardee);
+        return exigenceMapper.toResponse(sauvegardee);
     }
 
     /**
@@ -147,14 +147,14 @@ public class ExigenceService {
      */
     public ExigenceResponse rejeter(Long idExigence, Authentication auth) {
         Exigence exigence = getExigenceOuLeve(idExigence);
+        appelOffresService.verifierProprietaire(exigence.getAppelOffres(), auth);
         exigerStatut(exigence, StatutValidation.ATT, "rejeter");
         StatutValidation ancien = exigence.getStatutValidation();
         exigence.setStatutValidation(StatutValidation.REJ);
-        exigence.setTraitePar(keycloakUtils.idKeycloak(auth));
         Exigence sauvegardee = exigenceRepository.save(exigence);
         auditService.enregistrer(NOM_ENTITE, idExigence, "REJET",
                 "statutValidation", ancien.name(), StatutValidation.REJ.name());
-        return toResponse(sauvegardee);
+        return exigenceMapper.toResponse(sauvegardee);
     }
 
     /**
@@ -162,8 +162,9 @@ public class ExigenceService {
      * Ne touche JAMAIS statutValidation : seules valider()/rejeter() font transiter le statut,
      * pour eviter qu'une simple edition fasse basculer silencieusement un statut REJ vers VAL.
      */
-    public ExigenceResponse modifier(Long idExigence, ExigenceUpdateRequest requete) {
+    public ExigenceResponse modifier(Long idExigence, ExigenceUpdateRequest requete, Authentication auth) {
         Exigence exigence = getExigenceOuLeve(idExigence);
+        appelOffresService.verifierProprietaire(exigence.getAppelOffres(), auth);
         Niveau nouveauNiveau = getNiveauOuLeve(requete.idNiveau());
 
         String ancienLibelle = exigence.getLibelle();
@@ -182,13 +183,13 @@ public class ExigenceService {
                     String.valueOf(ancienNiveau), String.valueOf(nouveauNiveau.getValeur()));
         }
 
-        return toResponse(sauvegardee);
+        return exigenceMapper.toResponse(sauvegardee);
     }
 
     @Transactional(readOnly = true)
     public List<ExigenceResponse> listerParAppelOffres(Long idAppelOffres) {
         return exigenceRepository.findByIdAppelOffres(idAppelOffres)
-                .stream().map(this::toResponse).toList();
+                .stream().map(exigenceMapper::toResponse).toList();
     }
 
     private void exigerStatut(Exigence exigence, StatutValidation attendu, String action) {
@@ -220,18 +221,5 @@ public class ExigenceService {
     }
 
 
-    private ExigenceResponse toResponse(Exigence e) {
-        return new ExigenceResponse(
-                e.getIdExigence(),
-                new TypeExigenceResponse(e.getType().getIdTypeExigence(), e.getType().getCode(),
-                        e.getType().getLibelle()),
-                e.getLibelle(), e.getDescription(),
-                new NiveauResponse(e.getNiveau().getIdNiveau(), e.getNiveau().getValeur(),
-                        e.getNiveau().getDescription()),
-                e.getOrigine(), e.getPageSource(), e.getStatutValidation(),
-                e.getTraitePar(), e.getDateCreation(),
-                e.getAppelOffres().getIdAppelOffres(),
-                e.getIdLot()
-        );
-    }
+
 }

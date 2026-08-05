@@ -55,6 +55,9 @@ public class AppelOffres {
     @Column(name = "content_type", nullable = false, length = 150)
     private String contentType;
 
+    @Column(name = "traite_par", nullable = false, length = 150)
+    private String traitePar;
+
 
 
 

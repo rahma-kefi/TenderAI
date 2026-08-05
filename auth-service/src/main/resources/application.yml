@@ -4,6 +4,22 @@ server:
 spring:
   application:
     name: tenderai-auth
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8081/realms/tenderai
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:false}
+          starttls:
+            enable: ${SMTP_STARTTLS:false}
 
 eureka:
   client:
@@ -21,9 +37,20 @@ tenderai:
     base-url: http://localhost:8081
     realm: tenderai
     client-id: tenderai-backend
+    # Client de service dedie a la creation de comptes (voir keycloak/realm-export.json,
+    # client "tenderai-auth-admin"). Distinct de client-id ci-dessus qui reste
+    # reserve au login "normal" des utilisateurs.
+    admin-client-id: tenderai-auth-admin
+    admin-client-secret: ${TENDERAI_KEYCLOAK_ADMIN_SECRET}
+
+  frontend:
+    base-url: ${TENDERAI_FRONTEND_URL:http://localhost:4200}
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info
+  health:
+    mail:
+      enabled: false  # Désactivé en local car pas de serveur SMTP sur localhost:1025

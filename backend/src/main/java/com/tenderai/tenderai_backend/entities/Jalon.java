@@ -52,7 +52,4 @@ public class Jalon  {
     private LocalDateTime dateCreation = LocalDateTime.now();
 
 
-    @Column(name="traite_par")
-    private String traitePar;
-
 }

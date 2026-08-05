@@ -1,0 +1,127 @@
+package com.tenderai.tenderai_backend.services;
+
+import com.tenderai.tenderai_backend.dto.DemandeInscriptionRequest;
+import com.tenderai.tenderai_backend.dto.DemandeInscriptionResponse;
+import com.tenderai.tenderai_backend.entities.DemandeInscription;
+import com.tenderai.tenderai_backend.enums.StatutValidation;
+import com.tenderai.tenderai_backend.exception.RessourceIntrouvableException;
+import com.tenderai.tenderai_backend.exception.TransitionInvalideException;
+import com.tenderai.tenderai_backend.mappers.DemandeInscriptionMapper;
+import com.tenderai.tenderai_backend.repositories.DemandeInscriptionRepository;
+import com.tenderai.tenderai_backend.services.common.KeycloakUtils;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.http.HttpHeaders;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
+
+
+@Service
+public class DemandeInscriptionService {
+
+    private final DemandeInscriptionRepository demandeInscriptionRepository;
+    private final RestClient authServiceRestClient;
+    private final AuditService auditService;
+    private final DemandeInscriptionMapper mapper;
+    private final DemandeInscriptionMapper demandeInscriptionMapper;
+    private final KeycloakUtils keycloakUtils;
+    public DemandeInscriptionService(DemandeInscriptionRepository demandeInscriptionRepository, AuditService auditService, RestClient authServiceRestClient,
+    DemandeInscriptionMapper demandeInscriptionMapper, KeycloakUtils keycloakUtils){
+        this.demandeInscriptionRepository=demandeInscriptionRepository;
+        this.authServiceRestClient=authServiceRestClient;
+        this.auditService=auditService;
+        this.demandeInscriptionMapper = demandeInscriptionMapper;
+        this.mapper=demandeInscriptionMapper;
+        this.keycloakUtils = keycloakUtils;
+    }
+
+    public DemandeInscriptionResponse soumettre(DemandeInscriptionRequest request){
+        if(demandeInscriptionRepository.findDemandeInscriptionsByEmail(request.email()).isPresent())
+            throw new IllegalArgumentException("Un compte avec cet email "+request.email()+" existe déjà");
+
+        if( demandeInscriptionRepository.findDemandeInscriptionsByUsername(request.username()).isPresent())
+            throw new IllegalArgumentException("Un compte avec le nom d'utilisateur"+ request.username()+" existe déjà");
+
+        DemandeInscription demande =mapper.toEntity(request);
+        demande.setStatutValidation(StatutValidation.ATT);
+
+        DemandeInscription enregistree = demandeInscriptionRepository.save(demande);
+
+        auditService.enregistrer("DemandeInscription", enregistree.getIdDemande(), "SOUMISSION",
+                null, null, "ATT");
+
+        return demandeInscriptionMapper.toResponse(enregistree);    }
+
+    @Transactional(readOnly = true)
+    public List<DemandeInscriptionResponse> listerTout(){
+        return demandeInscriptionRepository.findAll()
+                .stream().map(demandeInscriptionMapper::toResponse)
+                .toList();
+    }
+
+    private void exigerStatut(DemandeInscription demande, StatutValidation attendu, String action){
+        if(demande.getStatutValidation()!=attendu){
+            throw new TransitionInvalideException("impossible de "+action+" un compte dont le statut est déjà"
+            +demande.getStatutValidation());
+        }
+    }
+
+    // Appel a auth-service : creation reelle du compte Keycloak + envoi de l'email
+    // avec le mot de passe temporaire. Endpoint pas encore construit cote auth-service
+    @Transactional
+    public DemandeInscriptionResponse approuver(Long idDemande, Authentication auth){
+        DemandeInscription demande = getOuLeveDemande(idDemande);
+        exigerStatut(demande,StatutValidation.ATT,"Valider");
+
+        String tokenValue = ((JwtAuthenticationToken) auth).getToken().getTokenValue();
+
+        authServiceRestClient.post()
+                .uri("/internal/utilisateurs")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenValue)
+                .body(new CreationUtilisateurRequest(
+                        demande.getUsername(), demande.getEmail(),
+                        demande.getNom(), demande.getPrenom(), demande.getRole().name()
+                ))
+                .retrieve()
+                .toBodilessEntity();
+
+        demande.setStatutValidation(StatutValidation.VAL);
+        demande.setDateTraitement(LocalDateTime.now());
+        demande.setTraitePar(keycloakUtils.idKeycloak(auth));
+        DemandeInscription sauvegardee= demandeInscriptionRepository.save(demande);
+        return demandeInscriptionMapper.toResponse(sauvegardee);
+
+    }
+
+    private DemandeInscription getOuLeveDemande(Long idDemande) {
+        return demandeInscriptionRepository.findDemandeInscriptionsByIdDemande(idDemande)
+                .orElseThrow(()->new RessourceIntrouvableException("Demande avec l'Id: "+idDemande+" introuvable"));
+    }
+
+    @Transactional
+    public DemandeInscriptionResponse rejeter(Long idDemande, String rejet){
+        DemandeInscription demande =getOuLeveDemande(idDemande);
+        exigerStatut(demande,StatutValidation.ATT,"Rejeter");
+
+
+        demande.setStatutValidation(StatutValidation.REJ);
+        demande.setRaisonRejet(rejet);
+        demande.setDateTraitement(LocalDateTime.now());
+
+        DemandeInscription sauvegardee= demandeInscriptionRepository.save(demande);
+        return demandeInscriptionMapper.toResponse(sauvegardee);
+    }
+
+
+    private record CreationUtilisateurRequest(
+            String username,
+            String email,
+            String nom,
+            String prenom,
+            String role
+    ){}
+}

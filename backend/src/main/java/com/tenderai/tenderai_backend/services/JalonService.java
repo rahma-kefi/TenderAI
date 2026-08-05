@@ -9,6 +9,7 @@ import com.tenderai.tenderai_backend.enums.OrigineDonnee;
 import com.tenderai.tenderai_backend.enums.StatutValidation;
 import com.tenderai.tenderai_backend.exception.RessourceIntrouvableException;
 import com.tenderai.tenderai_backend.exception.TransitionInvalideException;
+import com.tenderai.tenderai_backend.mappers.JalonMapper;
 import com.tenderai.tenderai_backend.repositories.AppelOffresRepository;
 import com.tenderai.tenderai_backend.repositories.JalonRepository;
 import com.tenderai.tenderai_backend.services.common.KeycloakUtils;
@@ -25,13 +26,15 @@ public class JalonService {
 
     private final JalonRepository jalonRepository;
     private final AppelOffresRepository appelOffresRepository;
-    private final KeycloakUtils keycloakUtils;
+    private final JalonMapper jalonMapper;
+    private final AppelOffresService appelOffresService;
 
     public JalonService(JalonRepository jalonRepository, AppelOffresRepository appelOffresRepository,
-                        KeycloakUtils keycloakUtils) {
+                        JalonMapper jalonMapper, AppelOffresService appelOffresService) {
         this.jalonRepository = jalonRepository;
         this.appelOffresRepository = appelOffresRepository;
-        this.keycloakUtils = keycloakUtils;
+        this.jalonMapper = jalonMapper;
+        this.appelOffresService = appelOffresService;
     }
 
     /**
@@ -42,7 +45,7 @@ public class JalonService {
         AppelOffres appelOffres = getAppelOffresOuLeve(idAppelOffres);
 
         Jalon jalon = construireJalon(appelOffres, libelle, datePrevue, pageSource,
-                OrigineDonnee.EXTRACTION_IA, StatutValidation.ATT, null);
+                OrigineDonnee.EXTRACTION_IA, StatutValidation.ATT);
 
         return jalonRepository.save(jalon);
     }
@@ -53,18 +56,23 @@ public class JalonService {
      */
     public JalonResponse creerManuellement(Long idAppelOffres, JalonCreationRequest requete, Authentication auth) {
         AppelOffres appelOffres = getAppelOffresOuLeve(idAppelOffres);
+        appelOffresService.verifierProprietaire(appelOffres, auth);
 
-        Jalon jalon = construireJalon(appelOffres, requete.libelle(), requete.datePrevue(), 0,
-                OrigineDonnee.SAISIE_MANUELLE, StatutValidation.VAL, keycloakUtils.idKeycloak(auth));
+        Jalon jalon = jalonMapper.toEntity(requete);
+        jalon.setIdAppelOffres(appelOffres.getIdAppelOffres());
+        jalon.setAppelOffres(appelOffres);
+        jalon.setOrigine(OrigineDonnee.SAISIE_MANUELLE);
+        jalon.setStatutValidation(StatutValidation.VAL);
 
-        return toResponse(jalonRepository.save(jalon));
+        Jalon sauvegarde = jalonRepository.save(jalon);
+        return jalonMapper.toResponse(sauvegarde);
     }
 
     // Extrait de creerDepuisExtraction() et creerManuellement() pour eviter de dupliquer
     // le builder : les deux methodes ne different que par les valeurs qu'elles passent
-    // (origine, statutValidation, pageSource, traitePar), pas par la structure de construction.
+    // (origine, statutValidation, pageSource), pas par la structure de construction.
     public Jalon construireJalon(AppelOffres appelOffres, String libelle, LocalDate datePrevue, Integer pageSource,
-                                 OrigineDonnee origine, StatutValidation statutValidation, String traitePar) {
+                                 OrigineDonnee origine, StatutValidation statutValidation) {
         return Jalon.builder()
                 .appelOffres(appelOffres)
                 .idAppelOffres(appelOffres.getIdAppelOffres())
@@ -73,40 +81,41 @@ public class JalonService {
                 .pageSource(pageSource)
                 .origine(origine)
                 .statutValidation(statutValidation)
-                .traitePar(traitePar)
                 .build();
     }
 
     public JalonResponse valider(Long idJalon, Authentication auth) {
         Jalon jalon = getJalonOuLeve(idJalon);
+        appelOffresService.verifierProprietaire(jalon.getAppelOffres(), auth);
         exigerStatut(jalon, StatutValidation.ATT, "valider");
         jalon.setStatutValidation(StatutValidation.VAL);
-        jalon.setTraitePar(keycloakUtils.idKeycloak(auth));
-        return toResponse(jalonRepository.save(jalon));
+        Jalon sauvegarde=jalonRepository.save(jalon);
+        return jalonMapper.toResponse(sauvegarde);
     }
 
     public JalonResponse rejeter(Long idJalon, Authentication auth) {
         Jalon jalon = getJalonOuLeve(idJalon);
+        appelOffresService.verifierProprietaire(jalon.getAppelOffres(), auth);
         exigerStatut(jalon, StatutValidation.ATT, "rejeter");
         jalon.setStatutValidation(StatutValidation.REJ);
-        jalon.setTraitePar(keycloakUtils.idKeycloak(auth));
-        return toResponse(jalonRepository.save(jalon));
-    }
+        Jalon sauvegarde=jalonRepository.save(jalon);
+        return jalonMapper.toResponse(sauvegarde);    }
 
     /**
      * Ne touche jamais statutValidation, memes principe que ExigenceService.modifier().
      */
-    public JalonResponse modifier(Long idJalon, JalonUpdateRequest requete) {
+    public JalonResponse modifier(Long idJalon, JalonUpdateRequest requete, Authentication auth) {
         Jalon jalon = getJalonOuLeve(idJalon);
+        appelOffresService.verifierProprietaire(jalon.getAppelOffres(), auth);
         jalon.setLibelle(requete.libelle());
         jalon.setDatePrevue(requete.datePrevue());
-        return toResponse(jalonRepository.save(jalon));
-    }
+        Jalon sauvegarde=jalonRepository.save(jalon);
+        return jalonMapper.toResponse(sauvegarde);    }
 
     @Transactional(readOnly = true)
     public List<JalonResponse> listerParAppelOffres(Long idAppelOffres) {
         return jalonRepository.findByAppelOffresIdAppelOffres(idAppelOffres)
-                .stream().map(this::toResponse).toList();
+                .stream().map(jalonMapper::toResponse).toList();
     }
 
     private void exigerStatut(Jalon jalon, StatutValidation attendu, String action) {
@@ -127,11 +136,5 @@ public class JalonService {
                 .orElseThrow(() -> new RessourceIntrouvableException("Jalon introuvable : " + id));
     }
 
-    private JalonResponse toResponse(Jalon j) {
-        return new JalonResponse(
-                j.getIdJalon(), j.getLibelle(), j.getDatePrevue(), j.getPageSource(),
-                j.getOrigine(), j.getStatutValidation(), j.getTraitePar(),
-                j.getAppelOffres().getIdAppelOffres()
-        );
-    }
+
 }
