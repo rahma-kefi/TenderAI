@@ -81,7 +81,7 @@ public class KeycloakAdminService {
         Map<String, Object> corps = Map.of(
                 "type", "password",
                 "value", motDePasse,
-                "temporary", true
+                "temporary", false
         );
 
         try {
@@ -114,6 +114,25 @@ public class KeycloakAdminService {
         }
     }
 
+    /**
+     * Supprime un utilisateur Keycloak par son id.
+     * Utilise uniquement dans le rollback compensatoire de InscriptionProvisioningService
+     * quand une etape post-creation echoue (role introuvable, mot de passe...).
+     */
+    public void supprimerUtilisateur(String idUtilisateurKeycloak) {
+        String jetonAdmin = obtenirJetonAdmin();
+        try {
+            keycloakRestClient.delete()
+                    .uri(properties.adminUsersUri() + "/{id}", idUtilisateurKeycloak)
+                    .header("Authorization", "Bearer " + jetonAdmin)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientResponseException ex) {
+            throw new KeycloakAdminException(
+                    "Echec de la suppression de l'utilisateur Keycloak " + idUtilisateurKeycloak, ex);
+        }
+    }
+
     @SuppressWarnings("unchecked")
     private Map<String, Object> recupererRoleRealm(String nomRole, String jetonAdmin) {
         try {
@@ -123,7 +142,7 @@ public class KeycloakAdminService {
                     .retrieve()
                     .body(Map.class);
         } catch (RestClientResponseException ex) {
-            throw new KeycloakAdminException("Rôle realm introuvable dans Keycloak : " + nomRole, ex);
+            throw new KeycloakAdminException("Rôle realm introuvable dans Keycloak : " + nomRole + " (HTTP " + ex.getStatusCode() + " - " + ex.getResponseBodyAsString() + ")", ex);
         }
     }
 
@@ -143,6 +162,32 @@ public class KeycloakAdminService {
             return (String) reponse.get("access_token");
         } catch (RestClientResponseException ex) {
             throw new KeycloakAdminException("Échec de l'authentification du compte de service admin", ex);
+        }
+    }
+
+    /**
+     * Recupere le username Keycloak correspondant a un id (sub). Utilise pour
+     * l'affichage cote backend (ex: "traite par") sans jamais stocker le username
+     * directement en base, qui garde uniquement le sub, stable et unique.
+     */
+    @SuppressWarnings("unchecked")
+    public String recupererUsernameParId(String idUtilisateurKeycloak) {
+        String jetonAdmin = obtenirJetonAdmin();
+
+        try {
+            Map<String, Object> utilisateur = keycloakRestClient.get()
+                    .uri(properties.adminUsersUri() + "/{id}", idUtilisateurKeycloak)
+                    .header("Authorization", "Bearer " + jetonAdmin)
+                    .retrieve()
+                    .body(Map.class);
+
+            return utilisateur != null ? (String) utilisateur.get("username") : null;
+
+        } catch (RestClientResponseException ex) {
+            if (ex.getStatusCode().value() == 404) {
+                throw new KeycloakAdminException("Utilisateur introuvable dans Keycloak : " + idUtilisateurKeycloak);
+            }
+            throw new KeycloakAdminException("Échec de la récupération du username", ex);
         }
     }
 }
