@@ -26,6 +26,8 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
+                        // Permettre spécifiquement la soumission publique du formulaire d'inscription
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/demande-inscription/").permitAll()
                         // Seules les vraies routes API exigent un JWT valide
                         .requestMatchers("/api/**", "/ia/**").authenticated()
                         // Tout le reste est public : santé, fallbacks, /auth/** (login),

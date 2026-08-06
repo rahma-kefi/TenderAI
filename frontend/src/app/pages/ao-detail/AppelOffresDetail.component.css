@@ -26,131 +26,18 @@
   min-height: 100vh;
 }
 
-/* ===== NAVBAR ===== */
-.app-navbar {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--bg-header);
-  padding: 0 2rem;
-  height: 60px;
-  border-bottom: none;
-}
-
-.navbar-brand {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  text-decoration: none;
-  cursor: default;
-}
-
-.brand-logo {
-  width: 30px;
-  height: 30px;
-  background: linear-gradient(180deg, #34d399 0%, #10b981 45%, #059669 55%, #047857 100%);
-  color: white;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.85rem;
-  font-weight: 800;
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
-}
-
-.brand-name {
-  color: var(--text-inverse);
-  font-weight: 700;
-  font-size: 1.1rem;
-  letter-spacing: -0.4px;
-}
-
-.brand-name span {
-  background: linear-gradient(180deg, #34d399 0%, #10b981 45%, #059669 55%, #047857 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.navbar-right {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-}
-
-.user-chip {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: transparent;
-  border: none;
-  color: var(--text-inverse);
-  padding: 0;
-  cursor: default;
-}
-
-.user-avatar {
-  width: 26px;
-  height: 26px;
-  background: linear-gradient(180deg, #34d399 0%, #10b981 45%, #059669 55%, #047857 100%);
-  color: white;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.7rem;
-  font-weight: 700;
-}
-
-.username {
-  color: rgba(255,255,255,0.9);
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.user-role {
-  color: rgba(255,255,255,0.55);
-  font-weight: 400;
-}
-
-:host ::ng-deep .btn-logout {
-  background: transparent !important;
-  border-color: transparent !important;
-  color: rgba(255,255,255,0.7) !important;
-  padding: 0.5rem 0.8rem !important;
-  font-weight: 600 !important;
-  font-size: 0.85rem !important;
-  transition: all 0.2s ease !important;
-  box-shadow: none !important;
-}
-:host ::ng-deep .btn-logout .p-button-label,
-:host ::ng-deep .btn-logout .p-button-icon {
-  color: rgba(255,255,255,0.7) !important;
-}
-:host ::ng-deep .btn-logout:hover {
-  background: rgba(255,255,255,0.1) !important;
-  color: white !important;
-}
-:host ::ng-deep .btn-logout:hover .p-button-label,
-:host ::ng-deep .btn-logout:hover .p-button-icon {
-  color: white !important;
-}
 
 /* ===== DETAIL HEADER ===== */
 .detail-header {
   background: var(--bg-header);
-  padding: 1.75rem 2.5rem 2rem;
+  padding: 1rem 2.5rem 1.25rem;
   position: relative;
   overflow: hidden;
   border-bottom: none;
 }
 
 .detail-header-inner {
-  max-width: 1400px;
+  max-width: 1600px;
   margin: 0 auto;
   display: flex;
   justify-content: space-between;
@@ -320,9 +207,9 @@
 
 /* ===== DETAIL BODY ===== */
 .detail-body {
-  max-width: 1400px;
+  max-width: 1600px;
   margin: 1.5rem auto 3rem;
-  padding: 0 2.5rem;
+  padding: 0 2rem;
 }
 
 .detail-body--split {
@@ -338,8 +225,8 @@
 
 /* ===== PANNEAU PDF ===== */
 .pdf-panel {
-  flex: 0 0 380px;
-  height: calc(100vh - 260px);
+  flex: 0 0 480px;
+  height: calc(100vh - 180px);
   min-height: 480px;
   position: sticky;
   top: 76px;
@@ -473,6 +360,10 @@
   border-radius: 12px 12px 0 0;
   display: flex;
   justify-content: flex-end;
+  /* AJOUT : Espacement entre les différents filtres */
+  gap: 1rem;
+  /* AJOUT : Permet aux filtres de passer à la ligne sur petit écran */
+  flex-wrap: wrap;
 }
 
 .filter-group {
@@ -495,6 +386,13 @@
   border-radius: 8px !important;
 }
 
+/* AJOUT : Correction de la position du bouton X (effacer le filtre) 
+   pour éviter qu'il ne chevauche la flèche déroulante. */
+:host ::ng-deep .filter-dropdown .p-dropdown-clear-icon {
+  right: 2.25rem !important; /* Décale le X vers la gauche */
+  margin-top: -0.5rem !important; /* Centre verticalement le X */
+}
+
 .exigence-list {
   background: var(--bg-card);
   border-radius: 0 0 12px 12px;
@@ -503,17 +401,56 @@
   box-shadow: 0 1px 2px rgba(0,0,0,0.05);
 }
 
-.exigence-row {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  padding: 0.95rem 1.25rem;
+/* Carte d'exigence : disposition en deux lignes claires */
+.exigence-card {
+  padding: 1rem 1.25rem;
   border-bottom: 1px solid var(--border);
   transition: background 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
-.exigence-row:last-child { border-bottom: none; }
-.exigence-row:hover { background: #f8fafc; }
+.exigence-card:last-child { border-bottom: none; }
+.exigence-card:hover { background: #f8fafc; }
+
+/* Ligne du haut : libellé + actions */
+.exigence-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.exigence-card-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.exigence-card-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* Ligne du bas : description + tags */
+.exigence-card-bottom {
+  padding-left: 1.4rem; /* aligne avec le texte, après le point coloré */
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.exigence-card-tags {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
 
 .exigence-dot {
   width: 8px;
@@ -546,12 +483,21 @@
 }
 
 .exigence-desc {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.5;
+  white-space: normal;
+  overflow: visible;
 }
+
+/* Style gris pour "Aucune description" */
+.exigence-desc--empty {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+
+
 
 /* ===== BADGE NIVEAU (échelle 1 = Critique -> 5 = Faible) ===== */
 .niveau-badge {
@@ -608,17 +554,19 @@
 
 .empty-row i { font-size: 1.5rem; color: #d1d5db; }
 
-/* ===== TYPE / NIVEAU CHIPS ===== */
+/* ===== TYPE / NIVEAU CHIPS / ORIGINE ===== */
 .type-chip {
   display: inline-block;
-  background: #f1f5f9;
-  color: #334155;
-  border: 1px solid #e2e8f0;
+  align-self: flex-start;
   font-size: 0.75rem;
   font-weight: 600;
   padding: 0.2rem 0.6rem;
   border-radius: 6px;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
 }
+
 
 .niveau-chip {
   display: inline-block;
@@ -630,6 +578,30 @@
   color: #1d4ed8;
   border: 1px solid #bfdbfe;
 }
+
+.exigence-origine{
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  background: #c5d9f2;
+  color: #25456B;
+}
+
+.page-source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 500;
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #94a3b8;
+  border: 1px solid #e2e8f0;
+}
+
 
 /* ===== VALIDATION BADGES ===== */
 .val-badge {

@@ -1,0 +1,187 @@
+<p-toast></p-toast>
+
+<div class="admin-demandes-page">
+
+  <!-- ══════════════════ HEADER ══════════════════ -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1 class="page-title">
+        Demandes d'inscription
+      </h1>
+      <p class="page-subtitle">Gérez les demandes d'accès à la plateforme TenderAI</p>
+    </div>
+
+    <div class="header-stats">
+      <div class="stat-pill stat-att">
+        <span class="stat-count">{{ demandes | countByStatutVal:'ATT' }}</span>
+        <span class="stat-label">En attente</span>
+      </div>
+      <div class="stat-pill stat-val">
+        <span class="stat-count">{{ demandes | countByStatutVal:'VAL' }}</span>
+        <span class="stat-label">Validées</span>
+      </div>
+      <div class="stat-pill stat-rej">
+        <span class="stat-count">{{ demandes | countByStatutVal:'REJ' }}</span>
+        <span class="stat-label">Rejetées</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ TABLE ══════════════════ -->
+  <div class="table-card">
+    <p-table
+      [value]="demandes"
+      [loading]="loading"
+      [paginator]="true"
+      [rows]="10"
+      [sortField]="'dateCreation'"
+      [sortOrder]="-1"
+      styleClass="tender-table"
+      responsiveLayout="scroll"
+      [rowHover]="true"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="nom" style="width: 250px;">Nom &amp; Prénom </th>
+          <th pSortableColumn="email">Email </th>
+          <th pSortableColumn="username">Identifiant </th>
+          <th pSortableColumn="role" style="width: 150px; text-align: center;">Rôle </th>
+          <th pSortableColumn="dateCreation" style="width: 150px; text-align: center;">Date </th>
+          <th pSortableColumn="statutValidation" style="width: 130px; text-align: center;">Statut </th>
+          <th style="width: 150px; text-align: center;">Actions</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-demande>
+        <tr>
+          <!-- Nom & Prénom -->
+          <td>
+            <div class="user-cell">
+              <div class="user-avatar-sm">{{ demande.prenom.charAt(0) }}{{ demande.nom.charAt(0) }}</div>
+              <div>
+                <div class="user-name">{{ demande.prenom }} {{ demande.nom }}</div>
+              </div>
+            </div>
+          </td>
+
+          <!-- Email -->
+          <td>
+            <span class="email-text">{{ demande.email }}</span>
+          </td>
+
+          <!-- Username -->
+          <td>
+            <code class="username-badge">{{ demande.username }}</code>
+          </td>
+
+          <!-- Rôle -->
+          <td style="text-align: center;">
+            <span class="role-badge" [class.role-chef]="demande.role === 'CHEF_PROJET'" [class.role-commercial]="demande.role === 'COMMERCIAL'">
+              {{ getRoleLabel(demande.role) }}
+            </span>
+          </td>
+
+          <!-- Date -->
+          <td style="text-align: center;"><span class="date-text">{{ demande.dateCreation | date:'dd/MM/yyyy HH:mm' }}</span></td>
+
+          <!-- Statut -->
+          <td style="text-align: center;">
+            <p-tag
+              [value]="getStatutLabel(demande.statutValidation)"
+              [severity]="getStatutSeverity(demande.statutValidation)"
+            ></p-tag>
+          </td>
+
+          <!-- Actions -->
+          <td style="text-align: center;">
+            <div style="display:inline-flex; gap:4px; align-items:center;" *ngIf="demande.statutValidation === 'ATT'; else traitee">
+              <button
+                pButton
+                icon="pi pi-check"
+                label="Approuver"
+                class="btn-approve"
+                pTooltip="Créer le compte Keycloak et envoyer les identifiants par email"
+                tooltipPosition="top"
+                (click)="approuver(demande)"
+              ></button>
+              <button
+                pButton
+                icon="pi pi-times"
+                label="Rejeter"
+                class="btn-reject"
+                pTooltip="Rejeter la demande avec une raison"
+                tooltipPosition="top"
+                (click)="ouvrirDialogRejet(demande)"
+              ></button>
+            </div>
+            <ng-template #traitee>
+              <span class="traitement-info" *ngIf="demande.statutValidation === 'REJ' && demande.raisonRejet"
+                    [pTooltip]="'Raison : ' + demande.raisonRejet" tooltipPosition="top">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                Voir raison
+              </span>
+            </ng-template>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="7" class="empty-msg">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="1.5">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+            </svg>
+            <p>Aucune demande d'inscription pour l'instant.</p>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+</div>
+
+<!-- ══════════════════ DIALOG REJET ══════════════════ -->
+<p-dialog
+  header="Rejeter la demande"
+  [(visible)]="dialogVisible"
+  [modal]="true"
+  [style]="{ width: '480px' }"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="rejet-dialog"
+>
+  <div class="dialog-body" *ngIf="demandeArejeter">
+    <p class="dialog-desc">
+      Vous êtes sur le point de rejeter la demande de
+      <strong>{{ demandeArejeter.prenom }} {{ demandeArejeter.nom }}</strong>
+      (<em>{{ demandeArejeter.email }}</em>).
+    </p>
+    <div class="field-group">
+      <label for="raison">Raison du rejet <span class="required">*</span></label>
+      <textarea
+        id="raison"
+        pInputTextarea
+        [(ngModel)]="raisonRejet"
+        rows="4"
+        placeholder="Ex : Informations incomplètes, rôle non autorisé..."
+        class="raison-textarea"
+        [autoResize]="true"
+      ></textarea>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton label="Annuler" class="btn-cancel" (click)="dialogVisible = false"></button>
+    <button
+      pButton
+      label="Confirmer le rejet"
+      class="btn-confirm-reject"
+      [loading]="rejetLoading"
+      [disabled]="!raisonRejet.trim() || rejetLoading"
+      (click)="confirmerRejet()"
+    ></button>
+  </ng-template>
+</p-dialog>

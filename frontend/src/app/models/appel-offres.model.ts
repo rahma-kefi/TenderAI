@@ -11,6 +11,7 @@ export interface AppelOffres {
   statut: StatutTraitement;
   nomFichierOriginal: string;
   contentType: string;
+  traitePar?: string;
 }
 
 export interface AppelOffresCreationRequest extends

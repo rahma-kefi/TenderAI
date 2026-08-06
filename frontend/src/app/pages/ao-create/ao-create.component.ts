@@ -11,6 +11,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 import { ProgressBarModule } from 'primeng/progressbar';
+import { take } from 'rxjs';
 
 @Component({
   selector: 'app-ao-create',
@@ -126,7 +127,9 @@ export class AoCreateComponent implements OnDestroy {
     }
 
     // 1. Création de l'AO avec PDF
-    this.aoService.create(formValue, this.selectedFile).subscribe({
+    this.aoService.create(formValue, this.selectedFile)
+    .pipe(take(1))
+    .subscribe({
       next: (ao) => {
         this.messageService.add({ severity: 'success', summary: 'AO Créé', detail: 'Lancement de l\'analyse IA...' });
         // 2. Lancement immédiat de l'IA

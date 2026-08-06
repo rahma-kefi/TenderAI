@@ -32,14 +32,28 @@
 /* Décoration Cercle Arrière-plan */
 .decorative-circle {
   position: absolute;
-  top: 50%;
-  right: -200px;
-  transform: translateY(-50%);
-  width: 800px;
-  height: 800px;
+  top: -150px;
+  right: -150px;
+  width: 500px;
+  height: 500px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(13, 29, 53, 1) 0%, rgba(12, 26, 46, 0) 70%);
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.25) 0%, transparent 70%);
+  filter: blur(40px);
   z-index: 1;
+  pointer-events: none;
+}
+
+.decorative-circle-2 {
+  position: absolute;
+  bottom: -180px;
+  left: -120px;
+  width: 450px;
+  height: 450px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.2) 0%, transparent 70%);
+  filter: blur(50px);
+  z-index: 1;
+  pointer-events: none;
 }
 
 .brand-content {
@@ -138,12 +152,22 @@
 /* ═══════════════════════════════════════════════
    PANNEAU DROIT — Formulaire (Fond Clair)
 ═══════════════════════════════════════════════ */
+.form-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 40px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 8px 16px -4px rgba(12, 26, 46, 0.1), 0 0 1px rgba(12, 26, 46, 0.2);
+}
+
 .form-panel {
   flex: 0 0 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #f4f7fb;
+  background: radial-gradient(circle at 70% 30%, #ffffff 0%, #f4f7fb 60%);
   position: relative;
 }
 
@@ -200,6 +224,7 @@
 ::ng-deep .p-password-custom {
   width: 100%;
   display: block;
+  position: relative;
 }
 
 ::ng-deep .p-password-custom > input,
@@ -211,6 +236,7 @@
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   color: #0f172a;
+  caret-color: #0f172a;
   font-family: 'Inter', sans-serif;
   font-size: 14px;
   outline: none;
@@ -230,8 +256,11 @@
 }
 
 ::ng-deep .p-password-custom > i {
-  color: #94a3b8;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
   right: 14px;
+  color: #94a3b8;
   transition: color 0.2s;
 }
 

@@ -10,16 +10,16 @@ spring:
         jwt:
           issuer-uri: http://localhost:8081/realms/tenderai
   mail:
-    host: ${SMTP_HOST:localhost}
-    port: ${SMTP_PORT:1025}
+    host: smtp.gmail.com
+    port: 587
     username: ${SMTP_USERNAME:}
     password: ${SMTP_PASSWORD:}
     properties:
       mail:
         smtp:
-          auth: ${SMTP_AUTH:false}
+          auth: true
           starttls:
-            enable: ${SMTP_STARTTLS:false}
+            enable: true
 
 eureka:
   client:
@@ -44,7 +44,7 @@ tenderai:
     admin-client-secret: ${TENDERAI_KEYCLOAK_ADMIN_SECRET}
 
   frontend:
-    base-url: ${TENDERAI_FRONTEND_URL:http://localhost:4200}
+    base-url: http://localhost:4200}
 
 management:
   endpoints:
@@ -53,4 +53,4 @@ management:
         include: health,info
   health:
     mail:
-      enabled: false  # Désactivé en local car pas de serveur SMTP sur localhost:1025
+      enabled: true

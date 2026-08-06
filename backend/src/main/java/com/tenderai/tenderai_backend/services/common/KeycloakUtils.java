@@ -26,5 +26,12 @@ public class KeycloakUtils {
         return null;
     }
 
+    //recupere le role
+
+    public boolean hasRole(Authentication auth, String role) {
+        if (auth == null) return false;
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_" + role));
+    }
 
 }

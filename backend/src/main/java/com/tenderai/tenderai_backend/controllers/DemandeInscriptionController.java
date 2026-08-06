@@ -16,7 +16,7 @@ import java.util.List;
 
 
 @RestController
-@RequestMapping("/demande-inscription")
+@RequestMapping("/api/demande-inscription")
 public class DemandeInscriptionController {
 
     private final DemandeInscriptionService demandeInscriptionService;

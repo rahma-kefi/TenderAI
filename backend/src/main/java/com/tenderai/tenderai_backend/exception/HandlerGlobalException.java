@@ -11,6 +11,11 @@ import java.util.Map;
 @RestControllerAdvice
 public class HandlerGlobalException {
 
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Map<String, Object>> gererIllegalState(IllegalStateException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(corps(ex.getMessage()));
+    }
+
     @ExceptionHandler(ServiceIndisponibleException.class)
     public ResponseEntity<Map<String, Object>> gererServiceIndisponible(ServiceIndisponibleException ex) {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(corps(ex.getMessage()));

@@ -28,6 +28,11 @@ spring:
 tenderai:
   ia-service:
     url: http://localhost:8000
+  # URL de l'auth-service (lue par WebClientConfig)
+  # En production Docker, remplacée par la variable d'env :
+  #   TENDERAI_AUTH-SERVICE_URL=http://tenderai-auth:8083
+  auth-service:
+    url: http://localhost:8083
 
 # -------------------------------------------------------
 # Eureka Service Discovery

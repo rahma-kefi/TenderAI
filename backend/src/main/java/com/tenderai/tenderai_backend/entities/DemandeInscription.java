@@ -46,11 +46,10 @@ public class DemandeInscription {
     @Column(name="raison_rejet") //au cas de rejet de demande
     private String raisonRejet;
 
-    @Column(name="date_traitement",nullable = false,updatable = false)
+    @Column(name="date_traitement")
     private LocalDateTime dateTraitement;
 
     @Column(name = "traite_par")
     private String traitePar;
-
 
 }

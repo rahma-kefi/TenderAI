@@ -36,6 +36,7 @@ export class AccueilComponent implements OnInit {
   loading = true;
   username = '';
   isChefProjet = false;
+  isAdmin = false;
 
   constructor(
     private aoService: AppelOffresService,
@@ -48,7 +49,8 @@ export class AccueilComponent implements OnInit {
     this.authService.user$.subscribe(user => {
       if (user) {
         this.username = user.username;
-        this.isChefProjet = user.roles.includes('CHEF_PROJET') || user.roles.includes('ADMIN');
+        this.isChefProjet = user.roles.includes('CHEF_PROJET');
+        this.isAdmin = user.roles.includes('ADMIN');
       }
     });
     this.chargerListe();
@@ -80,14 +82,17 @@ export class AccueilComponent implements OnInit {
         this.messageService.add({ severity: 'success', summary: 'Extraction terminée', detail: `${res.exigencesCreees} exigences et ${res.jalonsCreees} jalons extraits.` });
         this.chargerListe();
       },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur IA', detail: 'L\'extraction a échoué.' });
+      error: (err) => {
+        const detail = err?.error?.message ?? err?.error?.detail ?? err?.message ?? 'L\'extraction a échoué.';
+        this.messageService.add({ severity: 'error', summary: 'Erreur IA', detail });
+        this.chargerListe();
       }
     });
   }
 
   getSeverity(statut: string): "success" | "info" | "warning" | "danger" | "secondary" | "contrast" {
     switch (statut) {
+      case 'VLD': return 'success';
       case 'ANA': return 'success';
       case 'ENC': return 'info';
       case 'TEL': return 'warning';

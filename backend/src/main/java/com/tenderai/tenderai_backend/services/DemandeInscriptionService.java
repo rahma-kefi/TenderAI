@@ -18,6 +18,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 
 @Service
@@ -48,6 +49,7 @@ public class DemandeInscriptionService {
 
         DemandeInscription demande =mapper.toEntity(request);
         demande.setStatutValidation(StatutValidation.ATT);
+        demande.setDateCreation(LocalDateTime.now());
 
         DemandeInscription enregistree = demandeInscriptionRepository.save(demande);
 
@@ -70,8 +72,7 @@ public class DemandeInscriptionService {
         }
     }
 
-    // Appel a auth-service : creation reelle du compte Keycloak + envoi de l'email
-    // avec le mot de passe temporaire. Endpoint pas encore construit cote auth-service
+
     @Transactional
     public DemandeInscriptionResponse approuver(Long idDemande, Authentication auth){
         DemandeInscription demande = getOuLeveDemande(idDemande);
@@ -79,15 +80,29 @@ public class DemandeInscriptionService {
 
         String tokenValue = ((JwtAuthenticationToken) auth).getToken().getTokenValue();
 
-        authServiceRestClient.post()
-                .uri("/internal/utilisateurs")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenValue)
-                .body(new CreationUtilisateurRequest(
-                        demande.getUsername(), demande.getEmail(),
-                        demande.getNom(), demande.getPrenom(), demande.getRole().name()
-                ))
-                .retrieve()
-                .toBodilessEntity();
+        try {
+            authServiceRestClient.post()
+                    .uri("/internal/utilisateurs/")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenValue)
+                    .body(new CreationUtilisateurRequest(
+                            demande.getUsername(), demande.getEmail(),
+                            demande.getNom(), demande.getPrenom(), demande.getRole().name()
+                    ))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientResponseException ex) {
+            // L'auth-service a répondu avec une erreur HTTP (409 user déjà existant,
+            // 404 rôle introuvable, 500 erreur Keycloak...)
+            // On extrait le message du corps de la réponse si possible.
+            String detail = ex.getResponseBodyAsString();
+            if (detail == null || detail.isBlank()) {
+                detail = "Erreur lors de la création du compte (HTTP " + ex.getStatusCode().value() + ")";
+            }
+            throw new IllegalStateException(detail);
+        } catch (Exception ex) {
+            // Erreur réseau (auth-service injoignable, timeout...)
+            throw new IllegalStateException("L'auth-service est injoignable. Vérifiez qu'il est bien démarré.");
+        }
 
         demande.setStatutValidation(StatutValidation.VAL);
         demande.setDateTraitement(LocalDateTime.now());

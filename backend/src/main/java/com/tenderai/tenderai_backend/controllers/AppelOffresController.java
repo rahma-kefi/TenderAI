@@ -54,14 +54,14 @@ public class AppelOffresController {
 
     @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET','ADMIN')")
     @GetMapping("/")
-    public List<AppelOffresResponse> lister() {
-        return appelOffresService.lister();
+    public List<AppelOffresResponse> lister(Authentication auth) {
+        return appelOffresService.lister(auth);
     }
 
     @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET','ADMIN')")
     @GetMapping("/{id}")
-    public AppelOffresResponse obtenir(@PathVariable Long id) {
-        return appelOffresService.obtenir(id);
+    public AppelOffresResponse obtenir(@PathVariable Long id,Authentication auth) {
+        return appelOffresService.obtenir(auth,id);
     }
 
     @PreAuthorize("hasAnyRole('CHEF_PROJET')")
@@ -76,9 +76,9 @@ public class AppelOffresController {
 
     @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET','ADMIN')")
     @GetMapping("/{id}/document")
-    public ResponseEntity<byte[]> telechargerDocument(@PathVariable Long id) {
-        byte[] contenu = appelOffresService.telechargerDocument(id);
-        AppelOffresResponse ao = appelOffresService.obtenir(id);
+    public ResponseEntity<byte[]> telechargerDocument(@PathVariable Long id,Authentication auth) {
+        byte[] contenu = appelOffresService.telechargerDocument(auth,id);
+        AppelOffresResponse ao = appelOffresService.obtenir(auth,id);
         return ResponseEntity.ok()
                 .header("Content-Disposition", "attachment; filename=\"" + ao.nomFichierOriginal() + "\"")
                 .contentType(MediaType.parseMediaType(ao.contentType() != null ? ao.contentType() : "application/pdf"))

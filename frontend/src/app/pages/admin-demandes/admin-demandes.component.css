@@ -1,0 +1,233 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+:host { font-family: 'Inter', sans-serif; display: block; }
+
+.admin-demandes-page {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 32px 28px;
+}
+
+/* ═══════════════════════ HEADER ═══════════════════════ */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.header-left {}
+
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #0c1a2e;
+  margin: 0 0 6px;
+}
+
+.title-icon {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  color: #3b82f6;
+  flex-shrink: 0;
+}
+
+.page-subtitle { font-size: 14px; color: #64748b; margin: 0; }
+
+/* Stats pills */
+.header-stats { display: flex; align-items: center; gap: 12px; }
+
+.stat-pill {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+}
+
+.stat-count { font-size: 18px; font-weight: 800; line-height: 1; }
+.stat-label { font-weight: 500; }
+
+.stat-att { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+.stat-att .stat-count { color: #d97706; }
+
+.stat-val { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+.stat-val .stat-count { color: #16a34a; }
+
+.stat-rej { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+.stat-rej .stat-count { color: #dc2626; }
+
+/* ═══════════════════════ TABLE CARD ═══════════════════════ */
+.table-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(12,26,46,0.06);
+  overflow: hidden;
+}
+
+/* ═══════════════════════ CELLULES ═══════════════════════ */
+.user-cell { display: flex; align-items: center; gap: 10px; }
+
+.user-avatar-sm {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, #0c1a2e, #1e3a5f);
+  color: white; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  flex-shrink: 0;
+}
+
+.user-name { font-size: 14px; font-weight: 600; color: #0f172a; }
+
+.email-text { font-size: 13px; color: #475569; }
+
+.username-badge {
+  font-size: 12px; font-weight: 600;
+  color: #334155;
+  font-family: 'Courier New', monospace;
+}
+
+.role-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 12px; font-weight: 600;
+}
+
+.role-chef     { background: #eff6ff; color: #25456B; border: 1px solid #bfdbfe; }
+.role-commercial { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+
+.date-cell { font-size: 12px; color: #64748b; white-space: nowrap; }
+
+/* Actions */
+.col-actions { width: 220px; }
+
+.actions-wrap { display: flex; gap: 10px; align-items: center; justify-content: center; }
+
+.btn-approve {
+  background: #10b981 !important;
+  border: none !important;
+  color: white !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  padding: 4px 10px !important;
+  height: 28px !important;
+  border-radius: 6px !important;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px rgba(16, 185, 129, 0.2) !important;
+}
+.btn-approve:hover { 
+  background: #059669 !important; 
+  transform: translateY(-1px); 
+  box-shadow: 0 3px 5px rgba(16, 185, 129, 0.3) !important; 
+}
+/* Réduction de la taille de l'icône dans le bouton */
+.btn-approve .p-button-icon, .btn-reject .p-button-icon {
+  font-size: 11px !important;
+}
+
+.btn-reject {
+  background: transparent !important;
+  border: 1px solid #f43f5e !important;
+  color: #f43f5e !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  padding: 4px 10px !important;
+  height: 28px !important;
+  border-radius: 6px !important;
+  transition: all 0.2s ease;
+}
+.btn-reject:hover { 
+  background: #fff1f2 !important; 
+  border-color: #e11d48 !important; 
+  color: #e11d48 !important;
+}
+
+/* ═══════════════════════ STATUT (TAGS) ═══════════════════════ */
+:host ::ng-deep .p-tag {
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 12px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+:host ::ng-deep .p-tag-success {
+  background-color: #d1fae5 !important;
+  color: #065f46 !important;
+}
+:host ::ng-deep .p-tag-warning {
+  background-color: #fef3c7 !important;
+  color: #92400e !important;
+}
+:host ::ng-deep .p-tag-danger {
+  background-color: #fee2e2 !important;
+  color: #991b1b !important;
+}
+
+.traitement-info {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 13px; color: #64748b; font-weight: 500;
+  cursor: help;
+}
+
+/* Empty message */
+.empty-msg {
+  text-align: center;
+  padding: 60px 0 !important;
+  color: #94a3b8;
+}
+.empty-msg p { margin: 12px 0 0; font-size: 14px; }
+
+/* ═══════════════════════ DIALOG REJET ═══════════════════════ */
+.dialog-body { padding: 8px 0 16px; }
+
+.dialog-desc {
+  font-size: 14px; color: #475569;
+  line-height: 1.6; margin: 0 0 20px;
+}
+
+.field-group { display: flex; flex-direction: column; gap: 6px; }
+.field-group label { font-size: 13px; font-weight: 700; color: #0c1a2e; }
+.required { color: #ef4444; }
+
+.raison-textarea {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  padding: 10px 14px;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
+}
+.raison-textarea:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+}
+
+.btn-cancel {
+  background: white !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #475569 !important;
+  font-size: 14px !important;
+}
+
+.btn-confirm-reject {
+  background: #dc2626 !important;
+  border-color: #dc2626 !important;
+  color: white !important;
+  font-size: 14px !important;
+}
+.btn-confirm-reject:hover:not(:disabled) { background: #b91c1c !important; }
+.btn-confirm-reject:disabled { opacity: 0.6; cursor: not-allowed; }
+

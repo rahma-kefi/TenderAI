@@ -4,7 +4,12 @@ import { AuthGuard } from './guards/auth.guard';
 export const routes: Routes = [
   {
     path: 'login',
-    loadComponent: () => import('./pages/login/login.component').then(m => m.LoginComponent)
+    loadComponent: () => import('./login/login.component').then(m => m.LoginComponent)
+  },
+  {
+    // Route publique : pas de canActivate, accessible sans JWT
+    path: 'inscription',
+    loadComponent: () => import('./pages/inscription/inscription.component').then(m => m.InscriptionComponent)
   },
   {
     path: '',
@@ -22,7 +27,15 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/ao-detail/AppelOffresDetailComponent').then(m => m.AppelOffresDetailComponent)
   },
   {
+    // Route admin : AuthGuard vérifie isAuthenticated + role ADMIN
+    path: 'admin/demandes',
+    canActivate: [AuthGuard],
+    data: { roles: ['ADMIN'] },
+    loadComponent: () => import('./pages/admin-demandes/admin-demandes.component').then(m => m.AdminDemandesComponent)
+  },
+  {
     path: '**',
     redirectTo: ''
   }
 ];
+

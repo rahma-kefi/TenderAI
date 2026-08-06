@@ -19,6 +19,8 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import java.util.Map;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.MultipartBodyBuilder;
 
 /**
  * Service responsable du déclenchement et de la persistance de l'extraction IA.
@@ -75,9 +77,18 @@ public class ExtractionIaService {
         appelOffresService.changerStatut(appelOffresId, StatutTraitement.ENC, null);
         log.info("[IA] Début extraction pour AO id={}", appelOffresId);
 
-        // 2. Appel du Service IA via le Gateway (POST /ia/extract/{id} → /extract/{id})
+        // 2. Récupération du PDF directement depuis la base (appel interne, sans vérification de propriétaire)
+        byte[] pdfBytes = appelOffresService.telechargerDocumentInterne(appelOffresId);
+
+        // 3. Envoi du PDF au Service IA en multipart (le service IA n'a plus besoin de rappeler le backend)
+        MultipartBodyBuilder bodyBuilder = new MultipartBodyBuilder();
+        bodyBuilder.part("file", pdfBytes).filename("document.pdf").contentType(MediaType.APPLICATION_PDF);
+        bodyBuilder.part("appel_offres_id", appelOffresId);
+
         ExtractionIaResponse response = iaWebClient.post()
-                .uri("/extract/{id}", appelOffresId)
+                .uri("/extract")
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .bodyValue(bodyBuilder.build())
                 .retrieve()
                 .bodyToMono(ExtractionIaResponse.class)
                 .block();
@@ -151,6 +162,7 @@ public class ExtractionIaService {
 
         // Remontée d'une erreur HTTP 4xx du service IA (ex: PDF non trouvé)
         if (cause instanceof WebClientResponseException wcre) {
+            log.error("[IA] Détail de l'erreur du service IA : {}", wcre.getResponseBodyAsString());
             throw new ServiceIndisponibleException(
                     "Le service IA a retourné une erreur HTTP " + wcre.getStatusCode() +
                             " pour l'AO " + appelOffresId + ". Vérifiez que le document existe.");

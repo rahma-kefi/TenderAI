@@ -28,7 +28,7 @@ export class AuthGuard implements CanActivate {
       return false;
     }
 
-    // Vérification des rôles requis par la route (optionnel)
+    // Vérification des rôles requis par la route 
     const requiredRoles: string[] = route.data['roles'] ?? [];
     if (requiredRoles.length === 0) {
       return true; // Pas de rôles spécifiques = accès autorisé

@@ -1,7 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap, of, BehaviorSubject } from 'rxjs';
+import { Observable, tap, of, BehaviorSubject, throwError } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
 import { environment } from '../../environments/environment';
 import { JwtPayload, TokenResponse } from '../models/auth.model';
@@ -56,6 +57,28 @@ export class AuthService {
     }
 
     this.router.navigate(['/login']);
+  }
+
+  /**
+   * Rafraîchit le access_token à partir du refresh_token stocké en session.
+   * Met à jour les tokens en cas de succès, déconnecte en cas d'échec.
+   */
+  refreshToken(): Observable<TokenResponse> {
+    const refreshToken = this.getRefreshToken();
+    if (!refreshToken) {
+      this.logout();
+      return throwError(() => new Error('Aucun refresh_token disponible'));
+    }
+    return this.http
+      .post<TokenResponse>(`${environment.authApiUrl}/refresh`, { refreshToken })
+      .pipe(
+        tap((res) => this.storeTokens(res)),
+        catchError((err) => {
+          console.error('[AuthService] Impossible de rafraîchir le token, déconnexion.');
+          this.logout();
+          return throwError(() => err);
+        })
+      );
   }
 
   isAuthenticated(): boolean {

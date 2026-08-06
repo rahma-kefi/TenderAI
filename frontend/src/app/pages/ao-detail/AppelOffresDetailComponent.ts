@@ -1,11 +1,4 @@
-// src/app/pages/appel-offres-detail/appel-offres-detail.component.ts
-//
-// Volontairement sans PDF ni bouton "Lancer l'IA" : ai-service n'est encore qu'un
-// squelette (main.py avec des TODO). Cet écran couvre tout ce qui ne dépend PAS de
-// l'IA — création manuelle de lots/exigences/jalons, validation/rejet — et sera
-// complété (visionneuse PDF, déclenchement extraction) une fois le service IA prêt.
-// Les tableaux/formulaires construits ici seront réutilisés tels quels pour afficher
-// les résultats de l'extraction IA : aucun travail perdu en attendant.
+
 
 import { Component, OnInit, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -57,6 +50,7 @@ export class AppelOffresDetailComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
+  //un service Angular de sécurité pour bloquer l'injection de scripts malveillants
   private sanitizer = inject(DomSanitizer);
   private authService = inject(AuthService);
 
@@ -78,6 +72,8 @@ export class AppelOffresDetailComponent implements OnInit {
   // ----- Navbar (identique à l'écran d'accueil) -----
   username = signal('');
   roleLabel = signal('');
+  isChefProjet = signal(false);
+  isAdmin = signal(false);
 
   // ----- Visionneuse PDF -----
   documentUrl = signal<SafeResourceUrl | null>(null);
@@ -92,35 +88,50 @@ export class AppelOffresDetailComponent implements OnInit {
   // On maintient un index actif et on en déduit l'onglet logique par calcul.
   ongletIndex = signal<number>(0);
 
-  // 0 = toutes, 1..N = lots (index - 1 dans le tableau lots), dernier = jalons
+  // 0 = toutes, 1 = exigences, 2..N+1 = lots, N+2 = jalons
   ongletActif = computed<string>(() => {
     const idx = this.ongletIndex();
     const lotsCount = this.lots().length;
     if (idx === 0) return 'toutes';
-    if (idx === lotsCount + 1) return 'jalons';
-    return String(this.lots()[idx - 1]?.idLot ?? 'toutes');
+    if (idx === 1) return 'exigences';
+    if (idx === lotsCount + 2) return 'jalons';
+    return String(this.lots()[idx - 2]?.idLot ?? 'toutes');
   });
 
   onTabChange(index: number): void {
     this.ongletIndex.set(index);
   }
 
-  // Filtrage local
+  // Filtrage local — Exigences
   filtreTypeExigence = signal<number | null>(null);
+  filtreValidationExigence = signal<string | null>(null);
 
   exigencesOnglet = computed(() => {
     const onglet = this.ongletActif();
     const filtreType = this.filtreTypeExigence();
+    const filtreVal = this.filtreValidationExigence();
     let res = this.exigences();
-    
-    if (onglet !== 'toutes' && onglet !== 'jalons') {
+
+    if (onglet !== 'toutes' && onglet !== 'exigences' && onglet !== 'jalons') {
       res = res.filter(e => e.idLot === Number(onglet));
     }
-    
+
     if (filtreType) {
       res = res.filter(e => e.type?.idTypeExigence === filtreType);
     }
+    if (filtreVal) {
+      res = res.filter(e => e.statutValidation === filtreVal);
+    }
     return res;
+  });
+
+  // Filtrage local — Jalons
+  filtreValidationJalon = signal<string | null>(null);
+
+  jalonsFiltres = computed(() => {
+    const filtreVal = this.filtreValidationJalon();
+    if (!filtreVal) return this.jalons();
+    return this.jalons().filter(j => j.statutValidation === filtreVal);
   });
 
   dialogLotVisible = signal(false);
@@ -150,6 +161,8 @@ export class AppelOffresDetailComponent implements OnInit {
       if (user) {
         this.username.set(user.username);
         this.roleLabel.set(this.libelleRole(user.roles));
+        this.isChefProjet.set(user.roles.includes('CHEF_PROJET'));
+        this.isAdmin.set(user.roles.includes('ADMIN'));
       }
     });
 

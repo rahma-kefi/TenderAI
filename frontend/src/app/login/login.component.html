@@ -4,6 +4,7 @@
   <div class="branding-panel">
     <!-- Forme décorative (grand cercle) -->
     <div class="decorative-circle"></div>
+    <div class="decorative-circle-2"></div>
 
     <!-- Logo + Titre -->
     <div class="brand-content">
@@ -58,7 +59,7 @@
       <!-- En-tête formulaire -->
       <div class="form-header">
         <h2>Bienvenue</h2>
-        <p>Veuillez entrer vos identifiants pour accéder à votre<br>espace.</p>
+        <p>Veuillez entrer vos identifiants pour accéder à votre espace.</p>
       </div>
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="login-form" novalidate>
@@ -116,6 +117,12 @@
           [disabled]="form.invalid || loading"
         >
         </button>
+
+        <!-- Lien vers la demande d'accès -->
+        <div class="form-footer" style="text-align: center; margin-top: 15px; font-size: 14px; color: #64748b;">
+          Pas encore de compte ? 
+          <a routerLink="/inscription" style="color: #059669; font-weight: 600; text-decoration: none;">Demander un accès</a>
+        </div>
 
       </form>
     </div>

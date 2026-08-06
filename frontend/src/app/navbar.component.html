@@ -1,0 +1,37 @@
+<!-- Navbar visible uniquement si l'utilisateur est connecté -->
+<div class="app-navbar" *ngIf="isAuthenticated()">
+  <div class="navbar-brand">
+    <div class="brand-logo">T</div>
+    <span class="brand-name">Tender<span>AI</span></span>
+  </div>
+
+  <!-- Liens de navigation -->
+  <div class="navbar-nav">
+    <a *ngIf="isAdmin()" routerLink="/" routerLinkActive="nav-link-active" [routerLinkActiveOptions]="{exact: true}" class="nav-link">
+      Accueil
+    </a>
+    <!-- Lien visible uniquement pour l'ADMIN -->
+    <a *ngIf="isAdmin()" routerLink="/admin/demandes" routerLinkActive="nav-link-active" class="nav-link nav-link-admin">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+      Demandes
+    </a>
+  </div>
+
+  <div class="navbar-right">
+    <div class="user-chip">
+      <div class="user-avatar" *ngIf="username()">{{ username().charAt(0).toUpperCase() }}</div>
+      <span class="username">{{ username() }}</span>
+    </div>
+    <p-button
+      label="Déconnexion"
+      icon="pi pi-sign-out"
+      (onClick)="logout()"
+      styleClass="btn-logout">
+    </p-button>
+  </div>
+</div>
+

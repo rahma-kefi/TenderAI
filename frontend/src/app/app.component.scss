@@ -1,0 +1,516 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+
+:host {
+  --bg-page: #f0f4f8;
+  --bg-card: #ffffff;
+  --bg-navbar: #0f1f3d;
+  --bg-header: #0f1f3d;
+
+  --accent-primary: #1d4ed8;
+  --accent-primary-hover: #1e40af;
+  --accent-primary-light: #dbeafe;
+  
+  --accent-green: #059669;
+  --accent-orange: #ea580c;
+  --accent-blue: #1e40af;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --text-inverse: #ffffff;
+
+  --border: #e2e8f0;
+  --border-hover: #cbd5e1;
+
+  --shadow-sm: 0 1px 1px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31);
+  --shadow-md: 0 4px 8px -2px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31);
+  --shadow-lg: 0 8px 16px -4px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31);
+
+  font-family: 'Inter', sans-serif;
+  display: block;
+  background: var(--bg-page);
+  min-height: 100vh;
+}
+
+/* ===== NAVBAR ===== */
+.app-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-navbar);
+  padding: 0 2rem;
+  height: 60px;
+  border-bottom: none;
+}
+
+.navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+  cursor: default;
+}
+
+.brand-logo {
+  width: 30px;
+  height: 30px;
+  background: linear-gradient(180deg, #34d399 0%, #10b981 45%, #059669 55%, #047857 100%);
+  color: white;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
+}
+
+.brand-name {
+  color: var(--text-inverse);
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: -0.4px;
+}
+
+.brand-name span {
+  background: linear-gradient(180deg, #34d399 0%, #10b981 45%, #059669 55%, #047857 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: transparent;
+  border: none;
+  color: var(--text-inverse);
+  padding: 0;
+  cursor: default;
+}
+
+.user-avatar {
+  width: 26px;
+  height: 26px;
+  background: linear-gradient(180deg, #34d399 0%, #10b981 45%, #059669 55%, #047857 100%);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.username {
+  color: rgba(255,255,255,0.9);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+/* ===== PAGE HEADER ===== */
+.page-header {
+  background: var(--bg-header);
+  padding: 2.5rem 2.5rem 3rem;
+  position: relative;
+  overflow: hidden;
+  border-bottom: none;
+}
+
+.page-header::before {
+  content: '';
+  position: absolute;
+  top: -100px;
+  right: -50px;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(14,165,233,0.1) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.header-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  position: relative;
+  z-index: 1;
+}
+
+.header-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.header-badge {
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: #D7A9A4;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+}
+
+.header-title {
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: var(--text-inverse);
+  margin: 0 0 0.4rem 0;
+  letter-spacing: -0.6px;
+}
+
+.header-subtitle {
+  color: rgba(255,255,255,0.85);
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+/* ===== STATS STRIP ===== */
+.stats-strip {
+  max-width: 1400px;
+  margin: -1.75rem auto 0;
+  padding: 0 2.5rem;
+  display: flex;
+  gap: 1.25rem;
+  position: relative;
+  z-index: 10;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  flex: 1;
+  max-width: 240px;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+}
+
+.stat-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.stat-value.green { color: var(--accent-green); }
+.stat-value.orange { color: var(--accent-orange); }
+.stat-value.blue { color: var(--accent-blue); }
+
+
+/* ===== MAIN CONTENT ===== */
+.page-container {
+  max-width: 1400px;
+  margin: 2rem auto;
+  padding: 0 2.5rem 3rem;
+}
+
+.table-card {
+  background: var(--bg-card);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.table-toolbar {
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  background: #fdfdfd;
+}
+
+.table-toolbar-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.table-toolbar-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-left: 0.5rem;
+}
+
+/* ===== TABLE OVERRIDES ===== */
+:host ::ng-deep .tender-table .p-datatable-wrapper {
+  border-radius: 0;
+}
+
+:host ::ng-deep .tender-table .p-datatable-thead > tr > th {
+  background: var(--bg-page);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border);
+  padding: 0.85rem 1.25rem;
+}
+
+:host ::ng-deep .tender-table .p-datatable-tbody > tr > td {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+:host ::ng-deep .tender-table .p-datatable-tbody > tr:last-child > td {
+  border-bottom: none;
+}
+
+:host ::ng-deep .tender-table .p-paginator {
+  background: var(--bg-page);
+  border-top: 1px solid var(--border);
+  padding: 0.85rem 1.25rem;
+  font-size: 0.85rem;
+}
+
+/* ===== ROW HOVER ===== */
+.clickable-row {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+:host ::ng-deep .tender-table .p-datatable-tbody > tr.clickable-row:hover > td {
+  background: #f8fafc !important;
+}
+
+/* ===== REFERENCE CHIP ===== */
+.ref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--accent-primary-light);
+  color: var(--accent-primary-hover);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.25rem 0.7rem;
+  border-radius: 6px;
+}
+
+.id-pill {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  background: var(--bg-page);
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.title-text {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.client-text {
+  color: var(--text-secondary);
+}
+
+.date-text {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+/* ===== STATUS BADGES ===== */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.status-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-TEL  { background: #fffae6; color: #ff8b00; }
+.status-ENC  { background: #e6fcff; color: #00b8d9; }
+.status-ANA  { background: #e3fcef; color: #006644; }
+.status-VLD  { background: #eae6ff; color: #403294; }
+.status-ERR  { background: #ffebe6; color: #bf2600; }
+
+/* ===== EMPTY STATE ===== */
+.empty-cell {
+  text-align: center;
+  padding: 4rem 1rem !important;
+}
+
+.empty-icon {
+  width: 60px;
+  height: 60px;
+  background: var(--accent-primary-light);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.25rem;
+  font-size: 1.5rem;
+  color: var(--accent-primary);
+}
+
+.empty-title {
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.4rem;
+  font-size: 1rem;
+}
+
+.empty-sub {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  margin-bottom: 1.5rem;
+}
+
+/* ===== BUTTONS ===== */
+
+/* Bouton principal (Indigo) */
+:host ::ng-deep .btn-header-action {
+  background: #D7A9A4 !important;
+  border-color: white !important;
+  color: #0f1f3d !important;
+  padding: 0.75rem 1.75rem !important;
+  border-radius: 30px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.15) !important;
+  transition: all 0.2s ease !important;
+}
+
+:host ::ng-deep .btn-header-action .p-button-label,
+:host ::ng-deep .btn-header-action .p-button-icon {
+  color: #0f1f3d !important;
+}
+
+
+:host ::ng-deep .btn-header-action:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.2) !important;
+}
+
+/* Bouton primaire standard */
+:host ::ng-deep .btn-primary {
+  background: #0f1f3d !important;
+  border-color: #0f1f3d !important;
+  color: white !important;
+  padding: 0.75rem 1.75rem !important;
+  border-radius: 30px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.3px !important;
+  box-shadow: 0 4px 10px rgba(15, 31, 61, 0.25) !important;
+  transition: all 0.2s ease !important;
+}
+
+:host ::ng-deep .btn-primary .p-button-label,
+:host ::ng-deep .btn-primary .p-button-icon {
+  color: var(--text-inverse) !important;
+}
+
+:host ::ng-deep .btn-primary:hover {
+  background: #162447 !important;
+  border-color: #162447 !important;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(15, 31, 61, 0.35) !important;
+}
+
+/* Bouton texte Navy */
+:host ::ng-deep .btn-navy-text {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #0f1f3d !important;
+  font-weight: 600 !important;
+  transition: all 0.2s ease !important;
+}
+
+:host ::ng-deep .btn-navy-text .p-button-label,
+:host ::ng-deep .btn-navy-text .p-button-icon {
+  color: #0f1f3d !important;
+}
+
+:host ::ng-deep .btn-navy-text:hover {
+  background: rgba(15, 31, 61, 0.05) !important;
+}
+
+/* Bouton Soft Primary (Fond clair, texte bleu) */
+:host ::ng-deep .btn-primary-soft {
+  background: var(--accent-primary-light) !important;
+  border: none !important;
+  color: var(--accent-primary-hover) !important;
+  border-radius: 20px !important;
+  font-weight: 600 !important;
+  padding: 0.25rem 0.75rem !important;
+  font-size: 0.75rem !important;
+  transition: all 0.2s ease !important;
+}
+
+:host ::ng-deep .btn-primary-soft .p-button-label,
+:host ::ng-deep .btn-primary-soft .p-button-icon {
+  color: var(--accent-primary-hover) !important;
+  font-size: 0.75rem !important;
+  transition: all 0.2s ease !important;
+}
+
+:host ::ng-deep .btn-primary-soft:hover {
+  background: #bfdbfe !important; /* un bleu légèrement plus foncé */
+  transform: translateY(-1px);
+}
+
+/* Bouton Déconnexion */
+:host ::ng-deep .btn-logout {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: rgba(255,255,255,0.7) !important;
+  padding: 0.5rem 0.8rem !important;
+  font-weight: 600 !important;
+  font-size: 0.85rem !important;
+  transition: all 0.2s ease !important;
+  box-shadow: none !important;
+}
+:host ::ng-deep .btn-logout .p-button-label,
+:host ::ng-deep .btn-logout .p-button-icon {
+  color: rgba(255,255,255,0.7) !important;
+}
+:host ::ng-deep .btn-logout:hover {
+  background: rgba(255,255,255,0.1) !important;
+  color: white !important;
+}
+:host ::ng-deep .btn-logout:hover .p-button-label,
+:host ::ng-deep .btn-logout:hover .p-button-icon {
+  color: white !important;
+}

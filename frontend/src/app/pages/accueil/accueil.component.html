@@ -1,24 +1,6 @@
 <p-toast></p-toast>
 
-<!-- ===== NAVBAR ===== -->
-<div class="app-navbar">
-  <div class="navbar-brand">
-    <div class="brand-logo">T</div>
-    <span class="brand-name">Tender<span>AI</span></span>
-  </div>
-  <div class="navbar-right">
-    <div class="user-chip">
-      <div class="user-avatar">{{ username.charAt(0).toUpperCase() }}</div>
-      <span class="username">{{ username }}</span>
-    </div>
-    <p-button
-      label="Déconnexion"
-      icon="pi pi-sign-out"
-      (onClick)="logout()"
-      styleClass="btn-logout">
-    </p-button>
-  </div>
-</div>
+
 
 <!-- ===== PAGE HEADER ===== -->
 <div class="page-header">
@@ -48,20 +30,20 @@
     <div class="stat-value">{{ appelOffres.length }}</div>
   </div>
   <div class="stat-card">
-    <div class="stat-label">Validés</div>
-    <div class="stat-value green">{{ appelOffres | countByStatut:'VLD' }}</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-label">Analysés</div>
-    <div class="stat-value blue">{{ appelOffres | countByStatut:'ANA' }}</div>
+    <div class="stat-label">Téléversés</div>
+    <div class="stat-value">{{ appelOffres | countByStatut:'TEL' }}</div>
   </div>
   <div class="stat-card">
     <div class="stat-label">En cours</div>
     <div class="stat-value orange">{{ appelOffres | countByStatut:'ENC' }}</div>
   </div>
   <div class="stat-card">
-    <div class="stat-label">Téléversés</div>
-    <div class="stat-value">{{ appelOffres | countByStatut:'TEL' }}</div>
+    <div class="stat-label">Analysés</div>
+    <div class="stat-value blue">{{ appelOffres | countByStatut:'ANA' }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Validés</div>
+    <div class="stat-value green">{{ appelOffres | countByStatut:'VLD' }}</div>
   </div>
 </div>
 
@@ -93,6 +75,7 @@
           <th style="width: 150px; text-align: center;">Téléversement</th>
           <th style="width: 130px; text-align: center;">Date Limite</th>
           <th style="width: 130px; text-align: center;">Budget</th>
+          <th *ngIf="isAdmin" style="width: 150px;">Créé par</th>
           <th style="width: 120px; text-align: center;">Statut</th>
           <th style="width: 150px; text-align: center;">Actions</th>
         </tr>
@@ -110,6 +93,9 @@
           <td style="text-align: center;"><span class="date-text">{{ (ao.dateTeleversement | date:'dd/MM/yyyy') || '—' }}</span></td>
           <td style="text-align: center;"><span class="date-text">{{ (ao.dateLimiteReponse | date:'dd/MM/yyyy') || '—' }}</span></td>
           <td style="text-align: center;"><span class="budget-text" style="font-weight: 500;">{{ ao.budgetEstime ? (ao.budgetEstime + ' TND') : '—' }}</span></td>
+          <td *ngIf="isAdmin">
+            <span class="client-text">{{ ao.traitePar || '—' }}</span>
+          </td>
           <td style="text-align: center;">
             <span class="status-badge status-{{ ao.statut }}">{{ ao.statut }}</span>
           </td>
@@ -135,7 +121,7 @@
 
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="8" class="empty-cell">
+          <td [attr.colspan]="isAdmin ? 9 : 8" class="empty-cell">
             <div class="empty-icon"><i class="pi pi-file-plus"></i></div>
             <div class="empty-title">Aucun appel d'offres trouvé</div>
             <div class="empty-sub">Commencez par créer votre premier dossier.</div>

@@ -1,24 +1,5 @@
 <p-toast />
 
-<!-- ===== NAVBAR ===== -->
-<div class="app-navbar">
-  <div class="navbar-brand">
-    <div class="brand-logo">T</div>
-    <span class="brand-name">Tender<span>AI</span></span>
-  </div>
-  <div class="navbar-right">
-    <div class="user-chip">
-      <div class="user-avatar">{{ username().charAt(0).toUpperCase() }}</div>
-      <span class="username">{{ username() }}</span>
-    </div>
-    <p-button
-      label="Déconnexion"
-      icon="pi pi-sign-out"
-      (onClick)="logout()"
-      styleClass="btn-logout">
-    </p-button>
-  </div>
-</div>
 
 <!-- ===== PAGE HEADER ===== -->
 @if (appelOffres(); as ao) {
@@ -40,7 +21,13 @@
       <p class="ao-client">
         {{ ao.organismeClient }}
       </p>
+      <p class="ao-client" *ngIf="isAdmin()" style="margin-top: 4px; color: var(--text-secondary); font-size: 0.9rem;">
+        <i class="pi pi-user" style="font-size:0.8rem; margin-right:4px;"></i>
+        Créé par : {{ ao.traitePar || '—' }}
+      </p>
     </div>
+    <div *ngIf="isChefProjet()">
+      
     <div class="detail-header-actions">
       <button class="action-btn action-btn--ghost" (click)="ouvrirDialogLot()">
         <i class="pi pi-layer"></i>
@@ -60,7 +47,9 @@
     </div>
   </div>
 </div>
+</div>
 }
+
 
 <!-- ===== MAIN CONTENT : PDF + LISTE ===== -->
 <div class="detail-body detail-body--split">
@@ -92,6 +81,7 @@
     <!-- Tabs -->
     <p-tabView [activeIndex]="ongletIndex()" (activeIndexChange)="onTabChange($event)" styleClass="detail-tabs">
       <p-tabPanel header="Toutes"></p-tabPanel>
+      <p-tabPanel header="Exigences"></p-tabPanel>
       @for (lot of lots(); track lot.idLot) {
         <p-tabPanel [header]="lot.numero + ' — ' + lot.intitule"></p-tabPanel>
       }
@@ -100,46 +90,86 @@
 
     <!-- ===== LISTE DES EXIGENCES ===== -->
     @if (ongletActif() !== 'jalons') {
+
+    <!-- Filtres : uniquement dans l'onglet Exigences -->
+    @if (ongletActif() === 'exigences') {
     <div class="exigences-toolbar">
        <div class="filter-group">
-         <span class="filter-label"><i class="pi pi-filter"></i> Filtrer par</span>
-         <p-dropdown 
-           [options]="typesExigence()" 
+         <span class="filter-label">Type</span>
+         <p-dropdown
+           [options]="typesExigence()"
            [ngModel]="filtreTypeExigence()"
            (ngModelChange)="filtreTypeExigence.set($event)"
-           optionLabel="libelle" 
-           optionValue="idTypeExigence" 
-           placeholder="Technologie, Profil..." 
+           optionLabel="libelle"
+           optionValue="idTypeExigence"
+           placeholder="Technologie, Profil..."
+           [showClear]="true"
+           styleClass="filter-dropdown">
+         </p-dropdown>
+       </div>
+       <div class="filter-group">
+         <span class="filter-label"> Statut</span>
+         <p-dropdown
+           [options]="[{label:'Validé', value:'VAL'},{label:'En attente', value:'ATT'},{label:'Rejeté', value:'REJ'}]"
+           [ngModel]="filtreValidationExigence()"
+           (ngModelChange)="filtreValidationExigence.set($event)"
+           optionLabel="label"
+           optionValue="value"
+           placeholder="Tous les statuts"
            [showClear]="true"
            styleClass="filter-dropdown">
          </p-dropdown>
        </div>
     </div>
+    }
+
     <div class="exigence-list">
       @for (exigence of exigencesOnglet(); track exigence.idExigence) {
-        <div class="exigence-row">
-          <span class="exigence-dot dot-{{ exigence.type.code }}"></span>
-          <div class="exigence-text">
-            <span class="exigence-libelle">{{ exigence.libelle }}</span>
+        <div class="exigence-card">
+
+          <!-- Ligne du haut : point + libellé + badges + actions -->
+          <div class="exigence-card-top">
+            <div class="exigence-card-left">
+              <span class="exigence-dot dot-{{ exigence.type.code }}"></span>
+              <span class="exigence-libelle">{{ exigence.libelle }}</span>
+            </div>
+            <div class="exigence-card-right">
+              <!-- Niveau de priorité -->
+              <span class="niveau-badge niveau-{{ exigence.niveau.valeur }}">{{ exigence.niveau.description }}</span>
+              <!-- Statut de validation -->
+              @if (exigence.statutValidation === 'ATT') {
+                <button class="round-btn round-btn--success" (click)="valider(exigence)" title="Valider">
+                  <i class="pi pi-check"></i>
+                </button>
+                <button class="round-btn round-btn--danger" (click)="rejeter(exigence)" title="Rejeter">
+                  <i class="pi pi-times"></i>
+                </button>
+              } @else {
+                <span class="val-badge val-{{ exigence.statutValidation }}">
+                  {{ exigence.statutValidation === 'VAL' ? 'Validé' : 'Rejeté' }}
+                </span>
+              }
+            </div>
+          </div>
+
+          <!-- Ligne du bas : description + type + origine + page source -->
+          <div class="exigence-card-bottom">
             @if (exigence.description) {
               <span class="exigence-desc">{{ exigence.description }}</span>
-            }
-          </div>
-          <span class="niveau-badge niveau-{{ exigence.niveau.valeur }}">{{ exigence.niveau.description }}</span>
-          <div class="row-actions">
-            @if (exigence.statutValidation === 'ATT') {
-              <button class="round-btn round-btn--success" (click)="valider(exigence)" title="Valider">
-                <i class="pi pi-check"></i>
-              </button>
-              <button class="round-btn round-btn--danger" (click)="rejeter(exigence)" title="Rejeter">
-                <i class="pi pi-times"></i>
-              </button>
             } @else {
-              <span class="val-badge val-{{ exigence.statutValidation }}">
-                {{ exigence.statutValidation === 'VAL' ? 'Validé' : 'Rejeté' }}
-              </span>
+              <span class="exigence-desc exigence-desc--empty">Aucune description</span>
             }
+            <div class="exigence-card-tags">
+              <span class="type-chip">{{ exigence.type.libelle }}</span>
+              <span class="exigence-origine">{{ exigence.origine }}</span>
+              @if (exigence.pageSource) {
+                <span class="page-source-chip">
+                  <i class="pi pi-file" style="font-size:0.6rem"></i> p.{{ exigence.pageSource }}
+                </span>
+              }
+            </div>
           </div>
+
         </div>
       } @empty {
         <div class="empty-row">
@@ -152,8 +182,26 @@
 
     <!-- ===== LISTE DES JALONS ===== -->
     @else {
+
+    <!-- Filtre validation jalons -->
+    <div class="exigences-toolbar">
+      <div class="filter-group">
+        <span class="filter-label"><i class="pi pi-check-circle"></i> Statut</span>
+        <p-dropdown
+          [options]="[{label:'Validé', value:'VAL'},{label:'En attente', value:'ATT'},{label:'Rejeté', value:'REJ'}]"
+          [ngModel]="filtreValidationJalon()"
+          (ngModelChange)="filtreValidationJalon.set($event)"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Tous les statuts"
+          [showClear]="true"
+          styleClass="filter-dropdown">
+        </p-dropdown>
+      </div>
+    </div>
+
     <div class="exigence-list">
-      @for (jalon of jalons(); track jalon.idJalon) {
+      @for (jalon of jalonsFiltres(); track jalon.idJalon) {
         <div class="exigence-row">
           <span class="exigence-dot dot-JALON"></span>
           <span class="exigence-libelle">{{ jalon.libelle }}</span>
@@ -161,6 +209,11 @@
             <i class="pi pi-calendar" style="font-size:0.7rem"></i>
             {{ jalon.datePrevue | date:'dd/MM/yyyy' }}
           </span>
+          @if (jalon.pageSource) {
+            <span class="page-source-chip">
+              <i class="pi pi-file" style="font-size:0.6rem"></i> p.{{ jalon.pageSource }}
+            </span>
+          }
           <div class="row-actions">
             @if (jalon.statutValidation === 'ATT') {
               <button class="round-btn round-btn--success" (click)="validerJalon(jalon)" title="Valider">
