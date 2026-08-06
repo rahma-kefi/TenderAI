@@ -65,7 +65,7 @@ export class AdminDemandesComponent implements OnInit {
   }
 
   approuver(demande: DemandeInscriptionResponse): void {
-    this.demandeService.approuver(demande.idDemande).subscribe({
+    this.demandeService.approuver(demande.idDemande).pipe().subscribe({
       next: (updated) => {
         this.remplacerDemande(updated);
         this.messageService.add({

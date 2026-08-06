@@ -50,4 +50,12 @@ export class AppelOffresService {
       {}
     );
   }
+
+  genererMatrice(id: number): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/${id}/matrice`);
+  }
+
+  telechargerMatriceExcel(id: number, matrice: any): Observable<Blob> {
+    return this.http.post(`${this.apiUrl}/${id}/matrice/excel`, matrice, { responseType: 'blob' });
+  }
 }

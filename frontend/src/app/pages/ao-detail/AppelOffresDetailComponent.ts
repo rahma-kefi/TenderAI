@@ -32,6 +32,7 @@ import { Lot, LotCreationRequest } from '../../models/lot.model';
 import { Exigence, ExigenceCreationRequest } from '../../models/exigence.model';
 import { Jalon, JalonCreationRequest } from '../../models/jalon.model';
 import { TypeExigence, Niveau } from '../../models/referentiels.model';
+import { MatriceConformite } from '../../models/matrice-conformite.model';
 
 @Component({
   selector: 'app-appel-offres-detail',
@@ -74,6 +75,7 @@ export class AppelOffresDetailComponent implements OnInit {
   roleLabel = signal('');
   isChefProjet = signal(false);
   isAdmin = signal(false);
+  isCommercial = signal(false);
 
   // ----- Visionneuse PDF -----
   documentUrl = signal<SafeResourceUrl | null>(null);
@@ -84,22 +86,32 @@ export class AppelOffresDetailComponent implements OnInit {
   // ----- Extraction IA -----
   chargementExtraction = signal(false);
 
+  // ----- Matrice de Conformité -----
+  chargementMatrice = signal(false);
+  matriceData = signal<MatriceConformite | null>(null);
+
   // PrimeNG v17 TabView travaille avec un index (number) et non une valeur string.
   // On maintient un index actif et on en déduit l'onglet logique par calcul.
   ongletIndex = signal<number>(0);
 
-  // 0 = toutes, 1 = exigences, 2..N+1 = lots, N+2 = jalons
+  // 0 = toutes, 1 = exigences, 2..N+1 = lots, N+2 = jalons, N+3 = matrice
   ongletActif = computed<string>(() => {
     const idx = this.ongletIndex();
     const lotsCount = this.lots().length;
     if (idx === 0) return 'toutes';
     if (idx === 1) return 'exigences';
     if (idx === lotsCount + 2) return 'jalons';
+    if (idx === lotsCount + 3) return 'matrice';
     return String(this.lots()[idx - 2]?.idLot ?? 'toutes');
   });
 
   onTabChange(index: number): void {
     this.ongletIndex.set(index);
+  }
+
+  /** Calcule l'index de l'onglet Matrice dans le TabView */
+  private indexOngletMatrice(): number {
+    return this.lots().length + 3; // toutes(0) + exigences(1) + lots + jalons + matrice
   }
 
   // Filtrage local — Exigences
@@ -163,6 +175,7 @@ export class AppelOffresDetailComponent implements OnInit {
         this.roleLabel.set(this.libelleRole(user.roles));
         this.isChefProjet.set(user.roles.includes('CHEF_PROJET'));
         this.isAdmin.set(user.roles.includes('ADMIN'));
+        this.isCommercial.set(user.roles.includes('COMMERCIAL'));
       }
     });
 
@@ -241,7 +254,7 @@ export class AppelOffresDetailComponent implements OnInit {
 
   lancerExtraction(): void {
     this.chargementExtraction.set(true);
-    this.aoService.extraire(this.idAppelOffres).subscribe({
+    this.aoService.extraire(this.idAppelOffres).pipe().subscribe({
       next: (res) => {
         this.chargementExtraction.set(false);
         this.messageService.add({
@@ -257,6 +270,54 @@ export class AppelOffresDetailComponent implements OnInit {
         this.chargementExtraction.set(false);
         this.messageService.add({ severity: 'error', summary: 'Échec de l\'extraction IA', detail: e.error?.message ?? e.message });
       }
+    });
+  }
+
+  genererMatrice(): void {
+    this.chargementMatrice.set(true);
+    this.aoService.genererMatrice(this.idAppelOffres).pipe().subscribe({
+      next: (res) => {
+        this.chargementMatrice.set(false);
+        this.matriceData.set(res);
+        
+        // Attendre que le cycle de détection de changement Angular rende le nouvel onglet dans le DOM
+        setTimeout(() => {
+          this.ongletIndex.set(this.indexOngletMatrice());
+        });
+
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Matrice de Conformité générée',
+          detail: `Score global de conformité : ${res.scoreConformite}% — Voir l'onglet "Matrice".`,
+          life: 6000
+        });
+      },
+      error: (e: HttpErrorResponse) => {
+        this.chargementMatrice.set(false);
+        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de générer la matrice.' });
+      }
+    });
+  }
+
+  exporterMatriceExcel(): void {
+    const matrice = this.matriceData();
+    if (!matrice) {
+      this.messageService.add({ severity: 'warn', summary: 'Aucune matrice', detail: 'Générez d\'abord la matrice avant de l\'exporter.' });
+      return;
+    }
+    this.aoService.telechargerMatriceExcel(this.idAppelOffres, matrice).pipe().subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `matrice-conformite-ao-${this.idAppelOffres}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        this.messageService.add({ severity: 'success', summary: 'Export Excel', detail: 'Fichier téléchargé avec succès.' });
+      },
+      error: () => this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Échec du téléchargement.' })
     });
   }
 
@@ -292,7 +353,7 @@ export class AppelOffresDetailComponent implements OnInit {
     if (this.lotForm.invalid) return;
     const dto: LotCreationRequest = this.lotForm.getRawValue();
     console.log('[Lot] POST vers:', this.idAppelOffres, dto);
-    this.lotService.creer(this.idAppelOffres, dto).subscribe({
+    this.lotService.creer(this.idAppelOffres, dto).pipe().subscribe({
       next: () => {
         this.messageService.add({ severity: 'success', summary: 'Lot ajouté' });
         this.dialogLotVisible.set(false);
@@ -331,7 +392,7 @@ export class AppelOffresDetailComponent implements OnInit {
       idLot: v.idLot ?? undefined
     };
     console.log('[Exigence] POST vers idAppelOffres=', this.idAppelOffres, 'dto=', dto);
-    this.exigenceService.creerManuellement(this.idAppelOffres, dto).subscribe({
+    this.exigenceService.creerManuellement(this.idAppelOffres, dto).pipe().subscribe({
       next: () => {
         this.messageService.add({ severity: 'success', summary: 'Exigence ajoutée' });
         this.dialogExigenceVisible.set(false);
@@ -345,14 +406,14 @@ export class AppelOffresDetailComponent implements OnInit {
   }
 
   valider(exigence: Exigence): void {
-    this.exigenceService.valider(this.idAppelOffres, exigence.idExigence).subscribe({
+    this.exigenceService.valider(this.idAppelOffres, exigence.idExigence).pipe().subscribe({
       next: () => this.chargerExigences(),
       error: () => this.messageService.add({ severity: 'error', summary: 'Échec de la validation' })
     });
   }
 
   rejeter(exigence: Exigence): void {
-    this.exigenceService.rejeter(this.idAppelOffres, exigence.idExigence).subscribe({
+    this.exigenceService.rejeter(this.idAppelOffres, exigence.idExigence).pipe().subscribe({
       next: () => this.chargerExigences(),
       error: () => this.messageService.add({ severity: 'error', summary: 'Échec du rejet' })
     });
@@ -361,7 +422,7 @@ export class AppelOffresDetailComponent implements OnInit {
   // --- Jalon ---
 
   validerJalon(jalon: Jalon): void {
-    this.jalonService.valider(jalon.idAppelOffres,jalon.idJalon).subscribe({
+    this.jalonService.valider(jalon.idAppelOffres,jalon.idJalon).pipe().subscribe({
       next: () => this.chargerJalons(),
       error: () => this.messageService.add({ severity: 'error', summary: 'Échec de la validation' })
     });

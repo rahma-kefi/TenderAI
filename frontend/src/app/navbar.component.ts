@@ -22,7 +22,7 @@ export class NavbarComponent implements OnInit {
 
   ngOnInit(): void {
     // Étape 3 : S'abonner aux changements de l'utilisateur (connexion/déconnexion)
-    this.authService.user$.subscribe(user => {
+    this.authService.user$.pipe().subscribe(user => {
       // Si on a un utilisateur, isAuthenticated = true, sinon false
       this.isAuthenticated.set(!!user);
       if (user) {

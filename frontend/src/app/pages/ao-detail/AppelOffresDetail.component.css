@@ -5,7 +5,7 @@
   --bg-card: #ffffff;
   --bg-header: #0f1f3d;
 
-  --accent-primary: #1d4ed8;
+  --accent-primary: #0f1f3d;
   --accent-primary-hover: #1e40af;
   --accent-primary-light: #dbeafe;
   
@@ -181,7 +181,6 @@
 }
 
 .action-btn--cancel:hover {
-  background: #f1f5f9;
   color: #0f172a;
 }
 
@@ -360,9 +359,9 @@
   border-radius: 12px 12px 0 0;
   display: flex;
   justify-content: flex-end;
-  /* AJOUT : Espacement entre les différents filtres */
+  /* Espacement entre les différents filtres */
   gap: 1rem;
-  /* AJOUT : Permet aux filtres de passer à la ligne sur petit écran */
+  /*Permet aux filtres de passer à la ligne sur petit écran */
   flex-wrap: wrap;
 }
 
@@ -386,7 +385,7 @@
   border-radius: 8px !important;
 }
 
-/* AJOUT : Correction de la position du bouton X (effacer le filtre) 
+/*Correction de la position du bouton X (effacer le filtre) 
    pour éviter qu'il ne chevauche la flèche déroulante. */
 :host ::ng-deep .filter-dropdown .p-dropdown-clear-icon {
   right: 2.25rem !important; /* Décale le X vers la gauche */
@@ -734,3 +733,84 @@
   gap: 0.75rem;
   padding: 1.25rem 1.5rem;
 }
+
+/* ═══════════════════════ MATRICE DE CONFORMITE ═══════════════════════ */
+
+.action-btn--matrice {
+  background: #e8c39e;
+  color: var(--bg-header); /* #0f1f3d */
+  border: none;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  transition: all 0.2s ease;
+}
+.action-btn--matrice:hover:not(:disabled) {
+  background: #e8c39e;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+.action-btn--matrice:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.matrice-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding-top: 1rem;
+}
+
+.matrice-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.score-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem 2rem;
+  border-radius: 12px;
+  background: var(--surface-card);
+  border: 2px solid var(--border-light);
+}
+.score-card.score-high {
+  border-color: #10b981;
+  background: #f0fdf4;
+}
+.score-card.score-high .score-value { color: #059669; }
+.score-card.score-medium {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+.score-card.score-medium .score-value { color: #d97706; }
+.score-card.score-low {
+  border-color: #ef4444;
+  background: #fef2f2;
+}
+.score-card.score-low .score-value { color: #dc2626; }
+
+.score-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+  margin-bottom: 0.25rem;
+}
+
+.score-value {
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.badge-oui { background-color: #d1fae5 !important; color: #065f46 !important; }
+.badge-partiel { background-color: #fef3c7 !important; color: #92400e !important; }
+.badge-non { background-color: #fee2e2 !important; color: #991b1b !important; }
+.badge-cat { background-color: #f1f5f9; color: #475569; }
+.badge-niveau { background-color: #e0e7ff; color: #3730a3; }
+.badge-page { background-color: #f3f4f6; color: #6b7280; font-family: monospace; }

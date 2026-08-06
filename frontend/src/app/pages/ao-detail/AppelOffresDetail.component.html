@@ -26,23 +26,26 @@
         Créé par : {{ ao.traitePar || '—' }}
       </p>
     </div>
-    <div *ngIf="isChefProjet()">
+    <div *ngIf="isChefProjet() || isCommercial()">
       
     <div class="detail-header-actions">
-      <button class="action-btn action-btn--ghost" (click)="ouvrirDialogLot()">
+      <button *ngIf="isChefProjet()" class="action-btn action-btn--ghost" (click)="ouvrirDialogLot()">
         <i class="pi pi-layer"></i>
         <span>Nouveau lot</span>
       </button>
-      <button class="action-btn action-btn--ghost" (click)="ouvrirDialogJalon()">
+      <button *ngIf="isChefProjet()" class="action-btn action-btn--ghost" (click)="ouvrirDialogJalon()">
         <i class="pi pi-calendar-plus"></i>
         <span>Nouveau jalon</span>
       </button>
-      <button class="action-btn action-btn--ghost" (click)="ouvrirDialogExigence()">
+      <button *ngIf="isChefProjet()" class="action-btn action-btn--ghost" (click)="ouvrirDialogExigence()">
         <i class="pi pi-plus"></i>
         <span>Nouvelle exigence</span>
       </button>
-      <button class="action-btn action-btn--extract" [disabled]="chargementExtraction()" (click)="lancerExtraction()">
+      <button *ngIf="isChefProjet()" class="action-btn action-btn--extract" [disabled]="chargementExtraction()" (click)="lancerExtraction()">
         <span>{{ chargementExtraction() ? 'Extraction en cours…' : "Lancer l'extraction IA" }}</span>
+      </button>
+      <button class="action-btn action-btn--matrice" [disabled]="chargementMatrice()" (click)="genererMatrice()">
+        <span>{{ chargementMatrice() ? 'Génération...' : "Matrice Conformité IA" }}</span>
       </button>
     </div>
   </div>
@@ -86,10 +89,17 @@
         <p-tabPanel [header]="lot.numero + ' — ' + lot.intitule"></p-tabPanel>
       }
       <p-tabPanel header="Jalons"></p-tabPanel>
+      <p-tabPanel>
+        <ng-template pTemplate="header">
+          <span style="display:flex;align-items:center;gap:6px">
+            Matrice de Conformité
+          </span>
+        </ng-template>
+      </p-tabPanel>
     </p-tabView>
 
     <!-- ===== LISTE DES EXIGENCES ===== -->
-    @if (ongletActif() !== 'jalons') {
+    @if (ongletActif() !== 'jalons' && ongletActif() !== 'matrice') {
 
     <!-- Filtres : uniquement dans l'onglet Exigences -->
     @if (ongletActif() === 'exigences') {
@@ -181,12 +191,12 @@
     }
 
     <!-- ===== LISTE DES JALONS ===== -->
-    @else {
+    @if (ongletActif() === 'jalons') {
 
     <!-- Filtre validation jalons -->
     <div class="exigences-toolbar">
       <div class="filter-group">
-        <span class="filter-label"><i class="pi pi-check-circle"></i> Statut</span>
+        <span class="filter-label"> Statut</span>
         <p-dropdown
           [options]="[{label:'Validé', value:'VAL'},{label:'En attente', value:'ATT'},{label:'Rejeté', value:'REJ'}]"
           [ngModel]="filtreValidationJalon()"
@@ -232,6 +242,72 @@
           Aucun jalon pour le moment.
         </div>
       }
+    </div>
+    }
+
+    <!-- ===== ONGLET MATRICE DE CONFORMITÉ (NON GENERÉE) ===== -->
+    @if (ongletActif() === 'matrice' && !matriceData()) {
+    <div class="empty-row" style="flex-direction: column; gap: 1.5rem; padding: 4rem 2rem;">
+      <i class="pi pi-table" style="font-size: 3rem; color: rgba(255,255,255,0.2)"></i>
+      <div style="text-align: center;">
+        <h3 style="color: var(--text-primary); margin-bottom: 0.5rem;">Aucune matrice générée</h3>
+        <p style="color: var(--text-secondary); max-width: 400px; font-size: 0.9rem; margin: 0 auto 1.5rem auto;">
+          La matrice de conformité structurée permet de qualifier cette opportunité commerciale en quelques minutes.
+        </p>
+      </div>
+      <button class="action-btn action-btn--matrice" [disabled]="chargementMatrice()" (click)="genererMatrice()">
+        <span>{{ chargementMatrice() ? 'Génération de la matrice...' : "Générer la matrice de conformité" }}</span>
+      </button>
+    </div>
+    }
+
+    <!-- ===== ONGLET MATRICE DE CONFORMITÉ (GÉNÉRÉE) ===== -->
+    @if (ongletActif() === 'matrice' && matriceData(); as matrice) {
+    <div class="matrice-container">
+      <div class="matrice-header">
+        <div class="score-card"
+          [class.score-high]="matrice.scoreConformite >= 70"
+          [class.score-medium]="matrice.scoreConformite >= 40 && matrice.scoreConformite < 70"
+          [class.score-low]="matrice.scoreConformite < 40">
+          <span class="score-label">Score de conformité global</span>
+          <span class="score-value">{{ matrice.scoreConformite }}%</span>
+        </div>
+        <button class="action-btn action-btn--extract" (click)="exporterMatriceExcel()">
+          <i class="pi pi-file-excel"></i>
+          <span>Exporter Excel</span>
+        </button>
+      </div>
+
+      <p-table [value]="matrice.lignes" [scrollable]="true" scrollHeight="calc(100vh - 320px)" styleClass="p-datatable-sm tender-table">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Catégorie</th>
+            <th style="width: 25%">Exigence</th>
+            <th>Niveau</th>
+            <th style="text-align: center;">Conformité</th>
+            <th style="width: 20%">Justification</th>
+            <th style="width: 20%">Action requise</th>
+            <th>Page</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-ligne>
+          <tr>
+            <td><span class="badge badge-cat">{{ ligne.categorie }}</span></td>
+            <td class="cell-wrap">{{ ligne.libelle }}</td>
+            <td><span class="badge badge-niveau">{{ ligne.niveau }}</span></td>
+            <td style="text-align: center;">
+              <span class="badge" [ngClass]="{
+                'badge-oui': ligne.conformite === 'OUI',
+                'badge-partiel': ligne.conformite === 'PARTIEL',
+                'badge-non': ligne.conformite === 'NON'
+              }">{{ ligne.conformite }}</span>
+            </td>
+            <td class="cell-wrap text-sm text-secondary">{{ ligne.justification }}</td>
+            <td class="cell-wrap text-sm">{{ ligne.action_requise }}</td>
+            <td><span class="badge badge-page">p.{{ ligne.page_source }}</span></td>
+          </tr>
+        </ng-template>
+      </p-table>
     </div>
     }
 

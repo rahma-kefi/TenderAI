@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-// Ajout : Importation de Router pour la redirection automatique et OnDestroy pour nettoyer le timer
+// Importation de Router pour la redirection automatique et OnDestroy pour nettoyer le timer
 import { Router, RouterModule } from '@angular/router';
 import { OnDestroy } from '@angular/core';
 
@@ -27,13 +27,13 @@ import { DemandeInscriptionService } from '../../services/demande-inscription.se
   templateUrl: './inscription.component.html',
   styleUrls: ['./inscription.component.css']
 })
-export class InscriptionComponent implements OnDestroy { // Ajout : Implémentation de OnDestroy
+export class InscriptionComponent implements OnDestroy { //Implémentation de OnDestroy
   form: FormGroup;
   loading = false;
   submitted = false;
   errorMessage = '';
 
-  // Ajout : Variables pour gérer le compte à rebours avant redirection
+  // Variables pour gérer le compte à rebours avant redirection
   countdown = 5;
   countdownInterval: any;
 
@@ -45,7 +45,7 @@ export class InscriptionComponent implements OnDestroy { // Ajout : Implémentat
   constructor(
     private fb: FormBuilder,
     private demandeService: DemandeInscriptionService,
-    private router: Router // Ajout : Injection du Router pour naviguer vers /login
+    private router: Router //Injection du Router pour naviguer vers /login
   ) {
     this.form = this.fb.group({
       nom:      ['', [Validators.required, Validators.minLength(2)]],
@@ -64,7 +64,7 @@ export class InscriptionComponent implements OnDestroy { // Ajout : Implémentat
     this.loading = true;
     this.errorMessage = '';
 
-    this.demandeService.soumettre(this.form.value).subscribe({
+    this.demandeService.soumettre(this.form.value).pipe().subscribe({
       next: () => {
         this.submitted = true;
         this.loading = false;
@@ -99,7 +99,7 @@ export class InscriptionComponent implements OnDestroy { // Ajout : Implémentat
     return !!(c?.invalid && c?.touched);
   }
 
-  // Ajout : Nettoyage du timer si l'utilisateur quitte le composant avant la fin du compte à rebours
+  // Nettoyage du timer si l'utilisateur quitte le composant avant la fin du compte à rebours
   ngOnDestroy(): void {
     if (this.countdownInterval) {
       clearInterval(this.countdownInterval);
