@@ -1,7 +1,7 @@
 <p-toast></p-toast>
 
 <!-- ===== PAGE HEADER ===== -->
-<div class="page-header" *ngIf="!extractionInProgress">
+<div class="page-header">
   <div class="header-inner">
     <button class="header-back-btn" type="button" (click)="annuler()">
       <i class="pi pi-arrow-left" style="font-size:0.8rem"></i>
@@ -17,7 +17,7 @@
 </div>
 
 <!-- ===== FORM ===== -->
-<div class="page-container" *ngIf="!extractionInProgress">
+<div class="page-container">
   <div class="form-card">
     <form [formGroup]="form" (ngSubmit)="onSubmit()">
 
@@ -151,20 +151,3 @@
   </div>
 </div>
 
-<!-- ===== IA OVERLAY ===== -->
-<div class="ia-extraction-overlay" *ngIf="extractionInProgress">
-  <div class="ia-extraction-card">
-    <div class="ia-icon-container">
-      <i class="pi pi-sparkles ia-icon spin-pulse"></i>
-    </div>
-    <h2>Analyse par Intelligence Artificielle</h2>
-    <p class="ia-subtitle">Veuillez patienter pendant que TenderAI traite votre cahier des charges...</p>
-    <div class="progress-container">
-      <p-progressBar [value]="progressValue" [showValue]="false"></p-progressBar>
-      <div class="progress-footer">
-        <span class="progress-text">{{ progressText }}</span>
-        <span class="progress-percent">{{ progressValue }}%</span>
-      </div>
-    </div>
-  </div>
-</div>

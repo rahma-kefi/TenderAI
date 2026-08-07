@@ -1,4 +1,4 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -31,18 +31,11 @@ import { take } from 'rxjs';
   templateUrl: './ao-create.component.html',
   styleUrls: ['./ao-create.component.css']
 })
-export class AoCreateComponent implements OnDestroy {
+export class AoCreateComponent {
   form: FormGroup;
   selectedFile: File | null = null;
   isDragging = false;
   loading = false;
-  
-  // Extraction IA State
-  extractionInProgress = false;
-  progressValue = 0;
-  progressText = 'Initialisation...';
-  private progressInterval: any;
-
   constructor(
     private fb: FormBuilder,
     private aoService: AppelOffresService,
@@ -56,12 +49,6 @@ export class AoCreateComponent implements OnDestroy {
       dateLimiteReponse: [null, [Validators.required]],
       budgetEstime: [null]
     });
-  }
-
-  ngOnDestroy() {
-    if (this.progressInterval) {
-      clearInterval(this.progressInterval);
-    }
   }
 
   onNativeFileSelect(event: Event) {
@@ -126,59 +113,18 @@ export class AoCreateComponent implements OnDestroy {
       formValue.dateLimiteReponse = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     }
 
-    // 1. Création de l'AO avec PDF
+    // Création de l'AO avec PDF
     this.aoService.create(formValue, this.selectedFile)
     .pipe(take(1))
     .subscribe({
       next: (ao) => {
-        this.messageService.add({ severity: 'success', summary: 'AO Créé', detail: 'Lancement de l\'analyse IA...' });
-        // 2. Lancement immédiat de l'IA
-        this.lancerExtractionIA(ao.idAppelOffres);
+        this.messageService.add({ severity: 'success', summary: 'AO Créé', detail: 'Appel d\'offres créé avec succès.' });
+        // Redirection vers la vue de détails
+        setTimeout(() => this.router.navigate(['/appels-offres', ao.idAppelOffres]), 1000);
       },
       error: (err) => {
         this.loading = false;
         this.messageService.add({ severity: 'error', summary: 'Erreur', detail: err?.error?.message || 'Une erreur est survenue lors de la création.' });
-      }
-    });
-  }
-
-  lancerExtractionIA(aoId: number) {
-    this.extractionInProgress = true;
-    this.progressValue = 5;
-    this.progressText = 'Transfert du document vers le moteur d\'Intelligence Artificielle...';
-
-    // Simulation de progression lente pendant l'attente du backend
-    this.progressInterval = setInterval(() => {
-      if (this.progressValue < 30) {
-        this.progressValue += Math.floor(Math.random() * 5);
-        this.progressText = 'Analyse sémantique du texte en cours...';
-      } else if (this.progressValue < 60) {
-        this.progressValue += Math.floor(Math.random() * 3);
-        this.progressText = 'Identification des exigences techniques et conformités...';
-      } else if (this.progressValue < 90) {
-        this.progressValue += Math.floor(Math.random() * 2);
-        this.progressText = 'Extraction des dates clés et jalons...';
-      }
-    }, 1500);
-
-    // Appel réel à l'API
-    this.aoService.extraire(aoId).subscribe({
-      next: (res) => {
-        clearInterval(this.progressInterval);
-        this.progressValue = 100;
-        this.progressText = 'Extraction terminée avec succès !';
-        this.messageService.add({ severity: 'success', summary: 'IA Terminée', detail: `${res.exigencesCreees} exigences et ${res.jalonsCreees} jalons extraits.` });
-        
-        // Redirection vers la vue de révision
-        setTimeout(() => this.router.navigate(['/appels-offres', aoId]), 1500);
-      },
-      error: () => {
-        clearInterval(this.progressInterval);
-        this.loading = false;
-        this.extractionInProgress = false;
-        this.messageService.add({ severity: 'error', summary: 'Échec de l\'IA', detail: 'Impossible d\'analyser le document. L\'AO a tout de même été créé.' });
-        // En cas d'erreur, on redirige quand même vers l'AO pour une relance manuelle
-        setTimeout(() => this.router.navigate(['/appels-offres', aoId]), 2000);
       }
     });
   }

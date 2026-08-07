@@ -118,19 +118,35 @@ public class DemandeInscriptionService {
     }
 
     @Transactional
-    public DemandeInscriptionResponse rejeter(Long idDemande, String rejet){
+    public DemandeInscriptionResponse rejeter(Long idDemande, String rejet, Authentication auth){
         DemandeInscription demande =getOuLeveDemande(idDemande);
         exigerStatut(demande,StatutValidation.ATT,"Rejeter");
 
+        String tokenValue = ((JwtAuthenticationToken) auth).getToken().getTokenValue();
+
+        try {
+            authServiceRestClient.post()
+                    .uri("/internal/utilisateurs/rejet-email")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenValue)
+                    .body(new RejetEmailRequest(
+                            demande.getEmail(), demande.getPrenom(), rejet
+                    ))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (Exception ex) {
+            // L'envoi d'email est en best-effort
+            org.slf4j.LoggerFactory.getLogger(DemandeInscriptionService.class)
+                    .error("Erreur lors de l'envoi de l'email de rejet pour {}", demande.getEmail(), ex);
+        }
 
         demande.setStatutValidation(StatutValidation.REJ);
         demande.setRaisonRejet(rejet);
         demande.setDateTraitement(LocalDateTime.now());
+        demande.setTraitePar(keycloakUtils.idKeycloak(auth));
 
         DemandeInscription sauvegardee= demandeInscriptionRepository.save(demande);
         return demandeInscriptionMapper.toResponse(sauvegardee);
     }
-
 
     private record CreationUtilisateurRequest(
             String username,
@@ -138,5 +154,11 @@ public class DemandeInscriptionService {
             String nom,
             String prenom,
             String role
+    ){}
+
+    private record RejetEmailRequest(
+            String email,
+            String prenom,
+            String raison
     ){}
 }

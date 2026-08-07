@@ -44,7 +44,7 @@ tenderai:
     admin-client-secret: ${TENDERAI_KEYCLOAK_ADMIN_SECRET}
 
   frontend:
-    base-url: http://localhost:4200}
+    base-url: http://localhost:4200
 
 management:
   endpoints:

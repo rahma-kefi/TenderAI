@@ -56,4 +56,29 @@ public class EmailService {
                     .error("Échec de l'envoi de l'email d'identifiants à {} (compte Keycloak déjà créé)", destinataire, ex);
         }
     }
+
+    public void envoyerNotificationRejet(String destinataire, String prenom, String raison) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(expediteur);
+        message.setTo(destinataire);
+        message.setSubject("Votre demande d'inscription à TenderAI");
+        message.setText("""
+                Bonjour %s,
+
+                Nous avons bien reçu votre demande d'inscription à TenderAI.
+                Malheureusement, nous ne pouvons pas y donner suite pour le moment.
+
+                Motif : %s
+
+                Cordialement,
+                L'équipe TenderAI
+                """.formatted(prenom, raison));
+
+        try {
+            mailSender.send(message);
+        } catch (MailException ex) {
+            org.slf4j.LoggerFactory.getLogger(EmailService.class)
+                    .error("Échec de l'envoi de l'email de rejet à {}", destinataire, ex);
+        }
+    }
 }

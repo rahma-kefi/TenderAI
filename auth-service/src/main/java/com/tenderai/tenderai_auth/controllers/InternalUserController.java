@@ -21,11 +21,12 @@ public class InternalUserController {
 
     private final InscriptionProvisioningService provisioningService;
     private final KeycloakAdminService keycloakAdminService;
+    private final com.tenderai.tenderai_auth.services.EmailService emailService;
 
-
-    public InternalUserController(InscriptionProvisioningService provisioningService, KeycloakAdminService keycloakAdminService) {
+    public InternalUserController(InscriptionProvisioningService provisioningService, KeycloakAdminService keycloakAdminService, com.tenderai.tenderai_auth.services.EmailService emailService) {
         this.provisioningService = provisioningService;
         this.keycloakAdminService = keycloakAdminService;
+        this.emailService = emailService;
     }
 
     @PostMapping("/")
@@ -37,5 +38,11 @@ public class InternalUserController {
     @GetMapping("/{id}/username")
     public UsernameResponse getUsername(@PathVariable String id) {
         return new UsernameResponse(keycloakAdminService.recupererUsernameParId(id));
+    }
+
+    @PostMapping("/rejet-email")
+    public ResponseEntity<Void> envoyerEmailRejet(@Valid @RequestBody com.tenderai.tenderai_auth.dto.RejetEmailRequest requete) {
+        emailService.envoyerNotificationRejet(requete.email(), requete.prenom(), requete.raison());
+        return ResponseEntity.ok().build();
     }
 }

@@ -45,7 +45,8 @@ public class DemandeInscriptionController {
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/{id}/rejeter")
     public ResponseEntity<DemandeInscriptionResponse> rejeter(@PathVariable Long id,
-                                                              @Valid @RequestBody RejeterDemandeRequest requete) {
-        return ResponseEntity.ok(demandeInscriptionService.rejeter(id, requete.raisonRejet()));
+                                                              @Valid @RequestBody RejeterDemandeRequest requete,
+                                                              Authentication auth) {
+        return ResponseEntity.ok(demandeInscriptionService.rejeter(id, requete.raisonRejet(), auth));
     }
 }

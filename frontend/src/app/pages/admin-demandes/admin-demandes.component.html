@@ -84,12 +84,13 @@
           <!-- Date -->
           <td style="text-align: center;"><span class="date-text">{{ demande.dateCreation | date:'dd/MM/yyyy HH:mm' }}</span></td>
 
-          <!-- Statut -->
           <td style="text-align: center;">
-            <p-tag
-              [value]="getStatutLabel(demande.statutValidation)"
-              [severity]="getStatutSeverity(demande.statutValidation)"
-            ></p-tag>
+            <span class="statut-text"
+              [class.statut-att]="demande.statutValidation === 'ATT'"
+              [class.statut-val]="demande.statutValidation === 'VAL'"
+              [class.statut-rej]="demande.statutValidation === 'REJ'">
+              {{ getStatutLabel(demande.statutValidation) }}
+            </span>
           </td>
 
           <!-- Actions -->
@@ -97,7 +98,6 @@
             <div style="display:inline-flex; gap:4px; align-items:center;" *ngIf="demande.statutValidation === 'ATT'; else traitee">
               <button
                 pButton
-                icon="pi pi-check"
                 label="Approuver"
                 class="btn-approve"
                 pTooltip="Créer le compte Keycloak et envoyer les identifiants par email"
@@ -106,7 +106,6 @@
               ></button>
               <button
                 pButton
-                icon="pi pi-times"
                 label="Rejeter"
                 class="btn-reject"
                 pTooltip="Rejeter la demande avec une raison"
