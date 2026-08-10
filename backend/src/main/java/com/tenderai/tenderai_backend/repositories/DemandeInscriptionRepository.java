@@ -13,12 +13,9 @@ import java.util.Optional;
 public interface DemandeInscriptionRepository extends JpaRepository<DemandeInscription,Long> {
 
 
-    Optional<DemandeInscription> findDemandeInscriptionsByUsername(String username);
+    Optional<DemandeInscription> findDemandeInscriptionsByUsernameAndStatut(String username,List<StatutValidation> statuts);
 
-
-    List<DemandeInscription> findByStatutValidationOrderByDateCreationAsc(StatutValidation statutValidation);
-
-    Optional<DemandeInscription> findDemandeInscriptionsByEmail( String email);
+    Optional<DemandeInscription> findDemandeInscriptionsByEmailAndStatut( String email,List<StatutValidation> statuts);
 
     Optional<DemandeInscription> findDemandeInscriptionsByIdDemande(Long idDemande);
 }

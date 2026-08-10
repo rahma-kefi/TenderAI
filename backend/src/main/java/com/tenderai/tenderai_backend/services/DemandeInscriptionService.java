@@ -4,6 +4,7 @@ import com.tenderai.tenderai_backend.dto.DemandeInscriptionRequest;
 import com.tenderai.tenderai_backend.dto.DemandeInscriptionResponse;
 import com.tenderai.tenderai_backend.entities.DemandeInscription;
 import com.tenderai.tenderai_backend.enums.StatutValidation;
+import com.tenderai.tenderai_backend.exception.DemandeInscriptionDejaExistanteException;
 import com.tenderai.tenderai_backend.exception.RessourceIntrouvableException;
 import com.tenderai.tenderai_backend.exception.TransitionInvalideException;
 import com.tenderai.tenderai_backend.mappers.DemandeInscriptionMapper;
@@ -15,6 +16,8 @@ import org.springframework.http.HttpHeaders;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
@@ -30,6 +33,9 @@ public class DemandeInscriptionService {
     private final DemandeInscriptionMapper mapper;
     private final DemandeInscriptionMapper demandeInscriptionMapper;
     private final KeycloakUtils keycloakUtils;
+
+    private static final List<StatutValidation> statutActifs=List.of(StatutValidation.ATT,StatutValidation.VAL);
+
     public DemandeInscriptionService(DemandeInscriptionRepository demandeInscriptionRepository, AuditService auditService, RestClient authServiceRestClient,
     DemandeInscriptionMapper demandeInscriptionMapper, KeycloakUtils keycloakUtils){
         this.demandeInscriptionRepository=demandeInscriptionRepository;
@@ -41,12 +47,11 @@ public class DemandeInscriptionService {
     }
 
     public DemandeInscriptionResponse soumettre(DemandeInscriptionRequest request){
-        if(demandeInscriptionRepository.findDemandeInscriptionsByEmail(request.email()).isPresent())
-            throw new IllegalArgumentException("Un compte avec cet email "+request.email()+" existe déjà");
-
-        if( demandeInscriptionRepository.findDemandeInscriptionsByUsername(request.username()).isPresent())
-            throw new IllegalArgumentException("Un compte avec le nom d'utilisateur"+ request.username()+" existe déjà");
-
+        Optional<DemandeInscription> demandeEmailExiste=demandeInscriptionRepository.findDemandeInscriptionsByUsernameAndStatut(request.email(),statutActifs);
+        Optional<DemandeInscription> demandeUsernameExiste = demandeInscriptionRepository.findDemandeInscriptionsByUsernameAndStatut(request.username(), statutActifs);
+        if(demandeEmailExiste.isPresent() || demandeUsernameExiste.isPresent()){
+            throw new DemandeInscriptionDejaExistanteException("Impossible de traiter cette demande. Vérifier vos données ou contacter le support");
+        }
         DemandeInscription demande =mapper.toEntity(request);
         demande.setStatutValidation(StatutValidation.ATT);
         demande.setDateCreation(LocalDateTime.now());

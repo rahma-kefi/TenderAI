@@ -26,10 +26,10 @@ public class DemandeInscription {
     @Column(name="prenom",nullable = false)
     private String prenom;
 
-    @Column(name="email",nullable = false, unique = true)
+    @Column(name="email",nullable = false)
     private String email;
 
-    @Column(name="username",nullable = false,unique = true)
+    @Column(name="username",nullable = false)
     private String username;
 
     @Enumerated(EnumType.STRING)
