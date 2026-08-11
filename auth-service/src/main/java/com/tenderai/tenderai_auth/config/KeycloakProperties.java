@@ -7,12 +7,9 @@ public record KeycloakProperties(
         String baseUrl,
         String realm,
         String clientId,
-        // Client confidentiel avec compte de service (roles realm-management :
-        // manage-users) : utilise UNIQUEMENT pour la creation de comptes suite
-        // a l'approbation d'une demande d'inscription. Jamais utilise pour le
-        // login normal (qui reste sur clientId, public, ci-dessus).
-        String adminClientId,
-        String adminClientSecret
+        // Client confidentiel unique (tenderai-backend) gérant à la fois le login
+        // classique et l'API Admin de Keycloak (via client_credentials).
+        String clientSecret
 ) {
 
     public String tokenUri() {

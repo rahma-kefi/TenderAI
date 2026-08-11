@@ -40,8 +40,7 @@ tenderai:
     # Client de service dedie a la creation de comptes (voir keycloak/realm-export.json,
     # client "tenderai-auth-admin"). Distinct de client-id ci-dessus qui reste
     # reserve au login "normal" des utilisateurs.
-    admin-client-id: tenderai-auth-admin
-    admin-client-secret: ${TENDERAI_KEYCLOAK_ADMIN_SECRET}
+    client-secret: ${TENDERAI_KEYCLOAK_SECRET}
 
   frontend:
     base-url: http://localhost:4200

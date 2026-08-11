@@ -43,12 +43,12 @@ public class InscriptionProvisioningService {
         try {
             keycloakAdminService.assignerRoleRealm(idKeycloak, requete.role());
 
-            String motDePasseTemporaire = generateurMotDePasse.generer();
-            keycloakAdminService.definirMotDePasseTemporaire(idKeycloak, motDePasseTemporaire);
+            String motDePasse = generateurMotDePasse.generer();
+            keycloakAdminService.definirMotDePasse(idKeycloak, motDePasse);
 
             // Best-effort : l'email n'est pas critique pour l'atomicité
             emailService.envoyerIdentifiantsTemporaires(
-                    requete.email(), requete.prenom(), requete.username(), motDePasseTemporaire);
+                    requete.email(), requete.prenom(), requete.username(), motDePasse);
 
         } catch (Exception ex) {
             // Rollback compensatoire : suppression du compte Keycloak pour

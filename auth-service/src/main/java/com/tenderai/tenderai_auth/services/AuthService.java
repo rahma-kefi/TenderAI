@@ -35,6 +35,7 @@ public class AuthService {
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", "password");
         form.add("client_id", properties.clientId());
+        form.add("client_secret", properties.clientSecret()); // Requis pour un client confidentiel
         form.add("username", request.username());
         form.add("password", request.password());
         return exchange(form);
@@ -44,6 +45,7 @@ public class AuthService {
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", "refresh_token");
         form.add("client_id", properties.clientId());
+        form.add("client_secret", properties.clientSecret()); // Requis pour un client confidentiel
         form.add("refresh_token", request.refreshToken());
         return exchange(form);
     }
@@ -51,6 +53,7 @@ public class AuthService {
     public void logout(RefreshRequest request) {
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("client_id", properties.clientId());
+        form.add("client_secret", properties.clientSecret()); // Requis pour un client confidentiel
         form.add("refresh_token", request.refreshToken());
 
         String logoutPath = UriComponentsBuilder.fromUriString(properties.logoutUri())

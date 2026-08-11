@@ -12,12 +12,7 @@ import org.springframework.web.client.RestClientResponseException;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Seul point du systeme qui appelle l'API Admin de Keycloak (/admin/realms/...).
- * S'authentifie avec le client de service "tenderai-auth-admin" (client_credentials,
- * role realm-management:manage-users) : totalement distinct du client public
- * "tenderai-backend" utilise pour le login des utilisateurs finaux.
- */
+
 @Service
 public class KeycloakAdminService {
 
@@ -70,12 +65,8 @@ public class KeycloakAdminService {
         }
     }
 
-    /**
-     * Fixe un mot de passe TEMPORAIRE : temporary=true force Keycloak à exiger
-     * un changement de mot de passe (requiredAction UPDATE_PASSWORD) dès la
-     * première connexion. C'est ce qui rend sûr l'envoi du mot de passe par email.
-     */
-    public void definirMotDePasseTemporaire(String idUtilisateurKeycloak, String motDePasse) {
+
+    public void definirMotDePasse(String idUtilisateurKeycloak, String motDePasse) {
         String jetonAdmin = obtenirJetonAdmin();
 
         Map<String, Object> corps = Map.of(
@@ -92,7 +83,7 @@ public class KeycloakAdminService {
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientResponseException ex) {
-            throw new KeycloakAdminException("Échec de la définition du mot de passe temporaire", ex);
+            throw new KeycloakAdminException("Échec de la définition du mot de passe", ex);
         }
     }
 
@@ -149,8 +140,8 @@ public class KeycloakAdminService {
     private String obtenirJetonAdmin() {
         MultiValueMap<String, String> corps = new LinkedMultiValueMap<>();
         corps.add("grant_type", "client_credentials");
-        corps.add("client_id", properties.adminClientId());
-        corps.add("client_secret", properties.adminClientSecret());
+        corps.add("client_id", properties.clientId()); // Utilisation du client unifié
+        corps.add("client_secret", properties.clientSecret()); // Utilisation du client unifié
 
         try {
             var reponse = keycloakRestClient.post()
