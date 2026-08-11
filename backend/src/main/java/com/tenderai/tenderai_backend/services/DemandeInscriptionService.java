@@ -47,8 +47,8 @@ public class DemandeInscriptionService {
     }
 
     public DemandeInscriptionResponse soumettre(DemandeInscriptionRequest request){
-        Optional<DemandeInscription> demandeEmailExiste=demandeInscriptionRepository.findDemandeInscriptionsByUsernameAndStatut(request.email(),statutActifs);
-        Optional<DemandeInscription> demandeUsernameExiste = demandeInscriptionRepository.findDemandeInscriptionsByUsernameAndStatut(request.username(), statutActifs);
+        Optional<DemandeInscription> demandeEmailExiste=demandeInscriptionRepository.findDemandeInscriptionsByEmailAndStatutValidationIn(request.email(),statutActifs);
+        Optional<DemandeInscription> demandeUsernameExiste = demandeInscriptionRepository.findDemandeInscriptionsByUsernameAndStatutValidationIn(request.username(), statutActifs);
         if(demandeEmailExiste.isPresent() || demandeUsernameExiste.isPresent()){
             throw new DemandeInscriptionDejaExistanteException("Impossible de traiter cette demande. Vérifier vos données ou contacter le support");
         }

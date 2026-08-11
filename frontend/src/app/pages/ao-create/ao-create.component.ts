@@ -4,6 +4,7 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
 import { Router, RouterModule } from '@angular/router';
 import { AppelOffresService } from '../../services/appel-offres.service';
 import { MessageService } from 'primeng/api';
+import { HttpEventType } from '@angular/common/http';
 
 import { InputTextModule } from 'primeng/inputtext';
 import { CalendarModule } from 'primeng/calendar';
@@ -36,6 +37,17 @@ export class AoCreateComponent {
   selectedFile: File | null = null;
   isDragging = false;
   loading = false;
+  uploadProgress = 0;
+
+  private readonly maxFileSize = 500 * 1024 * 1024;
+  private readonly allowedTypes = [
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'image/png',
+    'image/jpeg'
+  ];
+
   constructor(
     private fb: FormBuilder,
     private aoService: AppelOffresService,
@@ -75,16 +87,21 @@ export class AoCreateComponent {
     this.isDragging = false;
     const file = event.dataTransfer?.files?.[0];
     if (file) {
-      if (file.type !== 'application/pdf') {
-        this.messageService.add({ severity: 'warn', summary: 'Format invalide', detail: 'Veuillez déposer uniquement un fichier PDF.' });
-        return;
-      }
-      if (file.size > 20 * 1024 * 1024) {
-        this.messageService.add({ severity: 'warn', summary: 'Fichier trop volumineux', detail: 'La taille maximale est de 20 Mo.' });
-        return;
-      }
+      if (!this.isFileValid(file)) return;
       this.setFile(file);
     }
+  }
+
+  private isFileValid(file: File): boolean {
+    if (this.allowedTypes.length && !this.allowedTypes.includes(file.type)) {
+      this.messageService.add({ severity: 'warn', summary: 'Format invalide', detail: 'Format de fichier non autorisé.' });
+      return false;
+    }
+    if (file.size > this.maxFileSize) {
+      this.messageService.add({ severity: 'warn', summary: 'Fichier trop volumineux', detail: `La taille maximale est de ${this.maxFileSize / (1024 * 1024)} Mo.` });
+      return false;
+    }
+    return true;
   }
 
   private setFile(file: File) {
@@ -102,29 +119,37 @@ export class AoCreateComponent {
       return;
     }
     if (!this.selectedFile) {
-      this.messageService.add({ severity: 'warn', summary: 'Fichier manquant', detail: 'Veuillez sélectionner un fichier PDF.' });
+      this.messageService.add({ severity: 'warn', summary: 'Fichier manquant', detail: 'Veuillez sélectionner un fichier.' });
       return;
     }
-
+ 
     this.loading = true;
+    this.uploadProgress = 0;
     const formValue = { ...this.form.value };
     if (formValue.dateLimiteReponse instanceof Date) {
       const d = formValue.dateLimiteReponse;
       formValue.dateLimiteReponse = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     }
-
-    // Création de l'AO avec PDF
+ 
+    // Création de l'AO avec fichier (suivi de progression pour les gros fichiers)
     this.aoService.create(formValue, this.selectedFile)
-    .pipe(take(1))
+    .pipe()
     .subscribe({
-      next: (ao) => {
-        this.messageService.add({ severity: 'success', summary: 'AO Créé', detail: 'Appel d\'offres créé avec succès.' });
-        // Redirection vers la vue de détails
-        setTimeout(() => this.router.navigate(['/appels-offres', ao.idAppelOffres]), 1000);
+      next: (event) => {
+        if (event.type === HttpEventType.UploadProgress && event.total) {
+          this.uploadProgress = Math.round(100 * event.loaded / event.total);
+        } else if (event.type === HttpEventType.Response) {
+          this.messageService.add({ severity: 'success', summary: 'AO Créé', detail: 'Appel d\'offres créé avec succès.' });
+          // Redirection vers la vue de détails
+          setTimeout(() => this.router.navigate(['/appels-offres', event.body!.idAppelOffres]), 1000);
+        }
       },
       error: (err) => {
         this.loading = false;
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: err?.error?.message || 'Une erreur est survenue lors de la création.' });
+        const detail = err.status === 413
+          ? 'Le fichier dépasse la taille maximale autorisée par le serveur.'
+          : (err?.error?.message || 'Une erreur est survenue lors de la création.');
+        this.messageService.add({ severity: 'error', summary: 'Erreur', detail });
       }
     });
   }

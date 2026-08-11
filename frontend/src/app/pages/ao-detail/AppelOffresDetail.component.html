@@ -27,21 +27,16 @@
       </p>
     </div>
     <div *ngIf="isChefProjet() || isCommercial()">
-      
     <div class="detail-header-actions">
-      <button *ngIf="isChefProjet()" class="action-btn action-btn--ghost" (click)="ouvrirDialogLot()">
-        <i class="pi pi-layer"></i>
-        <span>Nouveau lot</span>
-      </button>
-      <button *ngIf="isChefProjet()" class="action-btn action-btn--ghost" (click)="ouvrirDialogJalon()">
-        <i class="pi pi-calendar-plus"></i>
+      <button class="action-btn action-btn--ghost" (click)="ouvrirDialogJalon()">
+        <i class="pi pi-plus"></i>
         <span>Nouveau jalon</span>
       </button>
-      <button *ngIf="isChefProjet()" class="action-btn action-btn--ghost" (click)="ouvrirDialogExigence()">
+      <button class="action-btn action-btn--ghost" (click)="ouvrirDialogExigence()">
         <i class="pi pi-plus"></i>
         <span>Nouvelle exigence</span>
       </button>
-      <button *ngIf="isChefProjet()" class="action-btn action-btn--extract" [disabled]="chargementExtraction()" (click)="lancerExtraction()">
+      <button class="action-btn action-btn--extract" [disabled]="chargementExtraction()" (click)="lancerExtraction()">
         <span>{{ chargementExtraction() ? 'Extraction en cours…' : "Lancer l'extraction IA" }}</span>
       </button>
       <button class="action-btn action-btn--matrice" [disabled]="chargementMatrice()" (click)="genererMatrice()">
@@ -273,7 +268,6 @@
           <span class="score-value">{{ matrice.scoreConformite }}%</span>
         </div>
         <button class="action-btn action-btn--extract" (click)="exporterMatriceExcel()">
-          <i class="pi pi-file-excel"></i>
           <span>Exporter Excel</span>
         </button>
       </div>
@@ -314,26 +308,7 @@
   </div>
 </div>
 
-<!-- ===== DIALOG : Nouveau Lot ===== -->
-<p-dialog header="Nouveau lot" [visible]="dialogLotVisible()" (visibleChange)="dialogLotVisible.set($event)"
-  [modal]="true" [style]="{ width: '440px' }" styleClass="tender-dialog">
-  <form [formGroup]="lotForm" class="dialog-form">
-    <div class="dialog-field">
-      <label>Numéro</label>
-      <input pInputText formControlName="numero" placeholder="Ex : Lot 1" class="w-full" />
-    </div>
-    <div class="dialog-field">
-      <label>Intitulé</label>
-      <input pInputText formControlName="intitule" placeholder="Intitulé du lot" class="w-full" />
-    </div>
-  </form>
-  <ng-template pTemplate="footer">
-    <div class="dialog-footer">
-      <button class="action-btn action-btn--cancel" (click)="dialogLotVisible.set(false)">Annuler</button>
-      <button class="action-btn action-btn--primary" [disabled]="lotForm.invalid" (click)="enregistrerLot()">Enregistrer</button>
-    </div>
-  </ng-template>
-</p-dialog>
+
 
 <!-- ===== DIALOG : Nouvelle Exigence ===== -->
 <p-dialog header="Nouvelle exigence" [visible]="dialogExigenceVisible()" (visibleChange)="dialogExigenceVisible.set($event)"

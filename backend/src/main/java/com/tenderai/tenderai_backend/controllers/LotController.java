@@ -1,6 +1,5 @@
 package com.tenderai.tenderai_backend.controllers;
 
-import com.tenderai.tenderai_backend.dto.LotCreationRequest;
 import com.tenderai.tenderai_backend.dto.LotResponse;
 import com.tenderai.tenderai_backend.services.LotService;
 import jakarta.validation.Valid;
@@ -31,13 +30,5 @@ public class LotController {
     @GetMapping("/appel-offres/{idAppelOffres}")
     public List<LotResponse> lister(@PathVariable Long idAppelOffres) {
         return lotService.listerParAppelOffres(idAppelOffres);
-    }
-
-    @PreAuthorize("hasAnyRole('CHEF_PROJET')")
-    @PostMapping("/appel-offres/{idAppelOffres}")
-    public ResponseEntity<LotResponse> creer(@PathVariable Long idAppelOffres,
-                                              @Valid @RequestBody LotCreationRequest requete,
-                                              Authentication auth) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(lotService.creer(idAppelOffres, requete, auth));
     }
 }

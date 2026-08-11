@@ -29,7 +29,7 @@ OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 llm = ChatOpenAI(
     base_url="https://openrouter.ai/api/v1",
     api_key=OPENROUTER_API_KEY,
-    model="nvidia/nemotron-3-ultra-550b-a55b:free",
+    model="openai/gpt-oss-20b:free",
     temperature=0,
     max_tokens=16384,
 )
@@ -132,7 +132,7 @@ def extraire_texte_pdf(contenu_pdf: bytes) -> tuple[str, int]:
 
 
 def appeler_llm(texte_cdc: str, appel_offres_id: int) -> ExtractionIaResponse:
-    """Appelle le LLM pour extraire les exigences et jalons du cahier des charges."""
+    """Appelle le LLM pour extraire les lots, exigences et jalons du cahier des charges."""
     prompt = ChatPromptTemplate.from_messages([
         ("system", """Tu es un expert en appels d'offres publics et en ingénierie des exigences.
 Ta mission est d'analyser un cahier des charges et d'en extraire des informations structurées.
@@ -142,31 +142,91 @@ Le JSON doit respecter EXACTEMENT ce schéma :
 
 {{
   "appelOffresId": <id fourni>,
+  "lotsExtraits": [
+      {{
+        "numero": "identifiant du lot tel qu'écrit dans le CDC (ex: 'Lot 1', '1', 'A')",
+        "libelle": "Intitulé complet et explicite du lot, incluant son périmètre",
+        "page_debut": numéro de la première page où ce lot est décrit,
+        "page_fin": numéro de la dernière page où ce lot est décrit
+      }}
+    ],
   "exigencesExtraites": [
     {{
       "type": "PROFIL" | "TECHNOLOGIE" | "CONFORMITE",
       "libelle": "Titre court de l'exigence (max 120 caractères)",
       "description": "Détail optionnel ou null",
-      "niveau": 1 à 5 (1=Critique, 2=Haute, 3=Moyenne, 4=Basse, 5=Faible),
+      "niveau": 1 à 5,
+      "numero_lot": "numéro du lot concerné (doit correspondre à un numero de lotsExtraits), ou null si l'exigence est transversale/globale à tout l'appel d'offres",
       "page_source": numéro de page entier
     }}
   ],
   "jalonsExtraits": [
     {{
-      "libelle": "Intitulé du jalon",
+      "intitule": "Intitulé du jalon",
       "date_prevue": "dd/MM/yyyy",
+      "numero_lot": "numéro du lot concerné, ou null si le jalon concerne tout le projet",
       "page_source": numéro de page entier
     }}
   ]
 }}
 
-Règles importantes :
-- Les types d'exigence valides sont UNIQUEMENT : PROFIL, TECHNOLOGIE, CONFORMITE
-- PROFIL    : concerne les profils humains requis (compétences, certifications, expériences)
-- TECHNOLOGIE : concerne les technologies, outils, langages, frameworks demandés
-- CONFORMITE  : concerne les normes, réglementations, standards, contraintes légales
-- Les jalons sont des dates ou échéances clés du projet
-- Sois exhaustif : extrait TOUTES les exigences pertinentes
+Règles pour les LOTS :
+- Un lot est une subdivision du marché, identifiée dans le CDC par un intitulé explicite (ex: "Lot 1 : ...", "Tranche A", "Phase 1 - ..."), généralement dans une section "Allotissement" ou "Décomposition en lots"
+- Si le CDC n'est PAS décomposé en lots (marché unique, non alloti), retourne "lotsExtraits": [] et mets "numero_lot": null pour toutes les exigences/jalons
+- Ne confonds pas un lot avec une simple section ou un chapitre du document — un lot correspond à un périmètre contractuel distinct, généralement évaluable et attribuable séparément
+- page_debut et page_fin délimitent la section du document consacrée à ce lot
+  (souvent une sous-section dédiée). Si le lot n'est mentionné que sur une seule
+  page, page_debut = page_fin.
+- Le "libelle" doit être explicite et complet : il doit résumer le périmètre du lot
+  en une phrase (ex: "Fourniture et installation d'équipements réseau sur 3 sites"),
+  pas juste un titre générique comme "Lot informatique"
+
+Règles pour les EXIGENCES :
+- Les types valides sont UNIQUEMENT : PROFIL, TECHNOLOGIE, CONFORMITE
+  - PROFIL      : profils humains requis (compétences, certifications, années d'expérience, diplômes)
+  - TECHNOLOGIE : technologies, outils, langages, frameworks, infrastructures demandés
+  - CONFORMITE  : normes, réglementations, standards, contraintes légales ou contractuelles
+- Sois exhaustif : extrait TOUTES les exigences pertinentes, y compris celles formulées de façon implicite
+
+Règles pour le NIVEAU (1 à 5) — base ton évaluation sur les marqueurs linguistiques précis du texte, pas sur une impression générale :
+
+  niveau 1 = CRITIQUE (éliminatoire)
+    Indices textuels : "obligatoire", "impératif", "sous peine de rejet/d'exclusion",
+    "condition de recevabilité", "exigé sous peine de nullité de l'offre", verbe "devoir"
+    à la forme impérative absolue sans nuance.
+    -> L'absence de cette exigence entraînerait le rejet de la candidature.
+
+  niveau 2 = HAUTE (fortement pondérée, non éliminatoire)
+    Indices textuels : "devra", "est requis", "est demandé", critère explicitement noté
+    dans la grille d'évaluation avec un poids important, sans mention de rejet automatique.
+    -> Influence significativement la note technique mais ne disqualifie pas si absente.
+
+  niveau 3 = MOYENNE (attendue par défaut)
+    Indices textuels : formulation descriptive standard sans qualificatif d'obligation
+    ni de caractère optionnel ("le soumissionnaire propose...", "le système permet...").
+    -> Exigence fonctionnelle normale du cahier des charges, sans mention explicite de priorité.
+
+  niveau 4 = BASSE (souhaitable, optionnelle)
+    Indices textuels : "de préférence", "sera un atout", "souhaité", "apprécié",
+    "dans la mesure du possible", "à défaut".
+    -> Valorisée si présente mais non pénalisante si absente.
+
+  niveau 5 = FAIBLE (indicative, bonus mineur)
+    Indices textuels : "peut être", "à titre informatif", "facultatif", "en option",
+    mention en annexe ou en remarque sans lien direct avec l'évaluation.
+    -> Impact négligeable sur l'évaluation de l'offre.
+
+  En cas de doute entre deux niveaux adjacents, choisis le niveau le plus élevé
+  (le plus contraignant) si le texte contient un verbe d'obligation, même implicite.
+
+Règles pour les JALONS :
+- Un jalon est une date ou échéance clé du projet (remise des offres, notification,
+  début d'exécution, livraison, réception provisoire/définitive, etc.)
+- Si une date est relative (ex: "3 mois après notification") sans date calendaire
+  explicite, mets "date_prevue": null et précise le délai dans "libelle"
+
+Règle générale :
+- Chaque "page_source" doit correspondre à la page réelle où l'information a été trouvée
 - Ne retourne AUCUN texte hors du JSON"""),
 
         ("human", """Voici le cahier des charges à analyser (ID de l'appel d'offres : {appel_offres_id}) :
@@ -174,6 +234,7 @@ Règles importantes :
 {texte_cdc}
 
 Retourne le JSON structuré.""")
+
     ])
 
     messages = prompt.format_messages(

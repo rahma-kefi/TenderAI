@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
@@ -35,8 +35,9 @@ export class AccueilComponent implements OnInit {
   appelOffres: AppelOffres[] = [];
   loading = true;
   username = '';
-  isChefProjet = false;
-  isAdmin = false;
+  isChefProjet = signal(false);
+  isAdmin = signal(false);
+  isCommercial=signal(false);
 
   constructor(
     private aoService: AppelOffresService,
@@ -49,10 +50,11 @@ export class AccueilComponent implements OnInit {
     this.authService.user$.subscribe(user => {
       if (user) {
         this.username = user.username;
-        this.isChefProjet = user.roles.includes('CHEF_PROJET');
-        this.isAdmin = user.roles.includes('ADMIN');
+        this.isChefProjet.set(user.roles.includes('CHEF_PROJET'));
+        this.isAdmin.set(user.roles.includes('ADMIN'));
+        this.isCommercial.set(user.roles.includes('COMMERCIAL'));
       }
-    });
+    })
     this.chargerListe();
   }
 

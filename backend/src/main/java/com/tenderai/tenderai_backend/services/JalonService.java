@@ -58,12 +58,8 @@ public class JalonService {
         AppelOffres appelOffres = getAppelOffresOuLeve(idAppelOffres);
         appelOffresService.verifierProprietaire(appelOffres, auth);
 
-        Jalon jalon = jalonMapper.toEntity(requete);
-        jalon.setIdAppelOffres(appelOffres.getIdAppelOffres());
-        jalon.setAppelOffres(appelOffres);
-        jalon.setOrigine(OrigineDonnee.SAISIE_MANUELLE);
-        jalon.setStatutValidation(StatutValidation.VAL);
-
+        Jalon jalon = construireJalon(appelOffres, requete.libelle(), requete.datePrevue(),0,OrigineDonnee.SAISIE_MANUELLE,
+                StatutValidation.VAL);
         Jalon sauvegarde = jalonRepository.save(jalon);
         return jalonMapper.toResponse(sauvegarde);
     }

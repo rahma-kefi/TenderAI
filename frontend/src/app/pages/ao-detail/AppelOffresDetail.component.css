@@ -459,7 +459,7 @@
   background: #94a3b8;
 }
 
-.dot-TECHNOLOGIE { background: #10b981; }   /* vert  */
+.dot-TECHNOLOGIE { background: #059669; }   /* vert  */
 .dot-PROFIL      { background: #8b5cf6; }   /* violet */
 .dot-CONFORMITE  { background: #ef4444; }   /* rouge */
 .dot-JALON       { background: #3b82f6; }   /* bleu, pour les jalons */
@@ -535,11 +535,11 @@
   transition: all 0.15s ease;
 }
 
-.round-btn--success { background: #d1fae5; color: #047857; }
-.round-btn--success:hover { background: #059669; color: white; }
+.round-btn--success { background: whitesmoke; color: var(--bg-header); }
+.round-btn--success:hover {  color: #059669; }
 
-.round-btn--danger { background: #fee2e2; color: #b91c1c; }
-.round-btn--danger:hover { background: #dc2626; color: white; }
+.round-btn--danger { background: whitesmoke; color: va(--bg-header); }
+.round-btn--danger:hover { color: #dc2626; }
 
 .empty-row {
   display: flex;

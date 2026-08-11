@@ -4,5 +4,7 @@ public record LotResponse(
         Long idLot,
         String numero,
         String intitule,
-        Long idAppelOffres
+        Long idAppelOffres,
+        Integer pageDebut,
+        Integer pageFin
 ) {}

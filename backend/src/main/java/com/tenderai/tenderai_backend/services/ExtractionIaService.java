@@ -3,6 +3,7 @@ package com.tenderai.tenderai_backend.services;
 import com.tenderai.tenderai_backend.dto.ExigenceExtraiteDto;
 import com.tenderai.tenderai_backend.dto.ExtractionIaResponse;
 import com.tenderai.tenderai_backend.dto.JalonExtraitDto;
+import com.tenderai.tenderai_backend.dto.LotsExtraitDto;
 import com.tenderai.tenderai_backend.entities.Niveau;
 import com.tenderai.tenderai_backend.entities.TypeExigence;
 import com.tenderai.tenderai_backend.enums.StatutTraitement;
@@ -48,19 +49,21 @@ public class ExtractionIaService {
     private final AppelOffresService appelOffresService;
     private final TypeExigenceRepository typeExigenceRepository;
     private final NiveauRepository niveauRepository;
+    private final LotService lotService;
 
     public ExtractionIaService(WebClient iaWebClient,
                                ExigenceService exigenceService,
                                JalonService jalonService,
                                AppelOffresService appelOffresService,
                                TypeExigenceRepository typeExigenceRepository,
-                               NiveauRepository niveauRepository) {
+                               NiveauRepository niveauRepository, LotService lotService) {
         this.iaWebClient = iaWebClient;
         this.exigenceService = exigenceService;
         this.jalonService = jalonService;
         this.appelOffresService = appelOffresService;
         this.typeExigenceRepository = typeExigenceRepository;
         this.niveauRepository = niveauRepository;
+        this.lotService = lotService;
     }
 
     /**
@@ -134,7 +137,15 @@ public class ExtractionIaService {
             jalonsCreees++;
         }
 
-        // 5. Passage en statut ANA (Analysé)
+        //5.Persistence des lots extraits
+        int lotCrees=0;
+        for(LotsExtraitDto dto: response.lotsExtraits()){
+            lotService.creerDepuisExtraction(appelOffresId, dto.numero(), dto.intitule(), dto.pageDebut(),
+                    dto.pageFin());
+            lotCrees++;
+        }
+
+        // 6. Passage en statut ANA (Analysé)
         appelOffresService.changerStatut(appelOffresId, StatutTraitement.ANA, null);
         log.info("[IA] Extraction terminée pour AO id={} : {} exigences, {} jalons créés",
                 appelOffresId, exigencesCreees, jalonsCreees);

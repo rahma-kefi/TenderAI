@@ -1,5 +1,11 @@
 server:
   port: 8082
+  tomcat:
+    #limite combien de données Tomcat est prêt à "avaler" dans ce processus de fermeture propre
+    max-swallow-size: 500MB
+    #Taille maximale que Tomcat autorise pour le corps d'une requête POST de type formulaire
+    max-http-form-post-size: 510MB
+    connection-timeout: 60000
 
 spring:
   application:
@@ -19,6 +25,10 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+  servlet:
+    multipart:
+      max-request-size: 500MB  #Taille maximale autorisée pour un seul fichier dans la requête multipart
+      max-file-size: 510MB #Taille maximale autorisée pour la requête multipart entière
 
 # -------------------------------------------------------
 # URL du Service IA (lue par WebClientConfig)

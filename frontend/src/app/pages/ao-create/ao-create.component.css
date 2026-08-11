@@ -374,6 +374,17 @@
   border-top: 1px solid var(--border);
 }
 
+/*Barre de progression*/
+::ng-deep .p-progressbar .p-progressbar-value {
+  background: #059669; 
+}
+
+::ng-deep .p-progressbar {
+  background: #e5e7eb; /* couleur du fond/piste de la barre*/
+}
+
+
+
 /* ===== BUTTONS ===== */
 :host ::ng-deep .btn-primary {
   background: #0f1f3d !important;

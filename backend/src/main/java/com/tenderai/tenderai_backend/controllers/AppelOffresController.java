@@ -64,7 +64,6 @@ public class AppelOffresController {
         return appelOffresService.obtenir(auth,id);
     }
 
-    @PreAuthorize("hasAnyRole('CHEF_PROJET')")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE, path = "/")
     public ResponseEntity<AppelOffresResponse> creer(
             @RequestPart("donnees") AppelOffresCreationRequest requete,

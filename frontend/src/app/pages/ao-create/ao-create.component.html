@@ -88,10 +88,10 @@
         </div>
       </div>
 
-      <!-- Section 3 : Document PDF -->
+      <!-- Section 3 : Document -->
       <div class="form-section">
         <div class="section-label">
-          <span>Document PDF</span>
+          <span>Document </span>
         </div>
 
         <!-- Zone de dépôt -->
@@ -103,14 +103,14 @@
              (drop)="onDrop($event)"
              (click)="fileInput.click()">
 
-          <input #fileInput type="file" accept=".pdf" style="display:none" (change)="onNativeFileSelect($event)" />
+          <input #fileInput type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" style="display:none" (change)="onNativeFileSelect($event)" />
 
           @if (!selectedFile) {
             <div class="upload-placeholder">
               <i class="pi pi-upload upload-icon"></i>
-              <p class="upload-title">Glissez votre PDF ici</p>
+              <p class="upload-title">Glissez votre document ici</p>
               <p class="upload-hint">ou cliquez pour parcourir vos fichiers</p>
-              <span class="upload-constraint">PDF uniquement </span>
+              <span class="upload-constraint">PDF, Word ou image</span>
             </div>
           } @else {
             <div class="upload-file-preview">
@@ -130,6 +130,11 @@
 
       </div>
 
+      <!-- Barre de progression pendant l'upload -->
+      @if (loading) {
+        <p-progressBar [value]="uploadProgress" [showValue]="true"></p-progressBar>
+      }
+ 
       <!-- Form Actions -->
       <div class="form-actions">
         <p-button

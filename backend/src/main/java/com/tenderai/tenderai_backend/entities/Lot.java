@@ -26,4 +26,10 @@ public class Lot {
 
     @Column(name="intitule", nullable = false, length = 255)
     private String intitule;
+
+    @Column(name="page_source_debut",nullable = false)
+    private Integer pageDebut;
+
+    @Column(name="page_source_fin",nullable = false)
+    private Integer pageFin;
 }

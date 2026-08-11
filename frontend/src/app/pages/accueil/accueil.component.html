@@ -12,7 +12,7 @@
       <h1 class="header-title">Appels d'Offres</h1>
       <p class="header-subtitle">Gérez, analysez et validez vos appels d'offres avec l'IA.</p>
     </div>
-    <div *ngIf="isChefProjet">
+    <div *ngIf="isChefProjet() || isCommercial()">
       <p-button
         label="Nouvel Appel d'Offres"
         icon="pi pi-plus"
@@ -75,7 +75,7 @@
           <th style="width: 150px; text-align: center;">Téléversement</th>
           <th style="width: 130px; text-align: center;">Date Limite</th>
           <th style="width: 130px; text-align: center;">Budget</th>
-          <th *ngIf="isAdmin" style="width: 150px;">Créé par</th>
+          <th *ngIf="isAdmin()" style="width: 150px;">Créé par</th>
           <th style="width: 120px; text-align: center;">Statut</th>
           <th style="width: 150px; text-align: center;">Actions</th>
         </tr>
@@ -93,7 +93,7 @@
           <td style="text-align: center;"><span class="date-text">{{ (ao.dateTeleversement | date:'dd/MM/yyyy') || '—' }}</span></td>
           <td style="text-align: center;"><span class="date-text">{{ (ao.dateLimiteReponse | date:'dd/MM/yyyy') || '—' }}</span></td>
           <td style="text-align: center;"><span class="budget-text" style="font-weight: 500;">{{ ao.budgetEstime ? (ao.budgetEstime + ' TND') : '—' }}</span></td>
-          <td *ngIf="isAdmin">
+          <td *ngIf="isAdmin()">
             <span class="client-text">{{ ao.traitePar || '—' }}</span>
           </td>
           <td style="text-align: center;">
@@ -102,7 +102,7 @@
           <td style="text-align: center;">
             <div style="display:inline-flex; gap:4px; align-items:center;" (click)="$event.stopPropagation()">
               <p-button
-                *ngIf="isChefProjet && ao.statut === 'TEL'"
+                *ngIf="isChefProjet() && ao.statut === 'TEL'"
                 label="Lancer Extraction"
                 styleClass="btn-primary-soft"
                 (onClick)="lancerExtraction(ao)">
@@ -121,11 +121,11 @@
 
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td [attr.colspan]="isAdmin ? 9 : 8" class="empty-cell">
+          <td [attr.colspan]="isAdmin() ? 9 : 8" class="empty-cell">
             <div class="empty-icon"><i class="pi pi-file-plus"></i></div>
             <div class="empty-title">Aucun appel d'offres trouvé</div>
             <div class="empty-sub">Commencez par créer votre premier dossier.</div>
-            <p-button *ngIf="isChefProjet" label="Créer le premier" icon="pi pi-plus" styleClass="btn-primary" size="small" (onClick)="nouveau()"></p-button>
+            <p-button *ngIf="isChefProjet()" label="Créer le premier" icon="pi pi-plus" styleClass="btn-primary" size="small" (onClick)="nouveau()"></p-button>
           </td>
         </tr>
       </ng-template>

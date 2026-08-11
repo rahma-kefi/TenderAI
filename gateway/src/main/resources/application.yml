@@ -1,5 +1,9 @@
 server:
   port: 8080
+  tomcat:
+    max-swallow-size: 500MB
+    max-http-form-post-size: 510MB
+    connection-timeout: 60000
 
 spring:
   application:
@@ -12,6 +16,11 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: http://localhost:8081/realms/tenderai
+
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 510MB
   # -------------------------------------------------------
   # Routes statiques (Spring Cloud Gateway MVC)
   # -------------------------------------------------------

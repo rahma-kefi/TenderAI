@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AppelOffres,AppelOffresCreationRequest } from '../models/appel-offres.model';
@@ -26,12 +26,16 @@ export class AppelOffresService {
     return this.http.get<AppelOffres>(`${this.apiUrl}/${id}`);
   }
 
-  create(donnees: any, fichier: File): Observable<AppelOffres> {
-    const formData = new FormData();
-    formData.append('donnees', new Blob([JSON.stringify(donnees)], { type: 'application/json' }));
-    formData.append('fichier', fichier);
-    return this.http.post<AppelOffres>(`${this.apiUrl}/`, formData);
-  }
+  create(donnees: any, fichier: File): Observable<HttpEvent<AppelOffres>> {
+  const formData = new FormData();
+  formData.append('donnees', new Blob([JSON.stringify(donnees)], { type: 'application/json' }));
+  formData.append('fichier', fichier);
+
+  return this.http.post<AppelOffres>(`${this.apiUrl}/`, formData, {
+    reportProgress: true,
+    observe: 'events'
+  });
+}
 
   exportCsv(id: number): Observable<Blob> {
     return this.http.get(`${this.apiUrl}/${id}/export`, { responseType: 'blob' });
