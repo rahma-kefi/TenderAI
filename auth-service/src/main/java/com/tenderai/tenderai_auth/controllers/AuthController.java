@@ -11,10 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Expose sous /auth/** par le Gateway (route publique, sans JWT requis :
- * il faut bien pouvoir appeler /auth/login pour obtenir un premier token).
- */
+ /* Expose sous /auth/** par le Gateway (route publique, sans JWT requis */
 @RestController
 @RequestMapping("/auth")
 public class AuthController {

@@ -26,13 +26,26 @@ app = FastAPI(
 
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 
-llm = ChatOpenAI(
-    base_url="https://openrouter.ai/api/v1",
-    api_key=OPENROUTER_API_KEY,
-    model="openai/gpt-oss-20b:free",
-    temperature=0,
-    max_tokens=16384,
-)
+# ─── Liste de modèles gratuits utilisés en fallback ─────────────────────────
+# Si le premier modèle est indisponible (429 ou 500), on essaie automatiquement
+# le suivant dans la liste, dans l'ordre défini ici.
+MODELES_FALLBACK = [
+    #"nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia/nemotron-3-super-120b-a12b:free",
+    "mistralai/mistral-nemo:free"
+]
+
+def creer_llm(model: str) -> ChatOpenAI:
+    """Crée une instance LLM pour le modèle donné via OpenRouter."""
+    return ChatOpenAI(
+        model=model,
+        base_url="https://openrouter.ai/api/v1",
+        api_key=OPENROUTER_API_KEY,
+        temperature=0.0,
+        max_tokens=16000,
+        timeout=90,          # Abandon après 90 s si le modèle ne répond pas
+        max_retries=0,       # Pas de retry interne — le fallback gère déjà les essais
+    )
 
 # ─── Modèles Pydantic — Extraction classique ─────────────────────────────────
 
@@ -41,17 +54,27 @@ class ExigenceExtraiteDto(BaseModel):
     libelle: str = Field(..., description="Titre court et précis de l'exigence")
     description: Optional[str] = Field(None, description="Détail ou contexte supplémentaire (optionnel)")
     niveau: int = Field(..., ge=1, le=5, description="Niveau de priorité de 1 (Critique) à 5 (Faible)")
+    numero_lot: Optional[str] = Field(None, description="numéro du lot concerné")
     page_source: int = Field(..., description="Numéro de la page du PDF source")
 
 
 class JalonExtraitDto(BaseModel):
     libelle: str = Field(..., description="Intitulé du jalon (ex: Remise des offres)")
-    date_prevue: str = Field(..., description="Date au format dd/MM/yyyy (ex: 25/12/2024)")
+    #date_prevue: str = Field(..., description="Date au format dd/MM/yyyy (ex: 25/12/2024)")
+    #numero_lot: Optional[str] = Field(None, description="numéro du lot concerné")
     page_source: int = Field(..., description="Numéro de la page du PDF source")
+
+
+class LotExtraitDto(BaseModel):
+    numero: str = Field(..., description="Identifiant du lot (ex: 'Lot 1', '1', 'A')")
+    intitule: str = Field(..., description="Intitulé complet du lot")
+    page_debut: Optional[int] = Field(None, description="Première page du lot dans le CDC")
+    page_fin: Optional[int] = Field(None, description="Dernière page du lot dans le CDC")
 
 
 class ExtractionIaResponse(BaseModel):
     appelOffresId: int
+    lotsExtraits: List[LotExtraitDto] = []
     exigencesExtraites: List[ExigenceExtraiteDto] = []
     jalonsExtraits: List[JalonExtraitDto] = []
 
@@ -131,53 +154,54 @@ def extraire_texte_pdf(contenu_pdf: bytes) -> tuple[str, int]:
     return texte_complet, nb_pages
 
 
+
+
 def appeler_llm(texte_cdc: str, appel_offres_id: int) -> ExtractionIaResponse:
     """Appelle le LLM pour extraire les lots, exigences et jalons du cahier des charges."""
     prompt = ChatPromptTemplate.from_messages([
         ("system", """Tu es un expert en appels d'offres publics et en ingénierie des exigences.
 Ta mission est d'analyser un cahier des charges et d'en extraire des informations structurées.
 
-Tu dois retourner UNIQUEMENT un objet JSON valide, sans aucun texte avant ou après.
 Le JSON doit respecter EXACTEMENT ce schéma :
 
 {{
-  "appelOffresId": <id fourni>,
+  "appelOffresId": 123,
   "lotsExtraits": [
       {{
-        "numero": "identifiant du lot tel qu'écrit dans le CDC (ex: 'Lot 1', '1', 'A')",
-        "libelle": "Intitulé complet et explicite du lot, incluant son périmètre",
-        "page_debut": numéro de la première page où ce lot est décrit,
-        "page_fin": numéro de la dernière page où ce lot est décrit
+        "numero": "identifiant du lot",
+        "intitule": "Intitulé complet et explicite",
+        "page_debut": 1,
+        "page_fin": 2
       }}
     ],
   "exigencesExtraites": [
     {{
-      "type": "PROFIL" | "TECHNOLOGIE" | "CONFORMITE",
-      "libelle": "Titre court de l'exigence (max 120 caractères)",
-      "description": "Détail optionnel ou null",
-      "niveau": 1 à 5,
-      "numero_lot": "numéro du lot concerné (doit correspondre à un numero de lotsExtraits), ou null si l'exigence est transversale/globale à tout l'appel d'offres",
-      "page_source": numéro de page entier
+      "type": "PROFIL",
+      "libelle": "Titre court",
+      "description": "Détail",
+      "niveau": 1,
+      "numero_lot": "numero du lot ou null",
+      "page_source": 1
     }}
   ],
   "jalonsExtraits": [
     {{
-      "intitule": "Intitulé du jalon",
-      "date_prevue": "dd/MM/yyyy",
-      "numero_lot": "numéro du lot concerné, ou null si le jalon concerne tout le projet",
-      "page_source": numéro de page entier
+      "libelle": "Intitulé du jalon",
+      "date_prevue": "25/12/2024",
+      "page_source": 1
     }}
   ]
 }}
 
 Règles pour les LOTS :
 - Un lot est une subdivision du marché, identifiée dans le CDC par un intitulé explicite (ex: "Lot 1 : ...", "Tranche A", "Phase 1 - ..."), généralement dans une section "Allotissement" ou "Décomposition en lots"
-- Si le CDC n'est PAS décomposé en lots (marché unique, non alloti), retourne "lotsExtraits": [] et mets "numero_lot": null pour toutes les exigences/jalons
+- Si le CDC n'est PAS décomposé en lots (marché unique, non alloti), retourne "lotsExtraits": [] et mets "numero_lot": null pour toutes les exigences
+
 - Ne confonds pas un lot avec une simple section ou un chapitre du document — un lot correspond à un périmètre contractuel distinct, généralement évaluable et attribuable séparément
 - page_debut et page_fin délimitent la section du document consacrée à ce lot
   (souvent une sous-section dédiée). Si le lot n'est mentionné que sur une seule
   page, page_debut = page_fin.
-- Le "libelle" doit être explicite et complet : il doit résumer le périmètre du lot
+- Le "intitule" doit être explicite et complet : il doit résumer le périmètre du lot
   en une phrase (ex: "Fourniture et installation d'équipements réseau sur 3 sites"),
   pas juste un titre générique comme "Lot informatique"
 
@@ -243,34 +267,48 @@ Retourne le JSON structuré.""")
     )
 
     log.info(f"[IA] Envoi au LLM ({len(texte_cdc)} caractères de texte)...")
-    reponse_brute = llm.invoke(messages)
-    contenu = reponse_brute.content
-    log.info(f"[IA] Réponse brute reçue ({len(contenu)} caractères)")
 
-    # Cherche un bloc ```json ... ``` (certains modèles enveloppent le JSON)
-    match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", contenu, re.DOTALL)
-    if match:
-        json_str = match.group(1)
-    else:
-        # Cherche le premier { ... } de haut niveau
-        match = re.search(r"\{.*\}", contenu, re.DOTALL)
-        if not match:
-            log.error(f"[IA] Réponse LLM invalide (pas de JSON trouvé) : {contenu[:500]}")
-            raise HTTPException(
-                status_code=500,
-                detail="Le service IA n'a pas retourné un JSON valide. Vérifiez les logs."
-            )
-        json_str = match.group(0)
+    # Tentative sur chaque modèle de la liste de fallback, dans l'ordre
+    derniere_erreur = None
+    resultat = None
 
-    try:
-        data = json.loads(json_str)
-        return ExtractionIaResponse(**data)
-    except (json.JSONDecodeError, Exception) as e:
-        log.error(f"[IA] Erreur de parsing JSON : {e}\nJSON reçu : {json_str[:500]}")
-        raise HTTPException(
-            status_code=500,
-            detail=f"Erreur de parsing de la réponse IA : {e}"
-        )
+    for modele in MODELES_FALLBACK:
+        try:
+            log.info(f"[IA] Essai avec le modèle : {modele}")
+            llm = creer_llm(modele)
+            reponse_brute = llm.invoke(messages)
+            contenu = reponse_brute.content
+            
+            # Extraction du JSON
+            match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", contenu, re.DOTALL)
+            if match:
+                json_str = match.group(1)
+            else:
+                start_idx = contenu.find('{')
+                end_idx = contenu.rfind('}')
+                if start_idx != -1 and end_idx != -1 and end_idx > start_idx:
+                    json_str = contenu[start_idx:end_idx+1]
+                else:
+                    raise ValueError(f"Pas de JSON trouvé. Début de la réponse: {contenu[:200]}")
+            
+            # Parsing du JSON
+            data = json.loads(json_str)
+            resultat = ExtractionIaResponse(**data)
+            
+            log.info(f"[IA] Succès avec le modèle : {modele}")
+            return resultat
+
+        except Exception as e:
+            log.warning(f"[IA] Échec avec le modèle {modele} : {e}")
+            derniere_erreur = e
+            continue  # On essaie le modèle suivant
+
+    # Si on arrive ici, tous les modèles ont échoué
+    log.error(f"[IA] Tous les modèles de fallback ont échoué. Dernière erreur : {derniere_erreur}")
+    raise HTTPException(
+        status_code=500,
+        detail=f"Impossible de générer une réponse valide. Dernière erreur : {derniere_erreur}"
+    )
 
 
 def appeler_llm_matrice(texte_cdc: str, appel_offres_id: int) -> MatriceConformiteResponse:
@@ -287,21 +325,20 @@ def appeler_llm_matrice(texte_cdc: str, appel_offres_id: int) -> MatriceConformi
 Ta mission est d'analyser un cahier des charges et de générer une matrice de conformité structurée
 pour permettre à une unité commerciale de qualifier rapidement l'opportunité.
 
-Tu dois retourner UNIQUEMENT un objet JSON valide, sans aucun texte avant ou après.
 Le JSON doit respecter EXACTEMENT ce schéma :
 
 {{
-  "appelOffresId": <id fourni>,
-  "scoreConformite": <entier 0-100, score pondéré calculé selon les règles ci-dessous>,
+  "appelOffresId": 123,
+  "scoreConformite": 85,
   "lignes": [
     {{
-      "categorie": "PROFIL" | "TECHNOLOGIE" | "CONFORMITE",
-      "libelle": "Intitulé court de l'exigence (max 150 caractères)",
-      "niveau": "CRITIQUE" | "HAUTE" | "MOYENNE" | "BASSE" | "FAIBLE",
-      "conformite": "OUI" | "PARTIEL" | "NON",
-      "justification": "Explication concise (2-3 phrases) de la conformité ou non-conformité",
-      "action_requise": "Action concrète à mener pour satisfaire cette exigence, ou 'Aucune.' si OUI",
-      "page_source": <numéro de page entier>
+      "categorie": "PROFIL",
+      "libelle": "Intitulé court",
+      "niveau": "CRITIQUE",
+      "conformite": "OUI",
+      "justification": "Explication concise",
+      "action_requise": "Action concrète ou 'Aucune.'",
+      "page_source": 1
     }}
   ]
 }}
@@ -345,35 +382,49 @@ Génère la matrice de conformité complète au format JSON.""")
         texte_cdc=texte_cdc[:60000]  # Limite à 60 000 caractères pour rester dans le contexte LLM
     )
 
-    log.info(f"[IA] [Matrice] Envoi au LLM ({len(texte_cdc)} caractères)...")
-    reponse_brute = llm.invoke(messages)
-    contenu = reponse_brute.content
-    log.info(f"[IA] [Matrice] Réponse brute reçue ({len(contenu)} caractères)")
+    log.info(f"[IA] [Matrice] Envoi au LLM ({len(texte_cdc)} caractères de texte)...")
 
-    # Cherche un bloc ```json ... ``` (certains modèles enveloppent le JSON)
-    match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", contenu, re.DOTALL)
-    if match:
-        json_str = match.group(1)
-    else:
-        # Cherche le premier { ... } de haut niveau
-        match = re.search(r"\{.*\}", contenu, re.DOTALL)
-        if not match:
-            log.error(f"[IA] [Matrice] Pas de JSON trouvé : {contenu[:500]}")
-            raise HTTPException(
-                status_code=500,
-                detail="Le service IA n'a pas retourné un JSON valide pour la matrice."
-            )
-        json_str = match.group(0)
+    # Tentative sur chaque modèle de la liste de fallback, dans l'ordre
+    derniere_erreur = None
+    resultat = None
 
-    try:
-        data = json.loads(json_str)
-        return MatriceConformiteResponse(**data)
-    except (json.JSONDecodeError, Exception) as e:
-        log.error(f"[IA] [Matrice] Erreur de parsing JSON : {e}\nJSON reçu : {json_str[:500]}")
-        raise HTTPException(
-            status_code=500,
-            detail=f"Erreur de parsing de la matrice IA : {e}"
-        )
+    for modele in MODELES_FALLBACK:
+        try:
+            log.info(f"[IA] [Matrice] Essai avec le modèle : {modele}")
+            llm = creer_llm(modele)
+            reponse_brute = llm.invoke(messages)
+            contenu = reponse_brute.content
+            
+            # Extraction du JSON
+            match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", contenu, re.DOTALL)
+            if match:
+                json_str = match.group(1)
+            else:
+                start_idx = contenu.find('{')
+                end_idx = contenu.rfind('}')
+                if start_idx != -1 and end_idx != -1 and end_idx > start_idx:
+                    json_str = contenu[start_idx:end_idx+1]
+                else:
+                    raise ValueError(f"Pas de JSON trouvé. Début de la réponse: {contenu[:200]}")
+            
+            # Parsing du JSON
+            data = json.loads(json_str)
+            resultat = MatriceConformiteResponse(**data)
+            
+            log.info(f"[IA] [Matrice] Succès avec le modèle : {modele}")
+            return resultat
+
+        except Exception as e:
+            log.warning(f"[IA] [Matrice] Échec avec le modèle {modele} : {e}")
+            derniere_erreur = e
+            continue  # On essaie le modèle suivant
+
+    # Si on arrive ici, tous les modèles ont échoué
+    log.error(f"[IA] [Matrice] Tous les modèles de fallback ont échoué. Dernière erreur : {derniere_erreur}")
+    raise HTTPException(
+        status_code=500,
+        detail=f"Impossible de générer une matrice valide. Dernière erreur : {derniere_erreur}"
+    )
 
 
 # ─── Endpoints ───────────────────────────────────────────────────────────────

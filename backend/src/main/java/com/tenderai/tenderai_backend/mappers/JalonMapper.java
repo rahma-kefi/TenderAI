@@ -6,7 +6,7 @@ import com.tenderai.tenderai_backend.dto.JalonUpdateRequest;
 import com.tenderai.tenderai_backend.entities.Jalon;
 import org.mapstruct.*;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring",nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
 public interface JalonMapper {
 
     JalonResponse toResponse(Jalon jalon);

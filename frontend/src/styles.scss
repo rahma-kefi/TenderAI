@@ -61,6 +61,11 @@ body {
   border-left: 4px solid transparent !important;
 }
 
+/* Supprime l'icône (✓ / ✗) affichée par PrimeNG dans chaque toast */
+.p-toast .p-toast-message-icon {
+  display: none !important;
+}
+
 .p-toast .p-toast-message-content {
   padding: 1rem 1.25rem !important;
   display: flex !important;
@@ -73,14 +78,7 @@ body {
   margin: 0 !important;
 }
 
-.p-toast .p-toast-message-icon {
-  font-size: 1.25rem !important;
-  width: 1.25rem !important;
-  height: 1.25rem !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
+
 
 .p-toast .p-toast-summary {
   font-weight: 700 !important;
@@ -99,31 +97,24 @@ body {
   background: #f0fdf4 !important;
   border-left-color: #16a34a !important;
 }
-.p-toast .p-toast-message.p-toast-message-success .p-toast-message-icon,
 .p-toast .p-toast-message.p-toast-message-success .p-toast-summary,
 .p-toast .p-toast-message.p-toast-message-success .p-toast-detail,
-.p-toast .p-toast-message.p-toast-message-success .p-toast-icon-close {
-  color: #166534 !important;
-}
+
 
 /* Erreur */
 .p-toast .p-toast-message.p-toast-message-error {
   background: #fef2f2 !important;
   border-left-color: #ef4444 !important;
 }
-.p-toast .p-toast-message.p-toast-message-error .p-toast-message-icon,
 .p-toast .p-toast-message.p-toast-message-error .p-toast-summary,
 .p-toast .p-toast-message.p-toast-message-error .p-toast-detail,
-.p-toast .p-toast-message.p-toast-message-error .p-toast-icon-close {
-  color: #991b1b !important;
-}
+
 
 /* Avertissement */
 .p-toast .p-toast-message.p-toast-message-warn {
   background: #fffbeb !important;
   border-left-color: #f59e0b !important;
 }
-.p-toast .p-toast-message.p-toast-message-warn .p-toast-message-icon,
 .p-toast .p-toast-message.p-toast-message-warn .p-toast-summary,
 .p-toast .p-toast-message.p-toast-message-warn .p-toast-detail,
 .p-toast .p-toast-message.p-toast-message-warn .p-toast-icon-close {
@@ -135,11 +126,10 @@ body {
   background: #eff6ff !important;
   border-left-color: #0f1f3d !important;
 }
-.p-toast .p-toast-message.p-toast-message-info .p-toast-message-icon,
 .p-toast .p-toast-message.p-toast-message-info .p-toast-summary,
 .p-toast .p-toast-message.p-toast-message-info .p-toast-detail,
 .p-toast .p-toast-message.p-toast-message-info .p-toast-icon-close {
-  color: #1e40af !important;
+  color: #0f1f3d !important;
 }
 
 .p-toast .p-toast-icon-close {

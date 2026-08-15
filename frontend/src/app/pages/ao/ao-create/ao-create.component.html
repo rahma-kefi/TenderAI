@@ -88,7 +88,36 @@
         </div>
       </div>
 
-      <!-- Section 3 : Document -->
+      <!-- Section 3 : Traite par -->
+       @if (isCommercial()){
+        <div class="form-section" [class.field-error]="isInvalid('chefProjetSub')">
+          <div class="section-label">
+            <span>Attribution</span>
+          </div>
+          <div class="form-grid">
+            <div class="form-group full width">
+              <label for="chefProjetSub">Chef de Projet 
+                <span class="required">*</span>
+              </label>
+              <p-dropdown
+              id="chefProjetSub"
+              formControlName="chefProjetSub"
+              [options]="chefsProjet"
+              optionLabel="username"
+              optionValue="idKeycloak"
+              placeholder="Désigner un chef de projet"
+            ></p-dropdown>
+            <small class="error-msg" *ngIf="form.get('chefProjetSub')?.invalid && form.get('chefProjetSub')?.touched">
+              Vous devez désigner un chef de projet.
+            </small>
+            </div>
+          </div>
+       </div>
+       }
+       
+
+
+      <!-- Section 4 : Document -->
       <div class="form-section">
         <div class="section-label">
           <span>Document </span>

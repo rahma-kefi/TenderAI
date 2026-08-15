@@ -19,5 +19,6 @@ public record AppelOffresResponse(
         StatutTraitement statut,
         String nomFichierOriginal,
         String contentType,
+        String creePar,
         String traitePar
 ) {}

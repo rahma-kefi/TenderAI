@@ -1,12 +1,20 @@
 package com.tenderai.tenderai_backend.config;
 
+import io.netty.channel.ChannelOption;
+import io.netty.handler.timeout.ReadTimeoutHandler;
+import io.netty.handler.timeout.WriteTimeoutHandler;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.reactive.function.client.WebClient;
+import reactor.netty.http.client.HttpClient;
+
+import java.time.Duration;
+import java.util.concurrent.TimeUnit;
 
 @Configuration
 public class WebClientConfig {
@@ -18,10 +26,18 @@ public class WebClientConfig {
     private String authServiceUrl;
 
     // Bean WebClient pour communiquer avec le service IA Python (flux réactif)
+    // Timeout de 5 minutes : les appels LLM peuvent être lents (retries 429, gros PDFs)
     @Bean
     public WebClient iaWebClient() {
+        HttpClient httpClient = HttpClient.create()
+                // Timeout de connexion TCP : 10s max pour établir la connexion
+                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 10_000)
+                // Timeout de réponse global : 5 minutes pour que le LLM réponde
+                .responseTimeout(Duration.ofMinutes(5));
+
         return WebClient.builder()
                 .baseUrl(iaServiceUrl)
+                .clientConnector(new ReactorClientHttpConnector(httpClient))
                 .filter((request, next) -> {
                     var auth = SecurityContextHolder.getContext().getAuthentication();
                     if (auth != null && auth.getPrincipal() instanceof Jwt jwt) {
@@ -33,6 +49,7 @@ public class WebClientConfig {
                 })
                 .build();
     }
+
 
     // Bean RestClient pour communiquer avec auth-service (appels bloquants simples)
     // Bean RestClient pour communiquer avec auth-service (appels bloquants simples).

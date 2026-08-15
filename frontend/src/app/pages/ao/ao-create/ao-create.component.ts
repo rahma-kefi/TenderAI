@@ -1,8 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { AppelOffresService } from '../../services/appel-offres.service';
+import { AppelOffresService } from '../../../services/appel-offres.service';
+import { ChefProjetDisponible } from '../../../models/chef-projet-disponible.model';
+import { AuthService } from '../../../services/auth.service';
 import { MessageService } from 'primeng/api';
 import { HttpEventType } from '@angular/common/http';
 
@@ -13,6 +15,7 @@ import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { take } from 'rxjs';
+import { DropdownModule } from 'primeng/dropdown';
 
 @Component({
   selector: 'app-ao-create',
@@ -26,7 +29,8 @@ import { take } from 'rxjs';
     InputNumberModule,
     ButtonModule,
     ToastModule,
-    ProgressBarModule
+    ProgressBarModule,
+    DropdownModule
   ],
   providers: [MessageService],
   templateUrl: './ao-create.component.html',
@@ -39,6 +43,10 @@ export class AoCreateComponent {
   loading = false;
   uploadProgress = 0;
 
+  isCommercial=signal(false);
+  chefsProjet:ChefProjetDisponible[]=[];
+
+  
   private readonly maxFileSize = 500 * 1024 * 1024;
   private readonly allowedTypes = [
     'application/pdf',
@@ -52,16 +60,47 @@ export class AoCreateComponent {
     private fb: FormBuilder,
     private aoService: AppelOffresService,
     private router: Router,
-    private messageService: MessageService
+    private messageService: MessageService,
+    private authService : AuthService,
   ) {
     this.form = this.fb.group({
       reference: ['', [Validators.required]],
       titre: ['', [Validators.required]],
       organismeClient: ['', [Validators.required]],
       dateLimiteReponse: [null, [Validators.required]],
-      budgetEstime: [null]
+      budgetEstime: [null],
+      chefProjetSub: [null]
     });
   }
+
+
+
+  ngOnInit(): void {
+    this.authService.user$.subscribe(user => {
+      if (user) {
+        this.isCommercial.set(user.roles.includes('COMMERCIAL'));
+
+        if (this.isCommercial()) {
+          this.form.get('chefProjetSub')?.setValidators([Validators.required]);
+          this.form.get('chefProjetSub')?.updateValueAndValidity();
+
+          this.aoService.getChefProjetDisponibles().pipe(take(1)).subscribe({
+            next: (chefs) => this.chefsProjet = chefs,
+            error: () => this.messageService.add({
+              severity: 'error', summary: 'Erreur',
+              detail: 'Impossible de charger la liste des chefs de projet.'
+            })
+          });
+        }
+      }
+    });
+  }
+
+  isInvalid(controlName: string): boolean {
+    const control = this.form.get(controlName);
+    return !!control && control.invalid && control.touched;
+  }
+
 
   onNativeFileSelect(event: Event) {
     const input = event.target as HTMLInputElement;

@@ -6,6 +6,7 @@ import lombok.*;
 
 import java.sql.Date;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "exigence")
@@ -55,7 +56,7 @@ public class Exigence {
     private Integer pageSource;
 
     @Column(name = "date_creation", nullable = false, updatable = false)
-    private Date dateCreation ;
+    private LocalDateTime dateCreation ;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "statut_validation", nullable = false, length = 3)
@@ -63,10 +64,5 @@ public class Exigence {
 
 
 
-    @PrePersist
-    protected void onCreate() {
-        if (this.dateCreation == null) {
-            this.dateCreation = Date.valueOf(LocalDate.now());
-        }
-    }
+
 }

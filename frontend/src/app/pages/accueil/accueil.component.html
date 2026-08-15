@@ -70,52 +70,39 @@
       <ng-template pTemplate="header">
         <tr>
           <th style="width: 140px;">Référence</th>
-          <th>Titre</th>
-          <th>Organisme Client</th>
+          <th style=" text-align: center;">Titre</th>
+          <th style="width: 150px; text-align: center;">Organisme Client</th>
           <th style="width: 150px; text-align: center;">Téléversement</th>
           <th style="width: 130px; text-align: center;">Date Limite</th>
           <th style="width: 130px; text-align: center;">Budget</th>
           <th *ngIf="isAdmin()" style="width: 150px;">Créé par</th>
+          <th *ngIf="isAdmin()" style="width: 150px;">Traité par</th>
           <th style="width: 120px; text-align: center;">Statut</th>
-          <th style="width: 150px; text-align: center;">Actions</th>
         </tr>
       </ng-template>
 
       <ng-template pTemplate="body" let-ao>
         <tr class="clickable-row" (click)="voirDetail(ao)">
-          <td><span class="ref-chip"><i class="pi pi-hashtag" style="font-size:0.6rem"></i>{{ ao.reference }}</span></td>
-          <td><span class="title-text">{{ ao.titre }}</span></td>
-          <td>
+          <td ><span class="ref-chip"><i class="pi pi-hashtag" style="font-size:0.4rem"></i>{{ ao.reference }}</span></td>
+          <td style="text-align: center;"><span class="title-text">{{ ao.titre }}</span></td>
+          <td style="text-align: center;">
             <span class="client-text">
               {{ ao.organismeClient || '—' }}
             </span>
           </td>
           <td style="text-align: center;"><span class="date-text">{{ (ao.dateTeleversement | date:'dd/MM/yyyy') || '—' }}</span></td>
-          <td style="text-align: center;"><span class="date-text">{{ (ao.dateLimiteReponse | date:'dd/MM/yyyy') || '—' }}</span></td>
+          <td style="text-align: center;"><span class="date-text" >{{ (ao.dateLimiteReponse | date:'dd/MM/yyyy') || '—' }}</span></td>
           <td style="text-align: center;"><span class="budget-text" style="font-weight: 500;">{{ ao.budgetEstime ? (ao.budgetEstime + ' TND') : '—' }}</span></td>
+          <td *ngIf="isAdmin()">
+            <span class="client-text">{{ ao.creePar || '—' }}</span>
+          </td>
           <td *ngIf="isAdmin()">
             <span class="client-text">{{ ao.traitePar || '—' }}</span>
           </td>
           <td style="text-align: center;">
             <span class="status-badge status-{{ ao.statut }}">{{ ao.statut }}</span>
           </td>
-          <td style="text-align: center;">
-            <div style="display:inline-flex; gap:4px; align-items:center;" (click)="$event.stopPropagation()">
-              <p-button
-                *ngIf="isChefProjet() && ao.statut === 'TEL'"
-                label="Lancer Extraction"
-                styleClass="btn-primary-soft"
-                (onClick)="lancerExtraction(ao)">
-              </p-button>
-              <p-button
-                icon="pi pi-arrow-right"
-                styleClass="p-button-rounded p-button-text"
-                severity="secondary"
-                pTooltip="Voir les détails"
-                (onClick)="voirDetail(ao)">
-              </p-button>
-            </div>
-          </td>
+          
         </tr>
       </ng-template>
 
@@ -125,7 +112,7 @@
             <div class="empty-icon"><i class="pi pi-file-plus"></i></div>
             <div class="empty-title">Aucun appel d'offres trouvé</div>
             <div class="empty-sub">Commencez par créer votre premier dossier.</div>
-            <p-button *ngIf="isChefProjet()" label="Créer le premier" icon="pi pi-plus" styleClass="btn-primary" size="small" (onClick)="nouveau()"></p-button>
+            <p-button *ngIf="isChefProjet() || isCommercial()" label="Créer le premier" icon="pi pi-plus" styleClass="btn-primary" size="small" (onClick)="nouveau()"></p-button>
           </td>
         </tr>
       </ng-template>

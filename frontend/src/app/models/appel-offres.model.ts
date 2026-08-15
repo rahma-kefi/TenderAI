@@ -11,10 +11,12 @@ export interface AppelOffres {
   statut: StatutTraitement;
   nomFichierOriginal: string;
   contentType: string;
+  creePar?: string;
   traitePar?: string;
 }
 
 export interface AppelOffresCreationRequest extends
   Pick<AppelOffres, 'reference' | 'titre' | 'organismeClient' | 'dateLimiteReponse'>  {
-    budgetEstime?: number;  // optionnel, jamais null — juste absent si non renseigné
+    budgetEstime?: number;  //jamais null — juste absent si non renseigné
+    chefProjetSub?: string;
   };

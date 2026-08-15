@@ -2,7 +2,7 @@ import { StatutValidation, OrigineDonnee } from "./enums";
 import { TypeExigence,Niveau } from "./referentiels.model";
 
 
-// Ce que le backend RENVOIE (GET) — miroir exact de ExigenceResponse.java
+// Ce que le backend RENVOIE (GET) 
 export interface Exigence {
   idExigence: number;
   type: TypeExigence;              

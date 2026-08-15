@@ -28,8 +28,8 @@ spring:
     gateway:
       mvc:
         http-client:
-          connect-timeout: 30s
-          response-timeout: 300s
+          connect-timeout: 600s
+          response-timeout: 600s
       server:
         webmvc:
           routes:
@@ -98,10 +98,10 @@ resilience4j:
   timelimiter:
     instances:
       backendCB:
-        timeout-duration: 300s
+        timeout-duration: 600s
         cancel-running-future: false
       iaCB:
-        timeout-duration: 300s
+        timeout-duration: 600s
         cancel-running-future: false
 
 # -------------------------------------------------------

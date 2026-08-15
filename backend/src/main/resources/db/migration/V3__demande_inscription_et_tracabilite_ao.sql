@@ -1,10 +1,8 @@
--- TenderAI — V4 : traçabilité appel_offres + demande d'inscription 
+-- TenderAI — V3 : traçabilité appel_offres + demande d'inscription 
 
 
--- ---------------------------------------------------------
 -- 1. Traçabilité sur appel_offres : qui l'a traité (pas besoin de cet attribut dans exigence et jalon)
 --seul qui a traité l'appel d'offre peux manipuler ces exigences et jalons
--- ---------------------------------------------------------
 ALTER TABLE appel_offres
     ADD COLUMN traite_par VARCHAR(100);
 
@@ -14,9 +12,7 @@ ALTER TABLE exigence
 ALTER TABLE jalon 
     DROP COLUMN traite_par;
 
--- ---------------------------------------------------------
 -- 2. Demande d'inscription (auto-inscription + validation admin)
--- ---------------------------------------------------------
 CREATE TABLE demande_inscription (
     id_demande      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nom             VARCHAR(100) NOT NULL,

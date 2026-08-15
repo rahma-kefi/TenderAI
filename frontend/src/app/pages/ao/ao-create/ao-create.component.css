@@ -1,9 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
-/* ===================================
-   TOKENS DE DESIGN - Clean SaaS Theme
-   Palette : Pure White | Indigo | Slate
-=================================== */
+
 :host {
   --bg-page: #f0f4f8;
   --bg-card: #ffffff;
@@ -138,8 +135,8 @@
 
 /* ===== SECTION ===== */
 .form-section {
-  padding: 2rem 2.5rem;
-  border-bottom: 1px solid var(--border);
+  padding: 1.5rem 2.5rem;
+  border-bottom: 0.5px solid var(--border);
 }
 
 .form-section:last-of-type {
@@ -155,7 +152,7 @@
   text-transform: uppercase;
   letter-spacing: 1px;
   color: #0f1f3d;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
 }
 
 .section-label i {
@@ -229,6 +226,18 @@
   background: #e2e8f0 !important;
 }
 :host ::ng-deep .p-inputnumber { width: 100% !important; }
+
+
+::ng-deep .p-dropdown.p-focus { border-color: var(--border-hover); box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+::ng-deep .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
+  color: #1e40af !important;
+  background: white !important;
+}
+::ng-deep .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight.p-focus {
+  background:#f3f4f9 !important;
+  color: #1e40af
+}
+
 
 /* ===== UPLOAD ZONE ===== */
 .upload-zone {
@@ -433,68 +442,7 @@
   border-color: var(--border) !important;
 }
 
-/* ===== IA OVERLAY ===== */
-.ia-extraction-overlay {
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(10px);
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 
-.ia-extraction-card {
-  background: var(--bg-card);
-  padding: 3rem;
-  border-radius: 20px;
-  box-shadow: var(--shadow-lg);
-  width: 100%;
-  max-width: 500px;
-  text-align: center;
-  border: 1px solid var(--border);
-}
-
-.ia-icon-container {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 80px;
-  height: 80px;
-  background: var(--accent-primary-light);
-  border-radius: 20px;
-  margin-bottom: 1.5rem;
-}
-
-.ia-icon {
-  font-size: 2.2rem;
-  color: var(--accent-primary);
-}
-
-.spin-pulse {
-  animation: spinPulse 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-@keyframes spinPulse {
-  0% { transform: scale(1) rotate(0deg); }
-  50% { transform: scale(1.1) rotate(180deg); }
-  100% { transform: scale(1) rotate(360deg); }
-}
-
-.ia-extraction-card h2 {
-  color: var(--text-primary);
-  margin: 0 0 0.5rem 0;
-  font-size: 1.5rem;
-  font-weight: 800;
-}
-
-.ia-subtitle {
-  color: var(--text-secondary);
-  font-size: 0.95rem;
-  margin-bottom: 2.5rem;
-  line-height: 1.5;
-}
 
 .progress-container { text-align: left; }
 

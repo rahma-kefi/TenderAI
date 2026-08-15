@@ -4,12 +4,7 @@ import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
 
-/**
- * Genere un mot de passe temporaire suffisamment fort pour passer les
- * politiques de mot de passe habituelles, mais qui n'a vocation qu'a etre
- * utilise UNE fois : Keycloak est configure pour exiger un changement au
- * premier login (voir KeycloakAdminService.definirMotDePasseTemporaire).
- */
+
 @Component
 public class GenerateurMotDePasse {
 

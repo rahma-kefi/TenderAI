@@ -15,11 +15,8 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriComponentsBuilder;
 
-/**
- * Seul composant de tout le systeme TenderAI a communiquer directement
- * avec Keycloak. Le Gateway et Angular ne connaissent que cette classe
- * (via /auth/** sur le Gateway), jamais Keycloak lui-meme.
- */
+ //Seul composant de tout le systeme TenderAI a communiquer directement avec Keycloak
+
 @Service
 public class AuthService {
 

@@ -89,7 +89,7 @@ resilience4j:
   timelimiter:
     instances:
       fastapiExtraction:
-        timeout-duration: 120s
+        timeout-duration: 600s
         cancel-running-future: true
 
 # -------------------------------------------------------

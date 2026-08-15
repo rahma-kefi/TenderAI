@@ -6,6 +6,7 @@ import com.tenderai.tenderai_backend.enums.OrigineDonnee;
 import com.tenderai.tenderai_backend.enums.StatutValidation;
 
 import java.sql.Date;
+import java.time.LocalDateTime;
 
 public record ExigenceResponse(
         Long idExigence,
@@ -16,7 +17,7 @@ public record ExigenceResponse(
         OrigineDonnee origine,
         Integer pageSource,
         StatutValidation statutValidation,
-        Date dateCreation,
+        LocalDateTime dateCreation,
         Long idAppelOffres,
         Long idLot
 ) {}

@@ -1,8 +1,10 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { AppelOffres,AppelOffresCreationRequest } from '../models/appel-offres.model';
+import { AppelOffres } from '../models/appel-offres.model';
+import { MatriceConformite } from '../models/matrice-conformite.model';
+import { ChefProjetDisponible } from '../models/chef-projet-disponible.model';
 
 @Injectable({
   providedIn: 'root'
@@ -13,11 +15,9 @@ export class AppelOffresService {
 
   constructor(private http: HttpClient) {}
 
-  /**
-   * Récupère la liste de tous les appels d'offres depuis le backend.
-   * La requête passe automatiquement par le Gateway (port 8080).
-   * Le token Bearer est ajouté automatiquement par l'intercepteur Keycloak.
-   */
+ 
+   // Le token Bearer est ajouté automatiquement par l'intercepteur Keycloak.
+   
   getAll(): Observable<AppelOffres[]> {
     return this.http.get<AppelOffres[]>(`${this.apiUrl}/`);
   }
@@ -27,27 +27,27 @@ export class AppelOffresService {
   }
 
   create(donnees: any, fichier: File): Observable<HttpEvent<AppelOffres>> {
-  const formData = new FormData();
-  formData.append('donnees', new Blob([JSON.stringify(donnees)], { type: 'application/json' }));
-  formData.append('fichier', fichier);
+    const formData = new FormData();
+    formData.append('donnees', new Blob([JSON.stringify(donnees)], { type: 'application/json' }), 'donnees.json');
+    formData.append('fichier', fichier);
 
-  return this.http.post<AppelOffres>(`${this.apiUrl}/`, formData, {
-    reportProgress: true,
-    observe: 'events'
-  });
-}
-
-  exportCsv(id: number): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/${id}/export`, { responseType: 'blob' });
+    return this.http.post<AppelOffres>(`${this.apiUrl}/`, formData, {
+      reportProgress: true,
+      observe: 'events'
+    });
   }
+
 
   getDocument(id: number): Observable<Blob> {
     return this.http.get(`${this.apiUrl}/${id}/document`, { responseType: 'blob' });
   }
 
-  /**
-   * Déclenche l'extraction IA pour un appel d'offres donné (par son ID).
-   */
+
+  getChefProjetDisponibles(): Observable<ChefProjetDisponible[]>{
+    return this.http.get<ChefProjetDisponible[]>(`${this.apiUrl}/chef-projet-disponibles`);
+  }
+
+
   extraire(id: number): Observable<{ exigencesCreees: number; jalonsCreees: number }> {
     return this.http.post<{ exigencesCreees: number; jalonsCreees: number }>(
       `${this.apiUrl}/${id}/extraire`,
@@ -55,11 +55,21 @@ export class AppelOffresService {
     );
   }
 
-  genererMatrice(id: number): Observable<any> {
-    return this.http.get<any>(`${this.apiUrl}/${id}/matrice`);
+  
+  chargerMatrice(id: number): Observable<MatriceConformite | null> {
+    return this.http.get<MatriceConformite | null>(`${this.apiUrl}/${id}/matrice`);
   }
 
-  telechargerMatriceExcel(id: number, matrice: any): Observable<Blob> {
-    return this.http.post(`${this.apiUrl}/${id}/matrice/excel`, matrice, { responseType: 'blob' });
+  
+  genererMatrice(id: number): Observable<MatriceConformite> {
+    return this.http.post<MatriceConformite>(`${this.apiUrl}/${id}/matrice`, {});
+  }
+
+ 
+  telechargerMatriceExcel(id: number): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.apiUrl}/${id}/matrice/excel`, { 
+      observe: 'response' as 'response', 
+      responseType: 'blob' as 'blob'
+    });
   }
 }

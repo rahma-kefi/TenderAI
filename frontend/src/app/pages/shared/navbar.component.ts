@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { AuthService } from './services/auth.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-navbar',
@@ -21,7 +21,7 @@ export class NavbarComponent implements OnInit {
   isAdmin = signal(false);
 
   ngOnInit(): void {
-    // Étape 3 : S'abonner aux changements de l'utilisateur (connexion/déconnexion)
+    // S'abonner aux changements de l'utilisateur (connexion/déconnexion)
     this.authService.user$.pipe().subscribe(user => {
       // Si on a un utilisateur, isAuthenticated = true, sinon false
       this.isAuthenticated.set(!!user);
@@ -35,7 +35,7 @@ export class NavbarComponent implements OnInit {
     });
   }
 
-  // Étape 4 : Fonction pour se déconnecter (appelée lors du clic sur le bouton)
+  //Fonction pour se déconnecter (appelée lors du clic sur le bouton)
   logout(): void {
     this.authService.logout();
   }

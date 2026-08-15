@@ -7,10 +7,11 @@ import { FormBuilder, ReactiveFormsModule, FormsModule, Validators } from '@angu
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { AuthService } from '../../services/auth.service';
+import { AuthService } from '../../../services/auth.service';
 
 import { TableModule } from 'primeng/table';
 import { TabViewModule } from 'primeng/tabview';
+import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
@@ -21,24 +22,24 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 
-import { AppelOffresService } from '../../services/appel-offres.service';
-import { LotService } from '../../services/lot.service';
-import { ExigenceService } from '../../services/exigence.service';
-import { JalonService } from '../../services/jalon.service';
-import { ReferentielService } from '../../services/referentiel.service';
+import { AppelOffresService } from '../../../services/appel-offres.service';
+import { LotService } from '../../../services/lot.service';
+import { ExigenceService } from '../../../services/exigence.service';
+import { JalonService } from '../../../services/jalon.service';
+import { ReferentielService } from '../../../services/referentiel.service';
 
-import { AppelOffres } from '../../models/appel-offres.model';
-import { Lot, LotCreationRequest } from '../../models/lot.model';
-import { Exigence, ExigenceCreationRequest } from '../../models/exigence.model';
-import { Jalon, JalonCreationRequest } from '../../models/jalon.model';
-import { TypeExigence, Niveau } from '../../models/referentiels.model';
-import { MatriceConformite } from '../../models/matrice-conformite.model';
+import { AppelOffres } from '../../../models/appel-offres.model';
+import { Lot, LotCreationRequest } from '../../../models/lot.model';
+import { Exigence, ExigenceCreationRequest, ExigenceUpdateRequest } from '../../../models/exigence.model';
+import { Jalon, JalonCreationRequest, JalonUpdateRequest } from '../../../models/jalon.model';
+import { TypeExigence, Niveau } from '../../../models/referentiels.model';
+import { MatriceConformite } from '../../../models/matrice-conformite.model';
 
 @Component({
   selector: 'app-appel-offres-detail',
   standalone: true,
   imports: [
-    CommonModule, ReactiveFormsModule, FormsModule, RouterModule, TableModule, TabViewModule, ButtonModule,
+    CommonModule, ReactiveFormsModule, FormsModule, RouterModule, TableModule, TabViewModule, AccordionModule, ButtonModule,
     DialogModule, DropdownModule, InputTextModule, InputTextareaModule, CalendarModule,
     TagModule, ToastModule
   ],
@@ -62,6 +63,7 @@ export class AppelOffresDetailComponent implements OnInit {
   private referentielService = inject(ReferentielService);
 
   idAppelOffres = Number(this.route.snapshot.paramMap.get('id'));
+  titre = String(this.route.snapshot.paramMap.get('titre'));
 
   appelOffres = signal<AppelOffres | null>(null);
   lots = signal<Lot[]>([]);
@@ -70,7 +72,6 @@ export class AppelOffresDetailComponent implements OnInit {
   typesExigence = signal<TypeExigence[]>([]);
   niveaux = signal<Niveau[]>([]);
 
-  // ----- Navbar (identique à l'écran d'accueil) -----
   username = signal('');
   roleLabel = signal('');
   isChefProjet = signal(false);
@@ -84,25 +85,32 @@ export class AppelOffresDetailComponent implements OnInit {
   private objectUrlBrut: string | null = null;
 
   // ----- Extraction IA -----
-  chargementExtraction = signal(false);
+  chargementExtractionLocal = signal(false);
+  chargementExtraction = computed(() => {
+    return this.chargementExtractionLocal() || this.appelOffres()?.statut === 'ENC';
+  });
 
   // ----- Matrice de Conformité -----
   chargementMatrice = signal(false);
+  //contient la matrice affichée (qu'elle vienne de la BDD ou d'une génération IA) */
   matriceData = signal<MatriceConformite | null>(null);
+  //true si la matrice a déjà été générée et persistée en base de données.
+   
+  matricePersistee = signal(false);
 
   // PrimeNG v17 TabView travaille avec un index (number) et non une valeur string.
   // On maintient un index actif et on en déduit l'onglet logique par calcul.
   ongletIndex = signal<number>(0);
 
-  // 0 = toutes, 1 = exigences, 2..N+1 = lots, N+2 = jalons, N+3 = matrice
+  // 0 = toutes, 1 = exigences, 2 = lots, 3 = jalons, 4 = matrice
   ongletActif = computed<string>(() => {
     const idx = this.ongletIndex();
-    const lotsCount = this.lots().length;
     if (idx === 0) return 'toutes';
     if (idx === 1) return 'exigences';
-    if (idx === lotsCount + 2) return 'jalons';
-    if (idx === lotsCount + 3) return 'matrice';
-    return String(this.lots()[idx - 2]?.idLot ?? 'toutes');
+    if (idx === 2) return 'lots';
+    if (idx === 3) return 'jalons';
+    if (idx === 4) return 'matrice';
+    return 'toutes';
   });
 
   onTabChange(index: number): void {
@@ -111,7 +119,12 @@ export class AppelOffresDetailComponent implements OnInit {
 
   /** Calcule l'index de l'onglet Matrice dans le TabView */
   private indexOngletMatrice(): number {
-    return this.lots().length + 3; // toutes(0) + exigences(1) + lots + jalons + matrice
+    return 4; // toutes(0) + exigences(1) + lots(2) + jalons(3) + matrice(4)
+  }
+
+  // Filtrage par lot
+  exigencesDuLot(idLot: number): Exigence[] {
+    return this.exigences().filter(e => e.idLot === idLot);
   }
 
   // Filtrage local — Exigences
@@ -123,10 +136,6 @@ export class AppelOffresDetailComponent implements OnInit {
     const filtreType = this.filtreTypeExigence();
     const filtreVal = this.filtreValidationExigence();
     let res = this.exigences();
-
-    if (onglet !== 'toutes' && onglet !== 'exigences' && onglet !== 'jalons') {
-      res = res.filter(e => e.idLot === Number(onglet));
-    }
 
     if (filtreType) {
       res = res.filter(e => e.type?.idTypeExigence === filtreType);
@@ -149,6 +158,8 @@ export class AppelOffresDetailComponent implements OnInit {
   dialogLotVisible = signal(false);
   dialogExigenceVisible = signal(false);
   dialogJalonVisible = signal(false);
+  editingJalonId = signal<number | null>(null);
+  editingExigenceId = signal<number | null>(null);
 
   lotForm = this.fb.nonNullable.group({
     numero: ['', Validators.required],
@@ -179,11 +190,27 @@ export class AppelOffresDetailComponent implements OnInit {
       }
     });
 
+    // Restauration état chargement matrice
+    const generatingTimeStr = localStorage.getItem(`matrice_generating_${this.idAppelOffres}`);
+    if (generatingTimeStr) {
+      const generatingTime = parseInt(generatingTimeStr, 10);
+      if (Date.now() - generatingTime < 5 * 60 * 1000) {
+        this.chargementMatrice.set(true);
+        setTimeout(() => {
+          this.chargementMatrice.set(false);
+          localStorage.removeItem(`matrice_generating_${this.idAppelOffres}`);
+        }, (5 * 60 * 1000) - (Date.now() - generatingTime));
+      } else {
+        localStorage.removeItem(`matrice_generating_${this.idAppelOffres}`);
+      }
+    }
+
     this.chargerAppelOffres();
     this.chargerLots();
     this.chargerExigences();
     this.chargerJalons();
     this.chargerDocument();
+    this.chargerMatriceDepuisBase();
 
     this.destroyRef.onDestroy(() => {
       if (this.objectUrlBrut) URL.revokeObjectURL(this.objectUrlBrut);
@@ -204,10 +231,57 @@ export class AppelOffresDetailComponent implements OnInit {
       });
   }
 
+  private pollInterval: any;
+
   private chargerAppelOffres(): void {
     this.aoService.getById(this.idAppelOffres)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(ao => this.appelOffres.set(ao));
+      .subscribe(ao => {
+        const statutPrecedent = this.appelOffres()?.statut;
+        this.appelOffres.set(ao);
+        
+        if (statutPrecedent === 'ENC' && ao.statut !== 'ENC') {
+          this.chargerLots();
+          this.chargerExigences();
+          this.chargerJalons();
+          this.messageService.add({ severity: 'success', summary: 'Analyse terminée', detail: "Les exigences et jalons ont été mis à jour." });
+        }
+
+        if (ao.statut === 'ENC') {
+          this.startPolling();
+        } else {
+          this.stopPolling();
+        }
+      });
+  }
+
+  private startPolling(): void {
+    if (this.pollInterval) return;
+    this.pollInterval = setInterval(() => {
+      this.aoService.getById(this.idAppelOffres).subscribe(ao => {
+        const statutPrecedent = this.appelOffres()?.statut;
+        this.appelOffres.set(ao);
+
+        if (statutPrecedent === 'ENC' && ao.statut !== 'ENC') {
+          this.chargerLots();
+          this.chargerExigences();
+          this.chargerJalons();
+          this.messageService.add({ severity: 'success', summary: 'Analyse terminée', detail: "Les données extraites sont disponibles." });
+          this.stopPolling();
+        }
+      });
+    }, 5000);
+  }
+
+  private stopPolling(): void {
+    if (this.pollInterval) {
+      clearInterval(this.pollInterval);
+      this.pollInterval = null;
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.stopPolling();
   }
 
   private chargerLots(): void {
@@ -253,34 +327,51 @@ export class AppelOffresDetailComponent implements OnInit {
   }
 
   lancerExtraction(): void {
-    this.chargementExtraction.set(true);
+    this.chargementExtractionLocal.set(true);
     this.aoService.extraire(this.idAppelOffres).pipe().subscribe({
       next: (res) => {
-        this.chargementExtraction.set(false);
+        this.chargementExtractionLocal.set(false);
         this.messageService.add({
-          severity: 'success',
-          summary: 'Extraction terminée',
-          detail: `${res.exigencesCreees} exigences et ${res.jalonsCreees} jalons extraits.`
+          severity: 'info',
+          summary: 'Extraction lancée',
+          detail: `L'analyse du document est en cours...`
         });
         this.chargerAppelOffres();
-        this.chargerExigences();
-        this.chargerJalons();
       },
       error: (e: HttpErrorResponse) => {
-        this.chargementExtraction.set(false);
+        this.chargementExtractionLocal.set(false);
         this.messageService.add({ severity: 'error', summary: 'Échec de l\'extraction IA', detail: e.error?.message ?? e.message });
       }
     });
   }
 
+  private chargerMatriceDepuisBase(): void {
+    this.aoService.chargerMatrice(this.idAppelOffres)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          if (res) {
+            this.matriceData.set(res);
+            this.matricePersistee.set(true);
+          }
+        },
+        error: (e: HttpErrorResponse) => {
+          console.warn('[Matrice] Impossible de charger la matrice depuis la base :', e.status, e.message);
+        }
+      });
+  }
+
   genererMatrice(): void {
     this.chargementMatrice.set(true);
+    localStorage.setItem(`matrice_generating_${this.idAppelOffres}`, Date.now().toString());
+
     this.aoService.genererMatrice(this.idAppelOffres).pipe().subscribe({
       next: (res) => {
         this.chargementMatrice.set(false);
+        localStorage.removeItem(`matrice_generating_${this.idAppelOffres}`);
         this.matriceData.set(res);
-        
-        // Attendre que le cycle de détection de changement Angular rende le nouvel onglet dans le DOM
+        this.matricePersistee.set(true);
+
         setTimeout(() => {
           this.ongletIndex.set(this.indexOngletMatrice());
         });
@@ -294,23 +385,44 @@ export class AppelOffresDetailComponent implements OnInit {
       },
       error: (e: HttpErrorResponse) => {
         this.chargementMatrice.set(false);
+        localStorage.removeItem(`matrice_generating_${this.idAppelOffres}`);
         this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de générer la matrice.' });
       }
     });
   }
 
+  /**
+   * MODIFICATION : Télécharge l'Excel déjà persisté en BDD via un simple GET.
+   * Ne nécessite plus de body (l'ancienne version envoyait la matrice en POST).
+   * Affiche un avertissement si aucune matrice n'a encore été générée pour cet AO.
+   */
   exporterMatriceExcel(): void {
-    const matrice = this.matriceData();
-    if (!matrice) {
+    // Vérification préalable : la matrice doit exister en mémoire (et donc en BDD)
+    if (!this.matriceData()) {
       this.messageService.add({ severity: 'warn', summary: 'Aucune matrice', detail: 'Générez d\'abord la matrice avant de l\'exporter.' });
       return;
     }
-    this.aoService.telechargerMatriceExcel(this.idAppelOffres, matrice).pipe().subscribe({
-      next: (blob) => {
+    // MODIFICATION : GET sans body — le fichier Excel est déjà sauvegardé en base
+    this.aoService.telechargerMatriceExcel(this.idAppelOffres).pipe().subscribe({
+      next: (response) => {
+        const blob = response.body;
+        if (!blob) return;
+
+        // On extrait le nom du fichier depuis l'en-tête du backend (Content-Disposition)
+        let filename = `matrice-conformite-ao-${this.idAppelOffres}.xlsx`; // fallback
+        const contentDisposition = response.headers.get('Content-Disposition');
+        if (contentDisposition) {
+          // On cherche filename="nomdufichier.xlsx"
+          const matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(contentDisposition);
+          if (matches != null && matches[1]) {
+            filename = matches[1].replace(/['"]/g, '');
+          }
+        }
+
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `matrice-conformite-ao-${this.idAppelOffres}.xlsx`;
+        a.download = filename; // On utilise le nom fourni par le backend !
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -368,13 +480,22 @@ export class AppelOffresDetailComponent implements OnInit {
 
   // --- Exigence ---
 
-  ouvrirDialogExigence(): void {
-    // Pré-sélectionne le lot courant si on est sur un onglet de lot précis — évite à
-    // l'utilisateur de le rechoisir alors qu'il vient de cliquer "+" depuis cet onglet.
-    const onglet = this.ongletActif();
-    const idLotPreselectionne = onglet !== 'toutes' && onglet !== 'jalons' ? Number(onglet) : null;
+  ouvrirDialogExigence(idLotPreselectionne: number | null = null): void {
+    this.editingExigenceId.set(null);
     this.exigenceForm.reset({ idLot: idLotPreselectionne });
     this.dialogExigenceVisible.set(true);
+  }
+
+  modifierExigence(exigence: Exigence): void {
+    this.editingExigenceId.set(exigence.idExigence);
+    this.exigenceForm.patchValue({    //on pré-remplit le formulaire
+      idTypeExigence: exigence.type?.idTypeExigence ?? null,
+      libelle: exigence.libelle,
+      description: exigence.description ?? '',
+      idNiveau: exigence.niveau?.idNiveau ?? null,
+      idLot: exigence.idLot ?? null
+    });
+    this.dialogExigenceVisible.set(true);  //ouvre le dialog à l'écran
   }
 
   enregistrerExigence(): void {
@@ -384,25 +505,47 @@ export class AppelOffresDetailComponent implements OnInit {
       return;
     }
     const v = this.exigenceForm.getRawValue();
-    const dto: ExigenceCreationRequest = {
-      idTypeExigence: v.idTypeExigence!,
-      libelle: v.libelle,
-      description: v.description || null,
-      idNiveau: v.idNiveau!,
-      idLot: v.idLot ?? undefined
-    };
-    console.log('[Exigence] POST vers idAppelOffres=', this.idAppelOffres, 'dto=', dto);
-    this.exigenceService.creerManuellement(this.idAppelOffres, dto).pipe().subscribe({
-      next: () => {
-        this.messageService.add({ severity: 'success', summary: 'Exigence ajoutée' });
-        this.dialogExigenceVisible.set(false);
-        this.chargerExigences();
-      },
-      error: (e: HttpErrorResponse) => {
-        console.error('[Exigence] ERREUR ajout', e.status, e.error);
-        this.messageService.add({ severity: 'error', summary: `Échec ajout exigence (${e.status})`, detail: e.error?.message ?? e.message });
-      }
-    });
+    const idEdition = this.editingExigenceId();
+
+    if (idEdition) {
+      // Mode édition → PUT
+      const dto: ExigenceUpdateRequest = {
+        libelle: v.libelle,
+        description: v.description || null,
+        idNiveau: v.idNiveau!
+      };
+      this.exigenceService.modifier(this.idAppelOffres, idEdition, dto).pipe().subscribe({
+        next: () => {
+          this.messageService.add({ severity: 'success', summary: 'Exigence modifiée' });
+          this.dialogExigenceVisible.set(false);
+          this.chargerExigences();
+        },
+        error: (e: HttpErrorResponse) => {
+          this.messageService.add({ severity: 'error', summary: `Échec modification (${e.status})`, detail: e.error?.message ?? e.message });
+        }
+      });
+    } else {
+      // Mode création → POST
+      const dto: ExigenceCreationRequest = {
+        idTypeExigence: v.idTypeExigence!,
+        libelle: v.libelle,
+        description: v.description || null,
+        idNiveau: v.idNiveau!,
+        idLot: v.idLot ?? undefined
+      };
+      console.log('[Exigence] POST vers idAppelOffres=', this.idAppelOffres, 'dto=', dto);
+      this.exigenceService.creerManuellement(this.idAppelOffres, dto).pipe().subscribe({
+        next: () => {
+          this.messageService.add({ severity: 'success', summary: 'Exigence ajoutée' });
+          this.dialogExigenceVisible.set(false);
+          this.chargerExigences();
+        },
+        error: (e: HttpErrorResponse) => {
+          console.error('[Exigence] ERREUR ajout', e.status, e.error);
+          this.messageService.add({ severity: 'error', summary: `Échec ajout exigence (${e.status})`, detail: e.error?.message ?? e.message });
+        }
+      });
+    }
   }
 
   valider(exigence: Exigence): void {
@@ -428,8 +571,25 @@ export class AppelOffresDetailComponent implements OnInit {
     });
   }
 
+  rejeterJalon(jalon:Jalon): void {
+    this.jalonService.rejeter(this.idAppelOffres,jalon.idJalon).pipe().subscribe({
+      next : ()=>this.chargerJalons(),
+      error: ()=> this.messageService.add({severity: 'error', summary: 'Échec du rejet'})
+    });
+  }
+
   ouvrirDialogJalon(): void {
+    this.editingJalonId.set(null);
     this.jalonForm.reset();
+    this.dialogJalonVisible.set(true);
+  }
+
+  modifierJalon(jalon: Jalon): void {
+    this.editingJalonId.set(jalon.idJalon);
+    this.jalonForm.patchValue({  //on pré-remplit le formulaire
+      libelle: jalon.libelle,
+      datePrevue: new Date(jalon.datePrevue)
+    });
     this.dialogJalonVisible.set(true);
   }
 
@@ -440,21 +600,38 @@ export class AppelOffresDetailComponent implements OnInit {
       return;
     }
     const v = this.jalonForm.getRawValue();
-    const dto: JalonCreationRequest = {
+    const dto: JalonUpdateRequest = {
       libelle: v.libelle,
       datePrevue: v.datePrevue!.toISOString().slice(0, 10)
     };
-    console.log('[Jalon] POST vers idAppelOffres=', this.idAppelOffres, 'dto=', dto);
-    this.jalonService.creerManuellement(this.idAppelOffres, dto).subscribe({
-      next: () => {
-        this.messageService.add({ severity: 'success', summary: 'Jalon ajouté' });
-        this.dialogJalonVisible.set(false);
-        this.chargerJalons();
-      },
-      error: (e: HttpErrorResponse) => {
-        console.error('[Jalon] ERREUR ajout', e.status, e.error);
-        this.messageService.add({ severity: 'error', summary: `Échec ajout jalon (${e.status})`, detail: e.error?.message ?? e.message });
-      }
-    });
+    const idEdition = this.editingJalonId();
+
+    if (idEdition) {
+      // Mode édition → PUT
+      this.jalonService.modifier(this.idAppelOffres, idEdition, dto).subscribe({
+        next: () => {
+          this.messageService.add({ severity: 'success', summary: 'Jalon modifié' });
+          this.dialogJalonVisible.set(false);
+          this.chargerJalons();
+        },
+        error: (e: HttpErrorResponse) => {
+          this.messageService.add({ severity: 'error', summary: `Échec modification (${e.status})`, detail: e.error?.message ?? e.message });
+        }
+      });
+    } else {
+      // Mode création → POST
+      console.log('[Jalon] POST vers idAppelOffres=', this.idAppelOffres, 'dto=', dto);
+      this.jalonService.creerManuellement(this.idAppelOffres, dto).subscribe({
+        next: () => {
+          this.messageService.add({ severity: 'success', summary: 'Jalon ajouté' });
+          this.dialogJalonVisible.set(false);
+          this.chargerJalons();
+        },
+        error: (e: HttpErrorResponse) => {
+          console.error('[Jalon] ERREUR ajout', e.status, e.error);
+          this.messageService.add({ severity: 'error', summary: `Échec ajout jalon (${e.status})`, detail: e.error?.message ?? e.message });
+        }
+      });
+    }
   }
 }

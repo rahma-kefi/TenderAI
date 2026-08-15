@@ -114,13 +114,13 @@
               ></button>
             </div>
             <ng-template #traitee>
-              <span class="traitement-info" *ngIf="demande.statutValidation === 'REJ' && demande.raisonRejet"
-                    [pTooltip]="'Raison : ' + demande.raisonRejet" tooltipPosition="top">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2">
-                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-                </svg>
+              <button
+                *ngIf="demande.statutValidation === 'REJ' && demande.raisonRejet"
+                class="btn-voir-raison"
+                type="button"
+                (click)="ouvrirDialogRaison(demande)">
                 Voir raison
-              </span>
+              </button>
             </ng-template>
           </td>
         </tr>
@@ -142,45 +142,117 @@
 
 </div>
 
-<!-- ══════════════════ DIALOG REJET ══════════════════ -->
+<!-- DIALOG REJET  -->
 <p-dialog
-  header="Rejeter la demande"
   [(visible)]="dialogVisible"
   [modal]="true"
-  [style]="{ width: '480px' }"
+  [style]="{ width: '520px' }"
   [draggable]="false"
   [resizable]="false"
+  [showHeader]="false"
   styleClass="rejet-dialog"
 >
-  <div class="dialog-body" *ngIf="demandeArejeter">
-    <p class="dialog-desc">
-      Vous êtes sur le point de rejeter la demande de
-      <strong>{{ demandeArejeter.prenom }} {{ demandeArejeter.nom }}</strong>
-      (<em>{{ demandeArejeter.email }}</em>).
-    </p>
-    <div class="field-group">
-      <label for="raison">Raison du rejet <span class="required">*</span></label>
-      <textarea
-        id="raison"
-        pInputTextarea
-        [(ngModel)]="raisonRejet"
-        rows="4"
-        placeholder="Ex : Informations incomplètes, rôle non autorisé..."
-        class="raison-textarea"
-        [autoResize]="true"
-      ></textarea>
-    </div>
-  </div>
+  <div class="dialog-shell" *ngIf="demandeArejeter">
 
-  <ng-template pTemplate="footer">
-    <button pButton label="Annuler" class="btn-cancel" (click)="dialogVisible = false"></button>
-    <button
-      pButton
-      label="Confirmer le rejet"
-      class="btn-confirm-reject"
-      [loading]="rejetLoading"
-      [disabled]="!raisonRejet.trim() || rejetLoading"
-      (click)="confirmerRejet()"
-    ></button>
-  </ng-template>
+    <!-- ── Header danger ── -->
+    <div class="dialog-header-danger">
+      <div>
+        <h3 class="dialog-title">Rejeter la demande</h3>
+        <p class="dialog-subtitle">Cette action est irréversible</p>
+      </div>
+      <button class="dialog-close-btn" (click)="dialogVisible = false" type="button" aria-label="Fermer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- ── Body ── -->
+    <div class="dialog-body-inner">
+
+      <!-- User info card -->
+      <div class="user-info-card">
+        <div class="user-card-avatar">
+          {{ demandeArejeter.prenom.charAt(0) }}{{ demandeArejeter.nom.charAt(0) }}
+        </div>
+        <div class="user-card-details">
+          <span class="user-card-name">{{ demandeArejeter.prenom }} {{ demandeArejeter.nom }}</span>
+          <span class="user-card-email">{{ demandeArejeter.email }}</span>
+        </div>
+        <span class="user-card-role-badge">{{ getRoleLabel(demandeArejeter.role) }}</span>
+      </div>
+
+      <!-- Textarea field -->
+      <div class="field-group">
+        <label for="raison">
+          Raison du rejet
+          <span class="required">*</span>
+        </label>
+        <textarea
+          id="raison"
+          pInputTextarea
+          [(ngModel)]="raisonRejet"
+          rows="4"
+          placeholder="Décrivez la raison du rejet…"
+          class="raison-textarea"
+          [autoResize]="true"
+        ></textarea>
+      </div>
+
+    </div>
+
+    <!-- ── Footer ── -->
+    <div class="dialog-footer-inner">
+      <button class="btn-cancel-custom" (click)="dialogVisible = false" type="button">Annuler</button>
+      <button
+        class="btn-confirm-reject-custom"
+        [class.btn-loading]="rejetLoading"
+        [disabled]="!raisonRejet.trim() || rejetLoading"
+        (click)="confirmerRejet()"
+        type="button"
+      >
+        <span class="btn-spinner" *ngIf="rejetLoading"></span>
+        {{ rejetLoading ? 'Traitement…' : 'Confirmer le rejet' }}
+      </button>
+    </div>
+
+  </div>
+</p-dialog>
+
+<!-- DIALOG VOIR RAISON -->
+<p-dialog
+  [(visible)]="raisonDialogVisible"
+  [modal]="true"
+  [style]="{ width: '440px' }"
+  [draggable]="false"
+  [resizable]="false"
+  [showHeader]="false"
+  styleClass="raison-dialog"
+>
+  <div class="dialog-shell" *ngIf="demandeRaisonVisible">
+
+    <!-- Header -->
+    <div class="raison-dialog-header">
+      <div>
+        <h3 class="dialog-title" style="color: white;">Raison du rejet</h3>
+        <p class="dialog-subtitle" style="color: whitesmoke;">Demande de {{ demandeRaisonVisible.prenom }} {{ demandeRaisonVisible.nom }}</p>
+      </div>
+      <button class="dialog-close-btn" style=" color: white;" (click)="raisonDialogVisible = false" type="button" aria-label="Fermer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="raison-dialog-body">
+      <p class="raison-text">{{ demandeRaisonVisible.raisonRejet }}</p>
+    </div>
+
+    <!-- Footer -->
+    <div class="dialog-footer-inner">
+      <button class="btn-cancel-custom" style="margin-left: auto;" (click)="raisonDialogVisible = false" type="button">Fermer</button>
+    </div>
+
+  </div>
 </p-dialog>

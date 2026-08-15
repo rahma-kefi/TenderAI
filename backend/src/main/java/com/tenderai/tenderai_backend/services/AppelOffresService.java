@@ -2,6 +2,7 @@ package com.tenderai.tenderai_backend.services;
 
 import com.tenderai.tenderai_backend.dto.AppelOffresCreationRequest;
 import com.tenderai.tenderai_backend.dto.AppelOffresResponse;
+import com.tenderai.tenderai_backend.dto.UtilisateurResponse;
 import com.tenderai.tenderai_backend.entities.AppelOffres;
 import com.tenderai.tenderai_backend.enums.StatutTraitement;
 import com.tenderai.tenderai_backend.exception.RessourceIntrouvableException;
@@ -10,10 +11,12 @@ import com.tenderai.tenderai_backend.mappers.AppelOffresMapper;
 import com.tenderai.tenderai_backend.repositories.AppelOffresRepository;
 import com.tenderai.tenderai_backend.services.common.KeycloakUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.security.core.Authentication;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
@@ -22,15 +25,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Map;
-
-/**
- * Service de gestion du cycle de vie des Appels d'Offres.
-
- * Responsabilités :
- *  - Création et stockage du document PDF (en base, colonne bytea)
- *  - Consultation et téléchargement
- *  - Gestion des transitions de statut (TEL → ENC → ANA → VLD)
- */
 
 @Service
 @Transactional
@@ -53,14 +47,6 @@ public class AppelOffresService {
         this.authServiceRestClient = authServiceRestClient;
     }
 
-    /**
-     * Crée un nouvel Appel d'Offres et stocke le document PDF en base de données.
-     *
-     * @param requete les métadonnées de l'AO
-     * @param fichier le document PDF du cahier des charges
-     * @return la réponse DTO de l'AO créé (statut = TEL)
-     * @throws IllegalArgumentException si la référence est déjà utilisée
-     */
     public AppelOffresResponse creer(AppelOffresCreationRequest requete, MultipartFile fichier, Authentication auth) {
         if (appelOffresRepository.findByReference(requete.reference()).isPresent()) {
             throw new IllegalArgumentException(
@@ -74,15 +60,28 @@ public class AppelOffresService {
             throw new UncheckedIOException("Lecture du fichier téléversé impossible", e);
         }
 
+
+        String traitePar;
+        if(keycloakUtils.hasRole(auth,"COMMERCIAL")){
+            if(requete.chefProjetSub()==null || requete.chefProjetSub().isBlank()){
+                throw new IllegalArgumentException("Un commercial doit désigner un chef de projet");
+            }
+            traitePar=validerEtRecupererChefProjet(requete.chefProjetSub());
+        }else{
+            traitePar= keycloakUtils.idKeycloak(auth);
+        }
+
         AppelOffres appelOffres = appelOffresMapper.toEntity(requete);
         appelOffres.setStatut(StatutTraitement.TEL);
         appelOffres.setContenuDocument(contenu);
         appelOffres.setNomFichierOriginal(fichier.getOriginalFilename());
         appelOffres.setContentType(fichier.getContentType());
-        appelOffres.setTraitePar(keycloakUtils.idKeycloak(auth));
+        appelOffres.setCreePar(keycloakUtils.idKeycloak(auth));
+        appelOffres.setTraitePar(traitePar);
 
         AppelOffres sauvegarde = appelOffresRepository.save(appelOffres);
-        log.info("Appel d'offres créé : id={}, référence={}", sauvegarde.getIdAppelOffres(), sauvegarde.getReference());
+        log.info("Appel d'offres créé : id={}, référence={} , créePar={} , traitePar={}", sauvegarde.getIdAppelOffres(), sauvegarde.getReference(),
+                sauvegarde.getCreePar(), sauvegarde.getTraitePar());
         return appelOffresMapper.toRespone(sauvegarde);
     }
 
@@ -94,7 +93,8 @@ public class AppelOffresService {
                     .map(ao -> {
                         AppelOffresResponse base = appelOffresMapper.toRespone(ao);
                         // Résolution UUID → username via auth-service
-                        String username = resolverUsername(ao.getTraitePar());
+                        String usernameCree = resolverUsername(ao.getCreePar());
+                        String usernameTraite = resolverUsername(ao.getTraitePar());
                         return new AppelOffresResponse(
                                 base.idAppelOffres(),
                                 base.reference(),
@@ -106,21 +106,44 @@ public class AppelOffresService {
                                 base.statut(),
                                 base.nomFichierOriginal(),
                                 base.contentType(),
-                                username != null ? username : ao.getTraitePar()
+                                usernameCree != null ? usernameCree : ao.getCreePar(),
+                                usernameTraite != null ? usernameTraite : ao.getTraitePar()
                         );
                     })
                     .toList();
-        } else {
-            return appelOffresRepository.findByTraitePar(keycloakUtils.idKeycloak(auth))
+        }
+        if(keycloakUtils.hasRole(auth,"COMMERCIAL")){
+            return appelOffresRepository.findByCreePar(keycloakUtils.idKeycloak(auth))
                     .stream().map(appelOffresMapper::toRespone).toList();
         }
+        return appelOffresRepository.findByCreeParOrTraitePar(keycloakUtils.idKeycloak(auth), keycloakUtils.idKeycloak(auth))
+                .stream().map(appelOffresMapper::toRespone).toList();
     }
 
     @Transactional(readOnly = true)
     public AppelOffresResponse obtenir(Authentication auth,Long id) {
         AppelOffres ao= getOuLeve(id);
         verifierProprietaire(ao,auth);
-        return appelOffresMapper.toRespone(ao);
+        AppelOffresResponse base = appelOffresMapper.toRespone(ao);
+        if (keycloakUtils.hasRole(auth, "ADMIN")) {
+            String usernameCree   = resolverUsername(ao.getCreePar());
+            String usernameTraite = resolverUsername(ao.getTraitePar());
+            return new AppelOffresResponse(
+                    base.idAppelOffres(),
+                    base.reference(),
+                    base.titre(),
+                    base.organismeClient(),
+                    base.dateLimiteReponse(),
+                    base.dateTeleversement(),
+                    base.budgetEstime(),
+                    base.statut(),
+                    base.nomFichierOriginal(),
+                    base.contentType(),
+                    usernameCree   != null ? usernameCree   : ao.getCreePar(),
+                    usernameTraite != null ? usernameTraite : ao.getTraitePar()
+            );
+        }
+        return base;
     }
 
     @Transactional(readOnly = true)
@@ -150,7 +173,7 @@ public class AppelOffresService {
      * Change le statut d'un Appel d'Offres.
      * Utilisé directement par l'API (changement manuel) et par ExtractionIaService.
      */
-    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public AppelOffresResponse changerStatut(Long id, StatutTraitement nouveauStatut, Authentication auth) {
         AppelOffres ao = getOuLeve(id);
         verifierProprietaire(ao, auth);
@@ -167,26 +190,22 @@ public class AppelOffresService {
                 return; // l'ADMIN passe toujours
             }
             String currentUserId = keycloakUtils.idKeycloak(auth);
-            if (!ao.getTraitePar().equals(currentUserId)) {
+            if (!ao.getTraitePar().equals(currentUserId) && !ao.getCreePar().equals(currentUserId)) {
                 throw new AccesInterditException("Vous n'êtes pas autorisé à manipuler cet appel d'offres.");
             }
         }
     }
 
-    // ─────────────────────────────────────────────
-    // Méthodes privées
-    // ─────────────────────────────────────────────
+
     // Permet d'appeler getOuLeve(id) n'importe où dans mon service sans faire de 'NullPointerException'.
-    private AppelOffres getOuLeve(Long id) {
+    //accessible depuis les autres services du même package, pas depuis l'extérieur
+    AppelOffres getOuLeve(Long id) {
         return appelOffresRepository.findById(id)
                 .orElseThrow(() -> new RessourceIntrouvableException("AppelOffres introuvable : id=" + id));
     }
 
-    /**
-     * Résout un UUID Keycloak (sub) en username lisible via auth-service.
-     * Retourne null si l'utilisateur est introuvable ou si auth-service est indisponible,
-     * le appelant utilise alors l'UUID brut comme fallback.
-     */
+     // Résout un UUID Keycloak (sub) en username lisible via auth-service
+
     private String resolverUsername(String uuid) {
         if (uuid == null || uuid.isBlank()) return null;
         try {
@@ -199,6 +218,22 @@ public class AppelOffresService {
             log.warn("Impossible de résoudre le username pour UUID={} : {}", uuid, ex.getMessage());
             return null;
         }
+    }
+
+    private String validerEtRecupererChefProjet(String chefProjetSub) {
+        List<UtilisateurResponse> chefsValides = authServiceRestClient.get()
+                .uri("/internal/utilisateurs/par-role/CHEF_PROJET")
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<UtilisateurResponse>>() {});
+
+        boolean valide = chefsValides != null && chefsValides.stream()
+                .anyMatch(c -> c.idKeycloak().equals(chefProjetSub));
+
+        if (!valide) {
+            throw new IllegalArgumentException(
+                    "L'utilisateur désigné n'a pas le rôle CHEF_PROJET ou n'existe pas : " + chefProjetSub);
+        }
+        return chefProjetSub;
     }
 
 

@@ -5,6 +5,7 @@ import com.tenderai.tenderai_backend.dto.JalonResponse;
 import com.tenderai.tenderai_backend.dto.JalonUpdateRequest;
 import com.tenderai.tenderai_backend.entities.AppelOffres;
 import com.tenderai.tenderai_backend.entities.Jalon;
+import com.tenderai.tenderai_backend.entities.Lot;
 import com.tenderai.tenderai_backend.enums.OrigineDonnee;
 import com.tenderai.tenderai_backend.enums.StatutValidation;
 import com.tenderai.tenderai_backend.exception.RessourceIntrouvableException;
@@ -30,7 +31,7 @@ public class JalonService {
     private final AppelOffresService appelOffresService;
 
     public JalonService(JalonRepository jalonRepository, AppelOffresRepository appelOffresRepository,
-                        JalonMapper jalonMapper, AppelOffresService appelOffresService) {
+                         JalonMapper jalonMapper, AppelOffresService appelOffresService) {
         this.jalonRepository = jalonRepository;
         this.appelOffresRepository = appelOffresRepository;
         this.jalonMapper = jalonMapper;

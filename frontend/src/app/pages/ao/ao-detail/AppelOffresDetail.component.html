@@ -1,0 +1,454 @@
+<p-toast />
+
+
+<!-- ===== PAGE HEADER ===== -->
+@if (appelOffres(); as ao) {
+<div class="detail-header">
+  <div class="detail-header-inner">
+    <div class="detail-header-left">
+      <a class="back-link" routerLink="/accueil">
+        <i class="pi pi-arrow-left"></i>
+        <span>Retour</span>
+      </a>
+      <div class="ao-meta">
+        <span class="ao-ref-badge">
+          <i class="pi pi-hashtag" style="font-size:0.6rem"></i>
+          {{ ao.reference }}
+        </span>
+        <span class="ao-status-badge status-{{ ao.statut }}">{{ statutLabel(ao.statut) }}</span>
+      </div>
+      <h1 class="ao-title">{{ ao.titre }}</h1>
+      <p class="ao-client">
+        {{ ao.organismeClient }}
+      </p>
+      <p class="ao-client" *ngIf="isAdmin()" style="margin-top: 5px; color: var(--text-secondary); font-size: 0.9rem;">
+        Créé par : {{ ao.creePar || '—' }}
+      </p>
+      <p class="ao-client" *ngIf="isAdmin()" style="margin-top: 5px; color: var(--text-secondary); font-size: 0.9rem;">
+        Traité par : {{ao.traitePar || '_'}}
+      </p>
+    </div>
+    <div *ngIf="isChefProjet()">
+    <div class="detail-header-actions">
+      <button class="action-btn action-btn--ghost" (click)="ouvrirDialogJalon()">
+        <i class="pi pi-plus"></i>
+        <span>Nouveau jalon</span>
+      </button>
+      <button class="action-btn action-btn--ghost" (click)="ouvrirDialogExigence()">
+        <i class="pi pi-plus"></i>
+        <span>Nouvelle exigence</span>
+      </button>
+      <!-- Bouton d'extraction IA : désactivé pendant le traitement grâce à [disabled] -->
+      <button class="action-btn action-btn--extract" [disabled]="chargementExtraction()" (click)="lancerExtraction()">
+        <!-- Spinner animé : affiché uniquement quand chargementExtraction() est true -->
+        @if (chargementExtraction()) {
+          <i class="pi pi-spin pi-spinner" style="font-size: 0.9rem;"></i>
+        }
+        <!-- Le libellé du bouton change selon l'état du chargement -->
+        <span>{{ chargementExtraction() ? 'Extraction en cours…' : "Lancer l'extraction IA" }}</span>
+      </button>
+      <!-- Bouton génération matrice IA : désactivé pendant le traitement grâce à [disabled] -->
+      <button class="action-btn action-btn--matrice" [disabled]="chargementMatrice()" (click)="genererMatrice()">
+        <!-- Spinner animé : affiché uniquement quand chargementMatrice() est true -->
+        @if (chargementMatrice()) {
+          <i class="pi pi-spin pi-spinner" style="font-size: 0.9rem;"></i>
+        }
+        <!--Le libellé du bouton change selon l'état du chargement et si la matrice est déjà persistée -->
+        <span>{{ chargementMatrice() ? 'Génération...' : 'Générer Matrice Conformité' }}</span>
+      </button>
+    </div>
+  </div>
+</div>
+</div>
+}
+
+
+<!-- ===== MAIN CONTENT : PDF + LISTE ===== -->
+<div class="detail-body detail-body--split">
+
+  <!-- ===== PANNEAU PDF ===== -->
+  <div class="pdf-panel">
+    @if (pdfChargement()) {
+      <div class="pdf-placeholder">
+        <i class="pi pi-spin pi-spinner" style="font-size:2rem; color:rgba(255,255,255,0.4)"></i>
+        <p>Chargement du document…</p>
+      </div>
+    } @else if (documentUrl()) {
+      <iframe [src]="documentUrl()!" class="pdf-frame" title="Cahier des charges"></iframe>
+    } @else {
+      <div class="pdf-placeholder">
+        <i class="pi pi-file-pdf"></i>
+        <p>{{ appelOffres()?.nomFichierOriginal || 'Aucun document' }}</p>
+        <span>Document non disponible pour cet appel d'offres.</span>
+        <span style="font-size:0.75rem; color:rgba(255,255,255,0.4);">
+          Cela peut arriver si l'AO a été créé avant la version actuelle.
+        </span>
+      </div>
+    }
+  </div>
+
+  <!-- ===== PANNEAU EXIGENCES / JALONS ===== -->
+  <div class="list-panel">
+
+    <!-- Tabs -->
+    <p-tabView [activeIndex]="ongletIndex()" (activeIndexChange)="onTabChange($event)" styleClass="detail-tabs">
+      <p-tabPanel header="Toutes"></p-tabPanel>
+      <p-tabPanel header="Exigences"></p-tabPanel>
+      <p-tabPanel header="Lots"></p-tabPanel>
+      <p-tabPanel header="Jalons"></p-tabPanel>
+      <p-tabPanel>
+        <ng-template pTemplate="header">
+          <span style="display:flex;align-items:center;gap:6px">
+            Matrice de Conformité
+          </span>
+        </ng-template>
+      </p-tabPanel>
+    </p-tabView>
+
+    <!--LISTE DES EXIGENCES (Toutes / Exigences) -->
+    @if (ongletActif() === 'toutes' || ongletActif() === 'exigences') {
+
+    <!-- Filtres : uniquement dans l'onglet Exigences -->
+    @if (ongletActif() === 'exigences') {
+    <div class="exigences-toolbar">
+       <div class="filter-group">
+         <span class="filter-label">Type</span>
+         <p-dropdown
+           [options]="typesExigence()"
+           [ngModel]="filtreTypeExigence()"
+           (ngModelChange)="filtreTypeExigence.set($event)"
+           optionLabel="libelle"
+           optionValue="idTypeExigence"
+           placeholder="Technologie, Profil..."
+           [showClear]="true"
+           styleClass="filter-dropdown">
+         </p-dropdown>
+       </div>
+       <div class="filter-group">
+         <span class="filter-label"> Statut</span>
+         <p-dropdown
+           [options]="[{label:'Validé', value:'VAL'},{label:'En attente', value:'ATT'},{label:'Rejeté', value:'REJ'}]"
+           [ngModel]="filtreValidationExigence()"
+           (ngModelChange)="filtreValidationExigence.set($event)"
+           optionLabel="label"
+           optionValue="value"
+           placeholder="Tous les statuts"
+           [showClear]="true"
+           styleClass="filter-dropdown">
+         </p-dropdown>
+       </div>
+    </div>
+    }
+
+    <div class="exigence-list">
+      @for (exigence of exigencesOnglet(); track exigence.idExigence) {
+        <ng-container *ngTemplateOutlet="exigenceCardTpl; context: { $implicit: exigence }"></ng-container>
+      } @empty {
+        <div class="empty-row">
+          <i class="pi pi-list"></i>
+          Aucune exigence pour le moment.
+        </div>
+      }
+    </div>
+    }
+
+    <!-- ===== LISTE DES LOTS ===== -->
+    @if (ongletActif() === 'lots') {
+    <div class="lots-container">
+      <p-accordion [multiple]="true" styleClass="tender-accordion">
+        @for (lot of lots(); track lot.idLot) {
+          <p-accordionTab [header]="lot.numero + ' — ' + lot.intitule">
+            
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1rem;">
+              <h4 style="margin:0; font-size: 1rem; color: var(--text-primary);">Exigences du lot</h4>
+              <button class="action-btn action-btn--ghost action-btn--small" (click)="ouvrirDialogExigence(lot.idLot)">
+                <i class="pi pi-plus"></i> Ajouter
+              </button>
+            </div>
+            
+            <div class="exigence-list" style="margin-bottom: 1.5rem;">
+              @for (exigence of exigencesDuLot(lot.idLot); track exigence.idExigence) {
+                <ng-container *ngTemplateOutlet="exigenceCardTpl; context: { $implicit: exigence }"></ng-container>
+              } @empty {
+                <div class="empty-row" style="padding: 1rem;"><i class="pi pi-list"></i> Aucune exigence.</div>
+              }
+            </div>
+          </p-accordionTab>
+        } @empty {
+          <div class="empty-row">
+            Aucun lot pour cet appel d'offres.
+          </div>
+        }
+      </p-accordion>
+    </div>
+    }
+
+    <!-- ===== LISTE DES JALONS ===== -->
+    @if (ongletActif() === 'jalons') {
+
+    <!-- Filtre validation jalons -->
+    <div class="exigences-toolbar">
+      <div class="filter-group">
+        <span class="filter-label"> Statut</span>
+        <p-dropdown
+          [options]="[{label:'Validé', value:'VAL'},{label:'En attente', value:'ATT'},{label:'Rejeté', value:'REJ'}]"
+          [ngModel]="filtreValidationJalon()"
+          (ngModelChange)="filtreValidationJalon.set($event)"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Tous les statuts"
+          [showClear]="true"
+          styleClass="filter-dropdown">
+        </p-dropdown>
+      </div>
+    </div>
+
+    <div class="exigence-list">
+      @for (jalon of jalonsFiltres(); track jalon.idJalon) {
+        <ng-container *ngTemplateOutlet="jalonCardTpl; context: { $implicit: jalon }"></ng-container>
+      } @empty {
+        <div class="empty-row">
+          <i class="pi pi-calendar"></i>
+          Aucun jalon pour le moment.
+        </div>
+      }
+    </div>
+    }
+
+    <!-- ===== ONGLET MATRICE DE CONFORMITÉ (NON GENERÉE) ===== -->
+    @if (ongletActif() === 'matrice' && !matriceData()) {
+    <div class="empty-row" style="flex-direction: column; gap: 1.5rem; padding: 4rem 2rem;">
+      <i class="pi pi-table" style="font-size: 3rem; color: rgba(255,255,255,0.2)"></i>
+      <div style="text-align: center;">
+        <h3 style="color: var(--text-primary); margin-bottom: 0.5rem;">Aucune matrice générée</h3>
+        <p style="color: var(--text-secondary); max-width: 400px; font-size: 0.9rem; margin: 0 auto 1.5rem auto;">
+          La matrice de conformité structurée permet de qualifier cette opportunité commerciale en quelques minutes.
+        </p>
+      </div>
+    </div>
+    }
+
+    <!-- ===== ONGLET MATRICE DE CONFORMITÉ (GÉNÉRÉE) ===== -->
+    @if (ongletActif() === 'matrice') {
+      @if (matriceData(); as matrice) {
+      <div class="matrice-container">
+        <div class="matrice-header">
+          <div class="score-card"
+            [class.score-high]="matrice.scoreConformite >= 70"
+            [class.score-medium]="matrice.scoreConformite >= 40 && matrice.scoreConformite < 70"
+            [class.score-low]="matrice.scoreConformite < 40">
+            <span class="score-label">Score de conformité global</span>
+            <span class="score-value">{{ matrice.scoreConformite }}%</span>
+          </div>
+          <button class="action-btn action-btn--export" (click)="exporterMatriceExcel()">
+            <span>Exporter Excel</span>
+          </button>
+        </div>
+
+        <p-table [value]="matrice.lignes" [scrollable]="true" scrollHeight="calc(100vh - 320px)" styleClass="p-datatable-sm tender-table">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Catégorie</th>
+              <th style="width: 25%">Exigence</th>
+              <th>Niveau</th>
+              <th style="text-align: center;">Conformité</th>
+              <th style="width: 20%">Justification</th>
+              <th style="width: 20%">Action requise</th>
+              <th>Page</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-ligne>
+            <tr>
+              <td><span class="badge badge-cat">{{ ligne.categorie }}</span></td>
+              <td class="cell-wrap">{{ ligne.libelle }}</td>
+              <td><span class="badge badge-niveau">{{ ligne.niveau }}</span></td>
+              <td style="text-align: center;">
+                <span class="badge" [ngClass]="{
+                  'badge-oui': ligne.conformite === 'OUI',
+                  'badge-partiel': ligne.conformite === 'PARTIEL',
+                  'badge-non': ligne.conformite === 'NON'
+                }">{{ ligne.conformite }}</span>
+              </td>
+              <td class="cell-wrap text-sm text-secondary">{{ ligne.justification }}</td>
+              <td class="cell-wrap text-sm">{{ ligne.action_requise }}</td>
+              <td><span class="badge badge-page">p.{{ ligne.page_source }}</span></td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+      }
+    }
+
+  </div>
+</div>
+
+
+<ng-template #exigenceCardTpl let-exigence>
+  <div class="exigence-card">
+    <div class="exigence-card-top">
+      <div class="exigence-card-left">
+        <span class="exigence-dot dot-{{ exigence.type.code }}"></span>
+        <span class="exigence-libelle">{{ exigence.libelle }}</span>
+      </div>
+      <div class="exigence-card-right">
+        <span class="niveau-badge niveau-{{ exigence.niveau.valeur }}">{{ exigence.niveau.description }}</span>
+        @if (exigence.statutValidation === 'ATT') {
+          <button *ngIf="isChefProjet()" class="round-btn round-btn--success" (click)="valider(exigence)" title="Valider">
+            <i class="pi pi-check"></i>
+          </button>
+          <button *ngIf="isChefProjet()" class="round-btn round-btn--danger" (click)="rejeter(exigence)" title="Rejeter">
+            <i class="pi pi-times"></i>
+          </button>
+        } @else {
+          <span class="val-badge val-{{ exigence.statutValidation }}">
+            {{ exigence.statutValidation === 'VAL' ? 'Validé' : 'Rejeté' }}
+          </span>
+        }
+      </div>
+    </div>
+    <div class="exigence-card-bottom">
+      @if (exigence.description) {
+        <span class="exigence-desc">{{ exigence.description }}</span>
+      } @else {
+        <span class="exigence-desc exigence-desc--empty">Aucune description</span>
+      }
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.25rem;">
+        <div class="exigence-card-tags">
+          <span class="type-chip">{{ exigence.type.libelle }}</span>
+          <span class="exigence-origine">{{ exigence.origine }}</span>
+          @if (exigence.pageSource) {
+            <span class="page-source-chip">
+              <i class="pi pi-file" style="font-size:0.6rem"></i> p.{{ exigence.pageSource }}
+            </span>
+          }
+        </div>
+        @if (exigence.statutValidation !== 'VAL') {
+          <button *ngIf="isChefProjet()" class="action-btn action-btn--ghost action-btn--small" style="color: var(--accent-primary); border: 1px solid var(--border);" (click)="modifierExigence(exigence)">
+            Modifier
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #jalonCardTpl let-jalon>
+  <div class="exigence-card">
+    <div class="exigence-card-top">
+      <div class="exigence-card-left">
+        <span class="exigence-dot dot-JALON"></span>
+        <div class="exigence-text">
+          <span class="exigence-libelle">{{ jalon.libelle }}</span>
+        </div>
+      </div>
+      <div class="exigence-card-right">
+        @if (jalon.statutValidation === 'ATT') {
+          <button *ngIf="isChefProjet()" class="round-btn round-btn--success" (click)="validerJalon(jalon)" title="Valider">
+            <i class="pi pi-check"></i>
+          </button>
+          <button *ngIf="isChefProjet()" class="round-btn round-btn--danger" (click)="rejeterJalon(jalon)" title="Rejeter">
+            <i class="pi pi-times"></i>
+          </button>
+        } @else {
+          <span class="val-badge val-{{ jalon.statutValidation }}">
+            {{ jalon.statutValidation === 'VAL' ? 'Validé' : 'Rejeté' }}
+          </span>
+        }
+      </div>
+    </div>
+    <div class="exigence-card-bottom">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.25rem;">
+        <div class="exigence-card-tags">
+          <span class="date-chip">
+            <i class="pi pi-calendar" style="font-size:0.7rem"></i>
+            {{ jalon.datePrevue | date:'dd/MM/yyyy' }}
+          </span>
+          @if (jalon.pageSource) {
+            <span class="page-source-chip">
+              <i class="pi pi-file" style="font-size:0.6rem"></i> p.{{ jalon.pageSource }}
+            </span>
+          }
+        </div>
+        @if (jalon.statutValidation !== 'VAL') {
+          <button *ngIf="isChefProjet()" class="action-btn action-btn--ghost action-btn--small" style="color: var(--accent-primary); border: 1px solid var(--border);" (click)="modifierJalon(jalon)">
+            Modifier
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+</ng-template>
+<p-dialog [header]="editingExigenceId() ? 'Modifier l\'exigence' : 'Nouvelle exigence'" [visible]="dialogExigenceVisible()" (visibleChange)="dialogExigenceVisible.set($event)"
+  [modal]="true" [style]="{ width: '500px' }" styleClass="tender-dialog">
+  <form [formGroup]="exigenceForm" class="dialog-form">
+    <div class="dialog-field">
+      <label>Type d'exigence <span class="req">*</span></label>
+      <p-dropdown
+        [options]="typesExigence()"
+        formControlName="idTypeExigence"
+        optionLabel="libelle"
+        optionValue="idTypeExigence"
+        placeholder="Sélectionner un type"
+        appendTo="body"
+        styleClass="w-full" />
+    </div>
+    <div class="dialog-field">
+      <label>Libellé <span class="req">*</span></label>
+      <input pInputText formControlName="libelle" placeholder="Libellé de l'exigence" class="w-full" />
+    </div>
+    <div class="dialog-field">
+      <label>Description</label>
+      <textarea pInputTextarea formControlName="description" placeholder="Description (optionnel)" rows="3" class="w-full"></textarea>
+    </div>
+    <div class="dialog-field">
+      <label>Niveau de priorité <span class="req">*</span></label>
+      <p-dropdown
+        [options]="niveaux()"
+        formControlName="idNiveau"
+        optionLabel="description"
+        optionValue="idNiveau"
+        placeholder="Sélectionner un niveau"
+        appendTo="body"
+        styleClass="w-full" />
+    </div>
+    <div class="dialog-field">
+      <label>Lot (optionnel)</label>
+      <p-dropdown
+        [options]="lots()"
+        formControlName="idLot"
+        optionLabel="numero"
+        optionValue="idLot"
+        placeholder="Aucun lot"
+        [showClear]="true"
+        appendTo="body"
+        styleClass="w-full" />
+    </div>
+  </form>
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <button class="action-btn action-btn--cancel" (click)="dialogExigenceVisible.set(false)">Annuler</button>
+      <button class="action-btn action-btn--primary" [disabled]="exigenceForm.invalid" (click)="enregistrerExigence()">Enregistrer</button>
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- ===== DIALOG : Nouveau Jalon ===== -->
+<p-dialog [header]="editingJalonId() ? 'Modifier le jalon' : 'Nouveau jalon'" [visible]="dialogJalonVisible()" (visibleChange)="dialogJalonVisible.set($event)"
+  [modal]="true" [style]="{ width: '440px' }" styleClass="tender-dialog">
+  <form [formGroup]="jalonForm" class="dialog-form">
+    <div class="dialog-field">
+      <label>Libellé <span class="req">*</span></label>
+      <input pInputText formControlName="libelle" placeholder="Ex : Remise des offres" class="w-full" />
+    </div>
+    <div class="dialog-field">
+      <label>Date prévue <span class="req">*</span></label>
+      <p-calendar formControlName="datePrevue" dateFormat="dd/mm/yy" placeholder="Sélectionner une date" [showIcon]="true" appendTo="body" styleClass="w-full" />
+    </div>
+  </form>
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <button class="action-btn action-btn--cancel" (click)="dialogJalonVisible.set(false)">Annuler</button>
+      <button class="action-btn action-btn--primary" [disabled]="jalonForm.invalid" (click)="enregistrerJalon()">Enregistrer</button>
+    </div>
+  </ng-template>
+</p-dialog>

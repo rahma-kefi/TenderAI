@@ -1,12 +1,4 @@
-/**
- * Modèles d'authentification côté Frontend.
- * Aucune dépendance Keycloak : le frontend ne parle qu'au Gateway (→ auth-service).
- */
 
-/**
- * Réponse renvoyée par auth-service (POST /auth/login et /auth/refresh).
- * Correspond au record TokenResponse.java côté Java.
- */
 export interface TokenResponse {
   accessToken: string;
   refreshToken: string;
@@ -16,8 +8,7 @@ export interface TokenResponse {
 
 /**
  * Sous-ensemble du payload JWT Keycloak utilisé par le frontend.
- * Décodé manuellement depuis le JWT – aucune lib externe nécessaire.
- */
+ * Décodé manuellement depuis le JWT*/
 export interface JwtPayload {
   sub: string;
   preferred_username: string;

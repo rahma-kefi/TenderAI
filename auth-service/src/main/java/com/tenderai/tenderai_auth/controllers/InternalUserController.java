@@ -1,6 +1,7 @@
 package com.tenderai.tenderai_auth.controllers;
 
 import com.tenderai.tenderai_auth.dto.CreationUtilisateurRequest;
+import com.tenderai.tenderai_auth.dto.UserResponse;
 import com.tenderai.tenderai_auth.dto.UsernameResponse;
 import com.tenderai.tenderai_auth.services.InscriptionProvisioningService;
 import com.tenderai.tenderai_auth.services.KeycloakAdminService;
@@ -9,12 +10,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-/**
- * Reservee aux appels service-a-service depuis le Backend, jamais exposee
- * par le Gateway (qui ne proxy que /api/**, /auth/**, /ia/**). Une verification
- * de secret partage reste ajoutee en defense en profondeur : si un jour la
- * route du Gateway est elargie par erreur, cet endpoint refuse quand meme.
- */
+import java.util.List;
+
+/* Reservee aux appels service-a-service depuis le Backend, jamais exposee
+ par le Gateway */
 @RestController
 @RequestMapping("/internal/utilisateurs")
 public class InternalUserController {
@@ -44,5 +43,10 @@ public class InternalUserController {
     public ResponseEntity<Void> envoyerEmailRejet(@Valid @RequestBody com.tenderai.tenderai_auth.dto.RejetEmailRequest requete) {
         emailService.envoyerNotificationRejet(requete.email(), requete.prenom(), requete.raison());
         return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("par-role/{role}")
+     public List<UserResponse> listerParRole(@PathVariable String role){
+        return keycloakAdminService.listerUtilisateurParRole(role);
     }
 }

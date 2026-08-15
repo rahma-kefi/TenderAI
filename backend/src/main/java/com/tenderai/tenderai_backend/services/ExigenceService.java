@@ -62,12 +62,13 @@ public class ExigenceService {
      * origine = EXTRACTION_IA -> statutValidation initial = ATT
      */
     public Exigence creerDepuisExtraction(Long idAppelOffres, Long idTypeExigence, String libelle,
-                                          String description, Long idNiveau, int pageSource) {
+                                          String description, Long idNiveau, int pageSource, Long idLot) {
         AppelOffres appelOffres = getAppelOffresOuLeve(idAppelOffres);
         TypeExigence type = getTypeExigenceOuLeve(idTypeExigence);
         Niveau niveau = getNiveauOuLeve(idNiveau);
+        Lot lot = idLot != null ? lotRepository.findById(idLot).orElse(null) : null;
 
-        Exigence exigence = construireExigence(appelOffres, null, type, libelle, description, niveau,
+        Exigence exigence = construireExigence(appelOffres, lot, type, libelle, description, niveau,
                 pageSource, OrigineDonnee.EXTRACTION_IA, StatutValidation.ATT);
 
         Exigence sauvegardee = exigenceRepository.save(exigence);

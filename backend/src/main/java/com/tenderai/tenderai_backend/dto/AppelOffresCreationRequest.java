@@ -11,5 +11,6 @@ public record AppelOffresCreationRequest(
         @NotBlank String titre,
         @NotBlank String organismeClient,
         @NotNull LocalDate dateLimiteReponse,
-        BigDecimal budgetEstime
+        BigDecimal budgetEstime,
+        String chefProjetSub  // rempli uniquement quand un commercial cree l'AO
 ) {}

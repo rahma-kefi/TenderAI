@@ -7,5 +7,6 @@ public record ExigenceExtraiteDto(
         String libelle,
         String description,
         @JsonProperty("niveau") int niveau,
-        @JsonProperty("page_source") int pageSource
+        @JsonProperty("page_source") int pageSource,
+        @JsonProperty("numero_lot") String numeroLot
 ) {}

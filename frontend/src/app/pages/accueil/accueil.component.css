@@ -244,17 +244,17 @@
 }
 
 .title-text {
-  font-weight: 600;
+  font-weight: 520;
   color: var(--text-primary);
 }
 
 .client-text {
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 
 .date-text {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
+  font-size: 1rem;
+  color: var(--text-primary);
 }
 
 /* ===== STATUS BADGES ===== */
@@ -278,7 +278,7 @@
 }
 
 .status-TEL  { background: #fffae6; color: #ff8b00; }
-.status-ENC  { background: #e6fcff; color: #00b8d9; }
+.status-ENC  { background: var(--accent-primary-light); color: #151aa6; }
 .status-ANA  { background: #e3fcef; color: #006644; }
 .status-VLD  { background: #eae6ff; color: #403294; }
 .status-ERR  { background: #ffebe6; color: #bf2600; }

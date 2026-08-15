@@ -1,41 +1,83 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './guards/auth.guard';
 
+/**
+ * Architecture de routage à deux layouts :
+ *
+ *  ┌── AuthLayoutComponent (pas de navbar)
+ *  │     ├── /login         → LoginComponent
+ *  │     └── /inscription   → InscriptionComponent
+ *  │
+ *  └── AppLayoutComponent (avec navbar)
+ *        ├── /              → AccueilComponent        [AuthGuard]
+ *        ├── /appels-offres/nouveau → AoCreateComponent [AuthGuard]
+ *        ├── /appels-offres/:id    → AppelOffresDetailComponent [AuthGuard]
+ *        └── /admin/demandes       → AdminDemandesComponent    [AuthGuard + role ADMIN]
+ *
+ * utilise son propre layout chargé paresseusement (loadComponent).
+ */
 export const routes: Routes = [
+
+  // Groupe AUTH — login
   {
     path: 'login',
-    loadComponent: () => import('./login/login.component').then(m => m.LoginComponent)
+    loadComponent: () => import('./layouts/auth-layout/auth-layout.component').then(m => m.AuthLayoutComponent),
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./auth/login/login.component').then(m => m.LoginComponent)
+      }
+    ]
   },
+
+  // inscription
   {
-    // Route publique : pas de canActivate, accessible sans JWT
     path: 'inscription',
-    loadComponent: () => import('./pages/inscription/inscription.component').then(m => m.InscriptionComponent)
+    loadComponent: () => import('./layouts/auth-layout/auth-layout.component').then(m => m.AuthLayoutComponent),
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./auth/inscription/inscription.component').then(m => m.InscriptionComponent)
+      }
+    ]
   },
+
+  // layout avec navbar
+  // Toutes ces routes nécessitent une authentification (AuthGuard)
   {
     path: '',
+    // Chargement paresseux du layout applicatif (navbar incluse)
+    loadComponent: () => import('./layouts/app-layout/app-layout.component').then(m => m.AppLayoutComponent),
+    // AuthGuard protège tout le groupe : si non connecté → redirection vers /login
     canActivate: [AuthGuard],
-    loadComponent: () => import('./pages/accueil/accueil.component').then(m => m.AccueilComponent)
-  },
-  {
-    path: 'appels-offres/nouveau',
-    canActivate: [AuthGuard],
-    loadComponent: () => import('./pages/ao-create/ao-create.component').then(m => m.AoCreateComponent)
-  },
-  {
-    path: 'appels-offres/:id',
-    canActivate: [AuthGuard],
-    loadComponent: () => import('./pages/ao-detail/AppelOffresDetailComponent').then(m => m.AppelOffresDetailComponent)
-  },
-  {
-    // Route admin : AuthGuard vérifie isAuthenticated + role ADMIN
-    path: 'admin/demandes',
-    canActivate: [AuthGuard],
-    data: { roles: ['ADMIN'] },
-    loadComponent: () => import('./pages/admin-demandes/admin-demandes.component').then(m => m.AdminDemandesComponent)
-  },
-  {
-    path: '**',
-    redirectTo: ''
+    children: [
+      {
+        // Page d'accueil : liste des appels d'offres
+        path: '',
+        loadComponent: () => import('./pages/accueil/accueil.component').then(m => m.AccueilComponent),
+        pathMatch: 'full'
+      },
+      {
+        // Formulaire de création d'un nouvel appel d'offres
+        path: 'appels-offres/nouveau',
+        loadComponent: () => import('./pages/ao/ao-create/ao-create.component').then(m => m.AoCreateComponent)
+      },
+      {
+        // Détail d'un appel d'offres (exigences, jalons, matrice IA…)
+        path: 'appels-offres/:id',
+        loadComponent: () => import('./pages/ao/ao-detail/AppelOffresDetailComponent').then(m => m.AppelOffresDetailComponent)
+      },
+      {
+        // Route admin : AuthGuard vérifie isAuthenticated + rôle ADMIN
+        path: 'admin/demandes',
+        data: { roles: ['ADMIN'] },
+        loadComponent: () => import('./pages/admin-demandes/admin-demandes.component').then(m => m.AdminDemandesComponent)
+      },
+      // Wildcard à l'intérieur du layout applicatif
+      {
+        path: '**',
+        redirectTo: ''
+      }
+    ]
   }
 ];
-

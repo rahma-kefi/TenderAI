@@ -1,6 +1,8 @@
 package com.tenderai.tenderai_auth.services;
 
 import com.tenderai.tenderai_auth.config.KeycloakProperties;
+import com.tenderai.tenderai_auth.dto.UserResponse;
+import com.tenderai.tenderai_auth.dto.UsernameResponse;
 import com.tenderai.tenderai_auth.exceptions.KeycloakAdminException;
 import com.tenderai.tenderai_auth.exceptions.UtilisateurDejaExistantException;
 import org.springframework.stereotype.Service;
@@ -24,10 +26,9 @@ public class KeycloakAdminService {
         this.properties = properties;
     }
 
-    /**
+    /*
      * Cree l'utilisateur (compte active) et retourne son id Keycloak (sub).
      * Leve UtilisateurDejaExistantException si l'email ou le username est deja pris
-     * (Keycloak renvoie 409 dans ce cas).
      */
     public String creerUtilisateur(String nom, String prenom, String email, String username) {
         String jetonAdmin = obtenirJetonAdmin();
@@ -87,7 +88,6 @@ public class KeycloakAdminService {
         }
     }
 
-    /** Assigne le role realm (CHEF_PROJET / COMMERCIAL) demande dans la demande d'inscription. */
     public void assignerRoleRealm(String idUtilisateurKeycloak, String nomRole) {
         String jetonAdmin = obtenirJetonAdmin();
 
@@ -105,11 +105,10 @@ public class KeycloakAdminService {
         }
     }
 
-    /**
-     * Supprime un utilisateur Keycloak par son id.
-     * Utilise uniquement dans le rollback compensatoire de InscriptionProvisioningService
-     * quand une etape post-creation echoue (role introuvable, mot de passe...).
-     */
+
+     // Utilise uniquement dans le rollback compensatoire de InscriptionProvisioningService
+     // quand une etape post-creation echoue (role introuvable, mot de passe...).
+
     public void supprimerUtilisateur(String idUtilisateurKeycloak) {
         String jetonAdmin = obtenirJetonAdmin();
         try {
@@ -156,11 +155,7 @@ public class KeycloakAdminService {
         }
     }
 
-    /**
-     * Recupere le username Keycloak correspondant a un id (sub). Utilise pour
-     * l'affichage cote backend (ex: "traite par") sans jamais stocker le username
-     * directement en base, qui garde uniquement le sub, stable et unique.
-     */
+
     @SuppressWarnings("unchecked")
     public String recupererUsernameParId(String idUtilisateurKeycloak) {
         String jetonAdmin = obtenirJetonAdmin();
@@ -179,6 +174,25 @@ public class KeycloakAdminService {
                 throw new KeycloakAdminException("Utilisateur introuvable dans Keycloak : " + idUtilisateurKeycloak);
             }
             throw new KeycloakAdminException("Échec de la récupération du username", ex);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<UserResponse> listerUtilisateurParRole(String role){
+        String jetonAdmin= obtenirJetonAdmin();
+        try{
+            List<Map<String,Object>> utilisateur= keycloakRestClient.get()
+                    .uri(properties.adminRealmRoleUri(role) + "/users")
+                    .header("Authorization", "Bearer " + jetonAdmin)
+                    .retrieve()
+                    .body(List.class);
+
+            return utilisateur.stream().map(u->new UserResponse(
+                    (String) u.get("id"),
+                    (String) u.get("username"))).toList();
+
+        }catch (RestClientResponseException ex) {
+            throw new KeycloakAdminException("Échec de la récupération des utilisateurs pour le rôle " + role, ex);
         }
     }
 }

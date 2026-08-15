@@ -28,18 +28,14 @@ eureka:
   instance:
     prefer-ip-address: true
 
-# -------------------------------------------------------
+
 # Config Keycloak - c'est ce service, et lui seul, qui
 # communique directement avec Keycloak.
-# -------------------------------------------------------
 tenderai:
   keycloak:
     base-url: http://localhost:8081
     realm: tenderai
     client-id: tenderai-backend
-    # Client de service dedie a la creation de comptes (voir keycloak/realm-export.json,
-    # client "tenderai-auth-admin"). Distinct de client-id ci-dessus qui reste
-    # reserve au login "normal" des utilisateurs.
     client-secret: ${TENDERAI_KEYCLOAK_SECRET}
 
   frontend:

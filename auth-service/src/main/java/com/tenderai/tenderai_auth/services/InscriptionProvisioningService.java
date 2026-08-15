@@ -23,19 +23,7 @@ public class InscriptionProvisioningService {
         this.emailService = emailService;
     }
 
-    /**
-     * Orchestration complete appelee par InternalUserController :
-     * 1) creation du compte Keycloak (active) ;
-     * 2) assignation du role realm demande ;
-     * 3) generation + pose d'un mot de passe TEMPORAIRE ;
-     * 4) envoi de l'email a l'utilisateur avec ses identifiants.
-     *
-     * ROLLBACK COMPENSATOIRE : si l'etape 2 ou 3 echoue apres que le
-     * compte a ete cree (etape 1), on supprime immediatement le compte
-     * Keycloak. Cela evite un etat fantome ou le compte existe dans
-     * Keycloak sans role ni mot de passe, et permet a l'admin de
-     * retenter l'approbation sans obtenir un 409 "deja existant".
-     */
+
     public void provisionner(CreationUtilisateurRequest requete) {
         String idKeycloak = keycloakAdminService.creerUtilisateur(
                 requete.nom(), requete.prenom(), requete.email(), requete.username());
@@ -46,7 +34,6 @@ public class InscriptionProvisioningService {
             String motDePasse = generateurMotDePasse.generer();
             keycloakAdminService.definirMotDePasse(idKeycloak, motDePasse);
 
-            // Best-effort : l'email n'est pas critique pour l'atomicité
             emailService.envoyerIdentifiantsTemporaires(
                     requete.email(), requete.prenom(), requete.username(), motDePasse);
 
@@ -62,7 +49,7 @@ public class InscriptionProvisioningService {
                 log.error("ECHEC DU ROLLBACK pour '{}' (id={}) : compte Keycloak orphelin a supprimer manuellement. Cause : {}",
                         requete.username(), idKeycloak, rollbackEx.getMessage());
             }
-            // On relance l'exception originale pour que le backend garde le statut ATT
+            //relance l'exception originale pour que le backend garde le statut ATT
             throw new KeycloakAdminException("Provisionnement echoue pour '" + requete.username() + "' : " + ex.getMessage(), ex);
         }
     }

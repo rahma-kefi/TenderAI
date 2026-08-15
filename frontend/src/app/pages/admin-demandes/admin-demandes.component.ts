@@ -44,6 +44,10 @@ export class AdminDemandesComponent implements OnInit {
   raisonRejet = '';
   rejetLoading = false;
 
+  // Dialog voir raison
+  raisonDialogVisible = false;
+  demandeRaisonVisible: DemandeInscriptionResponse | null = null;
+
   constructor(
     private demandeService: DemandeInscriptionService,
     private messageService: MessageService
@@ -85,6 +89,11 @@ export class AdminDemandesComponent implements OnInit {
     this.demandeArejeter = demande;
     this.raisonRejet = '';
     this.dialogVisible = true;
+  }
+
+  ouvrirDialogRaison(demande: DemandeInscriptionResponse): void {
+    this.demandeRaisonVisible = demande;
+    this.raisonDialogVisible = true;
   }
 
   confirmerRejet(): void {

@@ -55,8 +55,14 @@ public class AppelOffres {
     @Column(name = "content_type", nullable = false, length = 150)
     private String contentType;
 
-    @Column(name = "traite_par", nullable = false, length = 150)
+    @Column(name = "traite_par", nullable = false, length = 100)
     private String traitePar;
+
+    @Column(name = "cree_par", nullable = false, length = 100)
+    private String creePar;
+
+    @Column(name="matrice_conformite_json",columnDefinition = "TEXT")
+    private String matriceConformiteJson;
 
 
 

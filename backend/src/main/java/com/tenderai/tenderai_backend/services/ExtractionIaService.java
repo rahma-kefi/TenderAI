@@ -100,49 +100,61 @@ public class ExtractionIaService {
             throw new ServiceIndisponibleException("Le service IA a retourné une réponse vide");
         }
 
-        // 3. Persistance des exigences extraites
+        // 3. Persistance des lots extraits (EN PREMIER)
+        int lotCrees = 0;
+        java.util.Map<String, Long> numeroLotToId = new java.util.HashMap<>();
+        if (response.lotsExtraits() != null) {
+            for (LotsExtraitDto dto : response.lotsExtraits()) {
+                com.tenderai.tenderai_backend.entities.Lot lot = lotService.creerDepuisExtraction(
+                        appelOffresId, dto.intitule(), dto.numero(), dto.pageDebut(), dto.pageFin()
+                );
+                numeroLotToId.put(dto.numero(), lot.getIdLot());
+                lotCrees++;
+            }
+        }
+
+        // 4. Persistance des exigences extraites
         int exigencesCreees = 0;
-        for (ExigenceExtraiteDto dto : response.exigencesExtraites()) {
-            // Résolution du type par code (PROFIL, TECHNOLOGIE, CONFORMITE)
-            TypeExigence type = typeExigenceRepository.findByCode(dto.type())
-                    .orElseGet(() -> typeExigenceRepository.findByCode("CONFORMITE")
-                            .orElseThrow(() -> new ServiceIndisponibleException(
-                                    "Type d'exigence 'CONFORMITE' introuvable en base")));
-            // Résolution du niveau par valeur (1-5), fallback sur 3 (Moyenne)
-            Niveau niveau = niveauRepository.findByValeur(dto.niveau())
-                    .orElseGet(() -> niveauRepository.findByValeur(3)
-                            .orElseThrow(() -> new ServiceIndisponibleException(
-                                    "Niveau 3 introuvable en base")));
+        if (response.exigencesExtraites() != null) {
+            for (ExigenceExtraiteDto dto : response.exigencesExtraites()) {
+                // Résolution du type par code (PROFIL, TECHNOLOGIE, CONFORMITE)
+                TypeExigence type = typeExigenceRepository.findByCode(dto.type())
+                        .orElseGet(() -> typeExigenceRepository.findByCode("CONFORMITE")
+                                .orElseThrow(() -> new ServiceIndisponibleException(
+                                        "Type d'exigence 'CONFORMITE' introuvable en base")));
+                // Résolution du niveau par valeur (1-5), fallback sur 3 (Moyenne)
+                Niveau niveau = niveauRepository.findByValeur(dto.niveau())
+                        .orElseGet(() -> niveauRepository.findByValeur(3)
+                                .orElseThrow(() -> new ServiceIndisponibleException(
+                                        "Niveau 3 introuvable en base")));
 
-            exigenceService.creerDepuisExtraction(
-                    appelOffresId,
-                    type.getIdTypeExigence(),
-                    dto.libelle(),
-                    dto.description(),
-                    niveau.getIdNiveau(),
-                    dto.pageSource()
-            );
-            exigencesCreees++;
+                Long idLot = dto.numeroLot() != null ? numeroLotToId.get(dto.numeroLot()) : null;
+
+                exigenceService.creerDepuisExtraction(
+                        appelOffresId,
+                        type.getIdTypeExigence(),
+                        dto.libelle(),
+                        dto.description(),
+                        niveau.getIdNiveau(),
+                        dto.pageSource(),
+                        idLot
+                );
+                exigencesCreees++;
+            }
         }
 
-        // 4. Persistance des jalons extraits
+        // 5. Persistance des jalons extraits
         int jalonsCreees = 0;
-        for (JalonExtraitDto dto : response.jalonsExtraits()) {
-            jalonService.creerDepuisExtraction(
-                    appelOffresId,
-                    dto.libelle(),
-                    dto.datePrevue(),
-                    dto.pageSource()
-            );
-            jalonsCreees++;
-        }
-
-        //5.Persistence des lots extraits
-        int lotCrees=0;
-        for(LotsExtraitDto dto: response.lotsExtraits()){
-            lotService.creerDepuisExtraction(appelOffresId, dto.numero(), dto.intitule(), dto.pageDebut(),
-                    dto.pageFin());
-            lotCrees++;
+        if (response.jalonsExtraits() != null) {
+            for (JalonExtraitDto dto : response.jalonsExtraits()) {
+                jalonService.creerDepuisExtraction(
+                        appelOffresId,
+                        dto.libelle(),
+                        dto.datePrevue(),
+                        dto.pageSource()
+                );
+                jalonsCreees++;
+            }
         }
 
         // 6. Passage en statut ANA (Analysé)
@@ -179,8 +191,14 @@ public class ExtractionIaService {
                             " pour l'AO " + appelOffresId + ". Vérifiez que le document existe.");
         }
 
+        Throwable rootCause = cause.getCause() != null ? cause.getCause() : cause;
+        String causeMsg = rootCause.getMessage();
+        if (causeMsg == null) {
+            causeMsg = "Exception " + rootCause.getClass().getSimpleName() + " sans message";
+        }
+
         throw new ServiceIndisponibleException(
                 "Le service d'extraction IA est indisponible pour l'AO " + appelOffresId +
-                        ". Veuillez réessayer dans quelques instants. (Cause: " + cause.getMessage() + ")");
+                        ". (Cause: " + causeMsg + ")");
     }
 }

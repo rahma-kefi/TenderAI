@@ -47,23 +47,23 @@
 .stat-pill {
   display: flex; align-items: center; gap: 8px;
   padding: 8px 16px;
-  border-radius: 20px;
+  border-radius: 10px;
   font-size: 13px;
 }
 
 .stat-count { font-size: 18px; font-weight: 800; line-height: 1; }
 .stat-label { font-weight: 500; }
 
-.stat-att { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+.stat-att { background: #edecea; color: #92400e; border: 1px solid #edecea; }
 .stat-att .stat-count { color: #d97706; }
 
-.stat-val { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+.stat-val { background: #f0fdf4; color: #166534; border: 1px solid #f0fdf4; }
 .stat-val .stat-count { color: #16a34a; }
 
-.stat-rej { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+.stat-rej { background: #fef2f2; color: #991b1b; border: 1px solid #fef2f2; }
 .stat-rej .stat-count { color: #dc2626; }
 
-/* ═══════════════════════ TABLE CARD ═══════════════════════ */
+/*  TABLE CARD  */
 .table-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -72,7 +72,7 @@
   overflow: hidden;
 }
 
-/* ═══════════════════════ CELLULES ═══════════════════════ */
+/*  CELLULES  */
 .user-cell { display: flex; align-items: center; gap: 10px; }
 
 .user-avatar-sm {
@@ -150,7 +150,7 @@
   color: #e11d48 !important;
 }
 
-/* ═══════════════════════ STATUT (TEXT ONLY) ═══════════════════════ */
+/* STATUT (TEXT ONLY) */
 .statut-text {
   font-size: 11px;
   font-weight: 700;
@@ -159,13 +159,32 @@
 }
 
 .statut-att { color: #d97706; } /* Orange/Warning color */
-.statut-val { color: #16a34a; } /* Green/Success color */
+.statut-val { color: #059669; } /* Green/Success color */
 .statut-rej { color: #dc2626; } /* Red/Danger color */
 
 .traitement-info {
   display: flex; align-items: center; gap: 4px;
   font-size: 13px; color: #64748b; font-weight: 500;
   cursor: help;
+}
+
+.btn-voir-raison {
+  background: transparent !important;
+  border: 1px solid #334155 !important;
+  color: #334155 !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  padding: 4px 10px !important;
+  height: 28px !important;
+  border-radius: 6px !important;
+  transition: all 0.2s ease;
+  cursor: pointer;
+
+}
+.btn-voir-raison:hover {
+  background: #f1f5f9;
+  border-color: #64748b;
+  color: #0f172a;
 }
 
 /* Empty message */
@@ -176,80 +195,277 @@
 }
 .empty-msg p { margin: 12px 0 0; font-size: 14px; }
 
-/* ═══════════════════════ DIALOG REJET ═══════════════════════ */
-.dialog-body { padding: 12px 0 20px; }
+/* ═══════════════════════ DIALOG REJET (redesign) ═══════════════════════ */
 
-.dialog-desc {
-  font-size: 14px; color: #475569;
-  line-height: 1.6; margin: 0 0 24px;
+/* Remove PrimeNG default content padding */
+:host ::ng-deep .rejet-dialog .p-dialog-content {
+  padding: 0 !important;
+  border-radius: 14px;
+  overflow: hidden;
 }
 
+:host ::ng-deep .rejet-dialog .p-dialog {
+  border-radius: 16px !important;
+  overflow: hidden;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.18) !important;
+}
+
+/* Shell */
+.dialog-shell {
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  overflow: hidden;
+  font-family: 'Inter', sans-serif;
+}
+
+/* ── Header danger ── */
+.dialog-header-danger {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 22px 18px;
+  background: #0f1f3d;
+  border-bottom: 1px solid #fecdd3;
+  position: relative;
+}
+
+
+.dialog-title {
+  margin: 0 0 2px;
+  font-size: 16px;
+  font-weight: 700;
+  color: white;
+  letter-spacing: -0.2px;
+}
+
+.dialog-subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: whitesmoke;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.dialog-close-btn {
+  margin-left: auto;
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: rgba(185, 28, 28, 0.08);
+  color: white;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+
+/* ── Body ── */
+.dialog-body-inner {
+  padding: 22px 22px 4px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* User info card */
+.user-info-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.user-card-avatar {
+  width: 40px; height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0c1a2e, #1e3a5f);
+  color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700;
+}
+
+.user-card-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.user-card-name {
+  font-size: 14px; font-weight: 600; color: #0f172a;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.user-card-email {
+  font-size: 12px; color: #64748b;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.user-card-role-badge {
+  flex-shrink: 0;
+  font-size: 11px; font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: #eff6ff;
+  color: #0f1f3d;
+  border: 1px solid #bfdbfe;
+  white-space: nowrap;
+}
+
+
 .field-group { display: flex; flex-direction: column; gap: 8px; }
-.field-group label { font-size: 14px; font-weight: 600; color: #1e293b; }
+.field-group label {
+  font-size: 13px; font-weight: 600; color: #1e293b;
+  display: flex; align-items: center; gap: 4px;
+}
 .required { color: #ef4444; }
 
 .raison-textarea {
   width: 100%;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
   font-family: 'Inter', sans-serif;
   font-size: 14px;
-  padding: 12px 16px;
-  resize: vertical;
+  padding: 12px 14px;
+  resize: none;
   outline: none;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s, box-shadow 0.2s;
   box-sizing: border-box;
-  background-color: #f8fafc;
+  background: #f8fafc;
+  color: #0f172a;
+  line-height: 1.6;
 }
+.raison-textarea::placeholder { color: #94a3b8; }
 .raison-textarea:focus {
-  border-color: #3b82f6;
-  background-color: #ffffff;
-  box-shadow: 0 0 0 4px rgba(59,130,246,0.1);
+  border-color: #0f1f3d;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.08);
 }
 
-:host ::ng-deep .rejet-dialog .p-dialog-footer {
-  padding: 1.5rem;
+/* ── Footer ── */
+.dialog-footer-inner {
+  padding: 16px 22px 20px;
+  background: #fff;
   border-top: 1px solid #f1f5f9;
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 10px;
 }
 
-.btn-cancel {
-  background: transparent !important;
-  border: 1px solid #e2e8f0 !important;
-  color: #64748b !important;
-  font-size: 14px !important;
-  font-weight: 500 !important;
-  padding: 8px 16px !important;
-  border-radius: 8px !important;
-  transition: all 0.2s ease;
+.btn-cancel-custom {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 9px;
+  border: 1px solid #e2e8f0;
+  background: transparent;
+  color: #64748b;
+  font-size: 14px; font-weight: 500;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  transition: all 0.15s;
 }
-.btn-cancel:hover {
-  background: #f8fafc !important;
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
+.btn-cancel-custom:hover {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #cbd5e1;
 }
 
-.btn-confirm-reject {
-  background: transparent !important;
-  border: 1px solid #ef4444 !important;
-  color: #ef4444 !important;
-  font-size: 14px !important;
-  font-weight: 600 !important;
-  padding: 8px 16px !important;
-  border-radius: 8px !important;
-  transition: all 0.2s ease;
+.btn-confirm-reject-custom {
+  height: 38px;
+  padding: 0 20px;
+  border-radius: 9px;
+  border: none;
+  color: #0f172a;
+  font-size: 14px; font-weight: 600;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 7px;
+  transition: all 0.18s;
+  box-shadow: 0 2px 8px rgba(30, 8, 102, 0.35);
 }
-.btn-confirm-reject:hover:not(:disabled) { 
-  background: #fef2f2 !important; 
-  color: #dc2626 !important;
-  border-color: #dc2626 !important;
+
+.btn-confirm-reject-custom:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
 }
-.btn-confirm-reject:disabled { 
-  opacity: 0.5; 
-  cursor: not-allowed; 
-  border-color: #fca5a5 !important;
-  color: #fca5a5 !important;
+/* Quand en cours de chargement : garder le rouge plein pour que le spinner soit visible */
+.btn-confirm-reject-custom.btn-loading:disabled {
+  opacity: 1;
+  background: #dc2626;
+  cursor: wait;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.35);
 }
+
+/* Loading spinner */
+.btn-spinner {
+  display: inline-block;
+  width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ═══════════════════════ DIALOG VOIR RAISON ═══════════════════════ */
+
+:host ::ng-deep .raison-dialog .p-dialog-content {
+  padding: 0 !important;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+:host ::ng-deep .raison-dialog .p-dialog {
+  border-radius: 16px !important;
+  overflow: hidden;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.14) !important;
+}
+
+.raison-dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 22px 18px;
+  background: #0f1f3d;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.raison-icon-wrap {
+  width: 40px; height: 40px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #e2e8f0;
+  display: flex; align-items: center; justify-content: center;
+  color: #64748b;
+}
+
+.raison-dialog-body {
+  padding: 22px 22px 8px;
+  background: #fff;
+}
+
+.raison-text {
+  font-size: 15px;
+  color: #1e293b;
+  line-height: 1.7;
+  margin: 0;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px 16px;
+  white-space: pre-wrap;
+}
+
+
+
 
