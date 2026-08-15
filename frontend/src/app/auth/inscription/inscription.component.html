@@ -1,0 +1,147 @@
+<!-- Page de demande d'accès publique -->
+<div class="inscription-page">
+
+  <!-- ══════════════════ PANNEAU GAUCHE — Branding ══════════════════ -->
+  <div class="branding-panel">
+    <div class="decorative-circle"></div>
+    <div class="decorative-circle-2"></div>
+
+    <div class="brand-content">
+      <div class="brand-logo">
+        <div class="logo-box">T</div>
+        <span class="brand-name">Tender<span class="brand-ai">AI</span></span>
+      </div>
+
+      <h1 class="brand-headline">
+        Rejoignez la plateforme<br>
+        TenderAI
+      </h1>
+
+      <p class="brand-tagline">
+        Soumettez votre demande d'accès.<br>
+        Un administrateur la validera et vous<br>
+        recevrez vos identifiants par email.
+      </p>
+
+      </div>
+
+    <div class="brand-footer">TenderAI v1.0</div>
+  </div>
+
+  <!-- ══════════════════ PANNEAU DROIT — Formulaire / Confirmation ══════════════════ -->
+  <div class="form-panel">
+    <div class="form-card">
+
+      <!-- ─── ÉTAT : SUCCÈS ─── -->
+      <div class="success-state" *ngIf="submitted">
+        <div class="success-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <h2>Demande envoyée !</h2>
+        <p>
+          Votre demande d'accès a bien été enregistrée.<br>
+          Un administrateur la traitera dans les meilleurs délais.<br>
+          Vous recevrez vos identifiants de connexion par <strong>email</strong>.
+        </p>
+        
+        <!-- Ajout : Message affichant le compte à rebours avant la redirection automatique -->
+        <p class="redirect-msg" style="color: #0f1f3d; font-size: 14px; font-weight: 500; margin-top: 20px;">
+          Redirection automatique vers la page de connexion dans {{ countdown }} seconde{{ countdown > 1 ? 's' : '' }}...
+        </p>
+
+        <a routerLink="/login" class="back-btn" style="margin-top: 15px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          Retour à la connexion
+        </a>
+      </div>
+
+      <!-- ─── ÉTAT : FORMULAIRE ─── -->
+      <ng-container *ngIf="!submitted">
+        <div class="form-header">
+          <h2>Demande d'accès</h2>
+          <p>Remplissez ce formulaire pour demander un compte sur TenderAI.</p>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="submit()" class="inscription-form" novalidate>
+
+          <!-- Ligne : Nom + Prénom -->
+          <div class="field-row">
+            <div class="field-group" [class.field-error]="isInvalid('nom')">
+              <label for="nom">Nom</label>
+              <div class="input-wrapper">
+                <input id="nom" type="text" pInputText class="form-input" formControlName="nom" autocomplete="family-name" placeholder="nom"/>
+              </div>
+              <span class="field-validation" *ngIf="isInvalid('nom')">Nom invalide (min. 2 caractères)</span>
+            </div>
+
+            <div class="field-group" [class.field-error]="isInvalid('prenom')">
+              <label for="prenom">Prénom</label>
+              <div class="input-wrapper">
+                <input id="prenom" type="text" pInputText class="form-input" formControlName="prenom" autocomplete="given-name" placeholder="prénom"/>
+              </div>
+              <span class="field-validation" *ngIf="isInvalid('prenom')">Prénom invalide (min. 2 caractères)</span>
+            </div>
+          </div>
+
+          <!-- Email -->
+          <div class="field-group" [class.field-error]="isInvalid('email')">
+            <label for="email">Adresse email professionnelle</label>
+            <div class="input-wrapper">
+              <input id="email" type="email" pInputText class="form-input" formControlName="email" autocomplete="email" placeholder="nom.prenom@entreprise.com"/>
+            </div>
+            <span class="field-validation" *ngIf="isInvalid('email')">Adresse email invalide</span>
+          </div>
+
+          <!-- Username -->
+          <div class="field-group" [class.field-error]="isInvalid('username')">
+            <label for="username">Nom d'utilisateur souhaité</label>
+            <div class="input-wrapper">
+              <input id="username" type="text" pInputText class="form-input" formControlName="username" autocomplete="username" placeholder="nom_prenom"/>
+            </div>
+            <span class="field-validation" *ngIf="isInvalid('username')">
+              Lettres, chiffres, points, tirets uniquement (min. 3 caractères)
+            </span>
+          </div>
+
+          <!-- Rôle -->
+          <div class="field-group" [class.field-error]="isInvalid('role')">
+            <label for="role">Rôle demandé</label>
+            <p-dropdown
+              inputId="role"
+              formControlName="role"
+              [options]="roles"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Sélectionnez votre rôle"
+              styleClass="role-dropdown"
+            ></p-dropdown>
+            <span class="field-validation" *ngIf="isInvalid('role')">Veuillez sélectionner un rôle</span>
+          </div>
+
+          <!-- Erreur globale -->
+          <div class="error-alert" *ngIf="errorMessage">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            {{ errorMessage }}
+          </div>
+
+          <!-- Submit -->
+          <button pButton type="submit" label="Envoyer ma demande" class="submit-btn" [loading]="loading" [disabled]="form.invalid || loading"></button>
+
+          <!-- Lien retour -->
+          <div class="form-footer">
+            Déjà un compte ?
+            <a routerLink="/login" class="link">Se connecter</a>
+          </div>
+
+        </form>
+      </ng-container>
+
+    </div>
+  </div>
+
+</div>
