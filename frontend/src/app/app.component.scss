@@ -177,7 +177,7 @@
   margin-left: 0.5rem;
 }
 
-/* ===== TABLE OVERRIDES ===== */
+/*  TABLE OVERRIDES  */
 :host ::ng-deep .tender-table .p-datatable-wrapper {
   border-radius: 0;
 }
@@ -221,7 +221,7 @@
   background: #f8fafc !important;
 }
 
-/* ===== REFERENCE CHIP ===== */
+/*  REFERENCE CHIP  */
 .ref-chip {
   display: inline-flex;
   align-items: center;
@@ -257,7 +257,7 @@
   color: var(--text-secondary);
 }
 
-/* ===== STATUS BADGES ===== */
+/*  STATUS BADGES  */
 .status-badge {
   display: inline-flex;
   align-items: center;
@@ -283,7 +283,7 @@
 .status-VLD  { background: #eae6ff; color: #403294; }
 .status-ERR  { background: #ffebe6; color: #bf2600; }
 
-/* ===== EMPTY STATE ===== */
+/*  EMPTY STATE  */
 .empty-cell {
   text-align: center;
   padding: 4rem 1rem !important;
@@ -315,7 +315,7 @@
   margin-bottom: 1.5rem;
 }
 
-/* ===== BUTTONS ===== */
+/* BUTTONS  */
 
 /* Bouton principal (Indigo) */
 :host ::ng-deep .btn-header-action {

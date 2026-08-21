@@ -1,6 +1,4 @@
--- =========================================================
 -- TenderAI — Schéma initial
--- =========================================================
 
 CREATE TABLE appel_offres (
                               id_appel_offres      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

@@ -248,30 +248,26 @@
         <p-table [value]="matrice.lignes" [scrollable]="true" scrollHeight="calc(100vh - 320px)" styleClass="p-datatable-sm tender-table">
           <ng-template pTemplate="header">
             <tr>
-              <th>Catégorie</th>
               <th style="width: 25%">Exigence</th>
               <th>Niveau</th>
               <th style="text-align: center;">Conformité</th>
-              <th style="width: 20%">Justification</th>
-              <th style="width: 20%">Action requise</th>
-              <th>Page</th>
+              <th style="width: 25%">Preuve</th>
+              <th style="width: 25%">Commentaire</th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-ligne>
             <tr>
-              <td><span class="badge badge-cat">{{ ligne.categorie }}</span></td>
-              <td class="cell-wrap">{{ ligne.libelle }}</td>
+              <td class="cell-wrap">{{ ligne.exigence }}</td>
               <td><span class="badge badge-niveau">{{ ligne.niveau }}</span></td>
               <td style="text-align: center;">
                 <span class="badge" [ngClass]="{
-                  'badge-oui': ligne.conformite === 'OUI',
+                  'badge-oui': ligne.conformite === 'CONFORME',
                   'badge-partiel': ligne.conformite === 'PARTIEL',
-                  'badge-non': ligne.conformite === 'NON'
+                  'badge-non': ligne.conformite === 'NON_CONFORME'
                 }">{{ ligne.conformite }}</span>
               </td>
-              <td class="cell-wrap text-sm text-secondary">{{ ligne.justification }}</td>
-              <td class="cell-wrap text-sm">{{ ligne.action_requise }}</td>
-              <td><span class="badge badge-page">p.{{ ligne.page_source }}</span></td>
+              <td class="cell-wrap text-sm text-secondary">{{ ligne.preuve }}</td>
+              <td class="cell-wrap text-sm">{{ ligne.commentaire }}</td>
             </tr>
           </ng-template>
         </p-table>
@@ -442,7 +438,7 @@
     </div>
     <div class="dialog-field">
       <label>Date prévue <span class="req">*</span></label>
-      <p-calendar formControlName="datePrevue" dateFormat="dd/mm/yy" placeholder="Sélectionner une date" [showIcon]="true" appendTo="body" styleClass="w-full" />
+      <input pInputText formControlName="datePrevue" placeholder="JJ/MM/AAAA" class="w-full" />
     </div>
   </form>
   <ng-template pTemplate="footer">

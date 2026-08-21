@@ -48,7 +48,7 @@
   background-clip: text;
 }
 
-/* ===== NAVIGATION LINKS ===== */
+/*  NAVIGATION LINKS  */
 .navbar-nav {
   display: flex;
   align-items: center;
@@ -125,7 +125,7 @@
   font-weight: 500;
 }
 
-/* ===== PAGE HEADER ===== */
+/*  PAGE HEADER  */
 .page-header {
   background: var(--bg-header);
   padding: 2.5rem 2.5rem 3rem;
@@ -187,4 +187,28 @@
   color: rgba(255,255,255,0.85);
   font-size: 0.95rem;
   margin: 0;
+}
+
+/* Bouton Déconnexion */
+::ng-deep .btn-logout {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: rgba(255,255,255,0.7) !important;
+  padding: 0.5rem 0.8rem !important;
+  font-weight: 600 !important;
+  font-size: 0.85rem !important;
+  transition: all 0.2s ease !important;
+  box-shadow: none !important;
+}
+::ng-deep .btn-logout .p-button-label,
+::ng-deep .btn-logout .p-button-icon {
+  color: rgba(255,255,255,0.7) !important;
+}
+::ng-deep .btn-logout:hover {
+  background: rgba(255,255,255,0.1) !important;
+  color: white !important;
+}
+::ng-deep .btn-logout:hover .p-button-label,
+::ng-deep .btn-logout:hover .p-button-icon {
+  color: white !important;
 }

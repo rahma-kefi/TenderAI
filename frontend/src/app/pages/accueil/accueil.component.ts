@@ -2,6 +2,7 @@ import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { firstValueFrom } from 'rxjs';
 
 import { AppelOffresService } from '../../services/appel-offres.service';
 import { AppelOffres } from '../../models/appel-offres.model';
@@ -58,15 +59,15 @@ export class AccueilComponent implements OnInit {
     this.chargerListe();
   }
 
-  chargerListe() {
+  async chargerListe() {
     this.loading = true;
-    this.aoService.getAll().subscribe({
-      next: (data) => { this.appelOffres = data; this.loading = false; },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger les données.' });
-        this.loading = false;
-      }
-    });
+    try {
+      this.appelOffres = await firstValueFrom(this.aoService.getAll());
+    } catch {
+      this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger les données.' });
+    } finally {
+      this.loading = false;
+    }
   }
 
   voirDetail(ao: AppelOffres) {

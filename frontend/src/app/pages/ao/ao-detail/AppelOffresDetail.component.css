@@ -536,7 +536,6 @@
 .round-btn--success { background: whitesmoke; color: var(--bg-header); }
 .round-btn--success:hover {  color: #059669; }
 
-/* Le bouton de rejet (X) utilise maintenant un fond rouge clair et devient rouge foncé au survol au lieu d'être blanc */
 .round-btn--danger { background: whitesmoke; color:var(--bg-header); }
 .round-btn--danger:hover { color: #dc2626; }
 

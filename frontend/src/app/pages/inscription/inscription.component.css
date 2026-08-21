@@ -133,7 +133,7 @@
 }
 
 .form-input:hover { border-color: #94a3b8; }
-.form-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+.form-input:focus { border-color: #1e40af; box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
 
 /* Dropdown rôle */
 ::ng-deep .role-dropdown {
@@ -149,7 +149,7 @@
   transition: all 0.2s ease;
 }
 ::ng-deep .role-dropdown .p-dropdown:hover { border-color: #94a3b8; }
-::ng-deep .role-dropdown .p-dropdown.p-focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+::ng-deep .role-dropdown .p-dropdown.p-focus { border-color: #1e40af; box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
 ::ng-deep .role-dropdown .p-dropdown-label { line-height: 44px; padding: 0 14px; color: #0f172a; }
 
 /* Validation */
@@ -198,7 +198,7 @@
 .link { color: #059669; font-weight: 600; text-decoration: none; margin-left: 4px; }
 .link:hover { text-decoration: underline; }
 
-/* ═══════════════════════ ÉTAT SUCCÈS ═══════════════════════ */
+/* ÉTAT SUCCÈS */
 .success-state {
   display: flex; flex-direction: column;
   align-items: center; text-align: center;

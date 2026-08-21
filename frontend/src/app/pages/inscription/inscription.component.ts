@@ -11,6 +11,7 @@ import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 
 import { DemandeInscriptionService } from '../../services/demande-inscription.service';
+import { take } from 'rxjs';
 
 @Component({
   selector: 'app-inscription',
@@ -64,12 +65,12 @@ export class InscriptionComponent implements OnDestroy { //Implémentation de On
     this.loading = true;
     this.errorMessage = '';
 
-    this.demandeService.soumettre(this.form.value).pipe().subscribe({
+    this.demandeService.soumettre(this.form.value).pipe(take(1)).subscribe({
       next: () => {
         this.submitted = true;
         this.loading = false;
 
-        // Ajout : Démarrage du compte à rebours pour la redirection automatique
+        //Démarrage du compte à rebours pour la redirection automatique
         this.countdownInterval = setInterval(() => {
           this.countdown--;
           if (this.countdown <= 0) {

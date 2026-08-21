@@ -7,6 +7,7 @@ import { FormBuilder, ReactiveFormsModule, FormsModule, Validators } from '@angu
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 
 import { TableModule } from 'primeng/table';
@@ -78,19 +79,16 @@ export class AppelOffresDetailComponent implements OnInit {
   isAdmin = signal(false);
   isCommercial = signal(false);
 
-  // ----- Visionneuse PDF -----
   documentUrl = signal<SafeResourceUrl | null>(null);
   pdfChargement = signal(true);
   pdfErreur = signal(false);
   private objectUrlBrut: string | null = null;
 
-  // ----- Extraction IA -----
   chargementExtractionLocal = signal(false);
   chargementExtraction = computed(() => {
     return this.chargementExtractionLocal() || this.appelOffres()?.statut === 'ENC';
   });
 
-  // ----- Matrice de Conformité -----
   chargementMatrice = signal(false);
   //contient la matrice affichée (qu'elle vienne de la BDD ou d'une génération IA) */
   matriceData = signal<MatriceConformite | null>(null);
@@ -98,7 +96,6 @@ export class AppelOffresDetailComponent implements OnInit {
    
   matricePersistee = signal(false);
 
-  // PrimeNG v17 TabView travaille avec un index (number) et non une valeur string.
   // On maintient un index actif et on en déduit l'onglet logique par calcul.
   ongletIndex = signal<number>(0);
 
@@ -117,10 +114,12 @@ export class AppelOffresDetailComponent implements OnInit {
     this.ongletIndex.set(index);
   }
 
-  /** Calcule l'index de l'onglet Matrice dans le TabView */
+  // Calcule l'index de l'onglet Matrice dans le TabView */
   private indexOngletMatrice(): number {
     return 4; // toutes(0) + exigences(1) + lots(2) + jalons(3) + matrice(4)
   }
+
+  
 
   // Filtrage par lot
   exigencesDuLot(idLot: number): Exigence[] {
@@ -176,7 +175,7 @@ export class AppelOffresDetailComponent implements OnInit {
 
   jalonForm = this.fb.nonNullable.group({
     libelle: ['', Validators.required],
-    datePrevue: [null as Date | null, Validators.required]
+    datePrevue: ['', Validators.required]
   });
 
   ngOnInit(): void {
@@ -284,22 +283,32 @@ export class AppelOffresDetailComponent implements OnInit {
     this.stopPolling();
   }
 
-  private chargerLots(): void {
-    this.lotService.getByAppelOffresId(this.idAppelOffres)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(l => this.lots.set(l));
+  private async chargerLots(): Promise<void> {
+    try {
+      this.lots.set(await firstValueFrom(this.lotService.getByAppelOffresId(this.idAppelOffres)));
+    } catch (e) {
+      console.error('[Lots] Erreur chargement', e);
+    }
   }
 
-  private chargerExigences(): void {
-    this.exigenceService.getByAppelOffresId(this.idAppelOffres)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(e => this.exigences.set(e));
+  private async chargerExigences(): Promise<void> {
+    try {
+      const data = await firstValueFrom(this.exigenceService.getByAppelOffresId(this.idAppelOffres));
+      // On trie par ID pour que l'ordre reste fixe même après une modification
+      this.exigences.set(data.sort((a, b) => a.idExigence - b.idExigence));
+    } catch (e) {
+      console.error('[Exigences] Erreur chargement', e);
+    }
   }
 
-  private chargerJalons(): void {
-    this.jalonService.getByAppelOffresId(this.idAppelOffres)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(j => this.jalons.set(j));
+  private async chargerJalons(): Promise<void> {
+    try {
+      const data = await firstValueFrom(this.jalonService.getByAppelOffresId(this.idAppelOffres));
+      // On trie par ID pour que l'ordre reste fixe
+      this.jalons.set(data.sort((a, b) => a.idJalon - b.idJalon));
+    } catch (e) {
+      console.error('[Jalons] Erreur chargement', e);
+    }
   }
 
   private chargerDocument(): void {
@@ -336,7 +345,13 @@ export class AppelOffresDetailComponent implements OnInit {
           summary: 'Extraction lancée',
           detail: `L'analyse du document est en cours...`
         });
-        this.chargerAppelOffres();
+        // On met le statut à "ENC" directement sans attendre le backend
+        // (évite la condition de course où chargerAppelOffres() arrive trop tôt)
+        const current = this.appelOffres();
+        if (current) {
+          this.appelOffres.set({ ...current, statut: 'ENC' });
+        }
+        this.startPolling();
       },
       error: (e: HttpErrorResponse) => {
         this.chargementExtractionLocal.set(false);
@@ -345,20 +360,16 @@ export class AppelOffresDetailComponent implements OnInit {
     });
   }
 
-  private chargerMatriceDepuisBase(): void {
-    this.aoService.chargerMatrice(this.idAppelOffres)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (res) => {
-          if (res) {
-            this.matriceData.set(res);
-            this.matricePersistee.set(true);
-          }
-        },
-        error: (e: HttpErrorResponse) => {
-          console.warn('[Matrice] Impossible de charger la matrice depuis la base :', e.status, e.message);
-        }
-      });
+  private async chargerMatriceDepuisBase(): Promise<void> {
+    try {
+      const res = await firstValueFrom(this.aoService.chargerMatrice(this.idAppelOffres));
+      if (res) {
+        this.matriceData.set(res);
+        this.matricePersistee.set(true);
+      }
+    } catch (e: any) {
+      console.warn('[Matrice] Impossible de charger la matrice depuis la base :', e.status, e.message);
+    }
   }
 
   genererMatrice(): void {
@@ -391,18 +402,14 @@ export class AppelOffresDetailComponent implements OnInit {
     });
   }
 
-  /**
-   * MODIFICATION : Télécharge l'Excel déjà persisté en BDD via un simple GET.
-   * Ne nécessite plus de body (l'ancienne version envoyait la matrice en POST).
-   * Affiche un avertissement si aucune matrice n'a encore été générée pour cet AO.
-   */
+  
   exporterMatriceExcel(): void {
     // Vérification préalable : la matrice doit exister en mémoire (et donc en BDD)
     if (!this.matriceData()) {
       this.messageService.add({ severity: 'warn', summary: 'Aucune matrice', detail: 'Générez d\'abord la matrice avant de l\'exporter.' });
       return;
     }
-    // MODIFICATION : GET sans body — le fichier Excel est déjà sauvegardé en base
+    // GET sans body — le fichier Excel est déjà sauvegardé en base
     this.aoService.telechargerMatriceExcel(this.idAppelOffres).pipe().subscribe({
       next: (response) => {
         const blob = response.body;
@@ -586,9 +593,20 @@ export class AppelOffresDetailComponent implements OnInit {
 
   modifierJalon(jalon: Jalon): void {
     this.editingJalonId.set(jalon.idJalon);
-    this.jalonForm.patchValue({  //on pré-remplit le formulaire
+    // Formatage de la date existante en dd/MM/yyyy pour pré-remplir le champ texte
+    let datePrevueStr = '';
+    if (jalon.datePrevue) {
+      const d = new Date(jalon.datePrevue);
+      if (!isNaN(d.getTime())) {
+        const jour = String(d.getDate()).padStart(2, '0');
+        const mois = String(d.getMonth() + 1).padStart(2, '0');
+        const annee = d.getFullYear();
+        datePrevueStr = `${jour}/${mois}/${annee}`;
+      }
+    }
+    this.jalonForm.patchValue({
       libelle: jalon.libelle,
-      datePrevue: new Date(jalon.datePrevue)
+      datePrevue: datePrevueStr
     });
     this.dialogJalonVisible.set(true);
   }
@@ -600,9 +618,18 @@ export class AppelOffresDetailComponent implements OnInit {
       return;
     }
     const v = this.jalonForm.getRawValue();
+
+    // Conversion de la date saisie manuellement (dd/MM/yyyy) → YYYY-MM-DD pour le backend
+    const parseDateFr = (str: string): string => {
+      const parts = str.trim().split('/');
+      if (parts.length !== 3) return str; // fallback si format inattendu
+      const [jour, mois, annee] = parts;
+      return `${annee}-${mois.padStart(2, '0')}-${jour.padStart(2, '0')}`;
+    };
+
     const dto: JalonUpdateRequest = {
       libelle: v.libelle,
-      datePrevue: v.datePrevue!.toISOString().slice(0, 10)
+      datePrevue: parseDateFr(v.datePrevue)
     };
     const idEdition = this.editingJalonId();
 

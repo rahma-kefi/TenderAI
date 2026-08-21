@@ -73,6 +73,14 @@ export const routes: Routes = [
         data: { roles: ['ADMIN'] },
         loadComponent: () => import('./pages/admin-demandes/admin-demandes.component').then(m => m.AdminDemandesComponent)
       },
+      {
+        // Route admin : gestion du profil capacitaire de l'entreprise
+        // (postes, employés, compétences, certificats, domaines)
+        // Ces données alimentent le service IA pour la matrice de conformité
+        path: 'admin/employes',
+        data: { roles: ['ADMIN'] },
+        loadComponent: () => import('./pages/admin-employes/admin-employes.component').then(m => m.AdminEmployesComponent)
+      },
       // Wildcard à l'intérieur du layout applicatif
       {
         path: '**',

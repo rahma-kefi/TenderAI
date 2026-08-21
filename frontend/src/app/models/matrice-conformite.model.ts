@@ -1,11 +1,9 @@
 export interface LigneMatrice {
-  categorie: string;
-  libelle: string;
+  exigence: string;
   niveau: string;
   conformite: string;
-  justification: string;
-  action_requise: string;
-  page_source: number;
+  preuve: string;
+  commentaire: string;
 }
 
 export interface MatriceConformite {

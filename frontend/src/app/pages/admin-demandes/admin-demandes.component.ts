@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
@@ -57,15 +58,15 @@ export class AdminDemandesComponent implements OnInit {
     this.charger();
   }
 
-  charger(): void {
+  async charger(): Promise<void> {
     this.loading = true;
-    this.demandeService.listerTout().subscribe({
-      next: (data) => { this.demandes = data; this.loading = false; },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger les demandes.' });
-        this.loading = false;
-      }
-    });
+    try {
+      this.demandes = await firstValueFrom(this.demandeService.listerTout());
+    } catch {
+      this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger les demandes.' });
+    } finally {
+      this.loading = false;
+    }
   }
 
   approuver(demande: DemandeInscriptionResponse): void {
@@ -100,7 +101,7 @@ export class AdminDemandesComponent implements OnInit {
     if (!this.demandeArejeter || !this.raisonRejet.trim()) return;
     this.rejetLoading = true;
 
-    this.demandeService.rejeter(this.demandeArejeter.idDemande, this.raisonRejet.trim()).subscribe({
+    this.demandeService.rejeter(this.demandeArejeter.idDemande, this.raisonRejet.trim()).pipe().subscribe({
       next: (updated) => {
         this.remplacerDemande(updated);
         this.dialogVisible = false;

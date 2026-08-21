@@ -56,13 +56,12 @@ public class Exigence {
     private Integer pageSource;
 
     @Column(name = "date_creation", nullable = false, updatable = false)
-    private LocalDateTime dateCreation ;
+    @Builder.Default
+    private LocalDateTime dateCreation = LocalDateTime.now();
 
     @Enumerated(EnumType.STRING)
     @Column(name = "statut_validation", nullable = false, length = 3)
     private StatutValidation statutValidation;
-
-
 
 
 }

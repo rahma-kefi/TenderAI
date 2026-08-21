@@ -1,0 +1,493 @@
+<p-toast />
+
+<div class="admin-page">
+  <!-- ══════════════════════════════════════════════════════════════
+       HERO HEADER (DARK BACKGROUND)
+  ════════════════════════════════════════════════════════════════ -->
+  <div class="hero-header-dark">
+    <div class="hero-inner">
+      <div class="hero-left">
+        <span class="hero-badge">
+          PROFIL ENTREPRISE
+        </span>
+        <h1 class="hero-title">Profil Capacitaire<br><span class="hero-title-accent">de l'Entreprise</span></h1>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       CONTENU PRINCIPAL (TABS OVERLAPPING HEADER)
+  ════════════════════════════════════════════════════════════════ -->
+  <div class="page-container">
+
+    <!-- ONGLETS PRINCIPAUX -->
+    <p-tabView styleClass="profil-tabs">
+
+      <!-- ─── ONGLET 1 : Postes & Employés ─────────────────────────────── -->
+      <p-tabPanel>
+        <ng-template pTemplate="header">
+          <span class="tab-label">Postes &amp; Employés</span>
+        </ng-template>
+
+        <div class="tab-grid">
+          <!-- Postes -->
+          <div class="data-card">
+            <div class="data-card-header">
+              <div class="data-card-title">
+                Postes disponibles
+                <span class="count-badge">{{ postes.length }}</span>
+              </div>
+              <button class="add-btn" (click)="afficherDialogPoste = true">
+                + Ajouter
+              </button>
+            </div>
+            <p-table [value]="postes" styleClass="profil-table" [loading]="loading">
+              <ng-template pTemplate="header">
+                <tr>
+                  <th>Intitulé du Poste</th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-p>
+                <tr>
+                  <td class="title-text">
+                    {{ p.intitule }}
+                  </td>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="emptymessage">
+                <tr><td>
+                  <div class="empty-state">
+                    <div class="empty-title">Aucun poste</div>
+                    <div class="empty-sub">Commencez par créer les postes de l'entreprise.</div>
+                  </div>
+                </td></tr>
+              </ng-template>
+            </p-table>
+          </div>
+
+          <!-- Employés -->
+          <div class="data-card">
+            <div class="data-card-header">
+              <div class="data-card-title">
+                Employés
+                <span class="count-badge">{{ employes.length }}</span>
+              </div>
+              <button class="add-btn" (click)="afficherDialogEmploye = true">
+                + Ajouter
+              </button>
+            </div>
+            <p-table [value]="employes" styleClass="profil-table" [loading]="loading">
+              <ng-template pTemplate="header">
+                <tr>
+                  <th>Collaborateur</th>
+                  <th>Poste</th>
+                  <th style="width:120px">Expérience</th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-e>
+                <tr>
+                  <td>
+                    <div class="employe-cell">
+                      <div class="avatar">
+                        {{ initiales(e.nom, e.prenom) }}
+                      </div>
+                      <span class="title-text">{{ e.nom }} {{ e.prenom }}</span>
+                    </div>
+                  </td>
+                  <td><span class="poste-chip">{{ intitulePoste(e.idPoste) }}</span></td>
+                  <td>
+                    <span class="exp-text" style="margin-left: 0;">{{ e.anneesExperience }} an(s)</span>
+                  </td>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="emptymessage">
+                <tr><td colspan="3">
+                  <div class="empty-state">
+                    <div class="empty-title">Aucun employé</div>
+                    <div class="empty-sub">Créez d'abord un poste, puis ajoutez des employés.</div>
+                  </div>
+                </td></tr>
+              </ng-template>
+            </p-table>
+          </div>
+        </div>
+      </p-tabPanel>
+
+      <!-- ─── ONGLET 2 : Compétences ────────────────────────────────────── -->
+      <p-tabPanel>
+        <ng-template pTemplate="header">
+          <span class="tab-label">Compétences</span>
+        </ng-template>
+
+        <div class="tab-grid">
+          <!-- Référentiel -->
+          <div class="data-card">
+            <div class="data-card-header">
+              <div class="data-card-title">
+                Référentiel
+                <span class="count-badge">{{ competences.length }}</span>
+              </div>
+              <button class="add-btn" (click)="afficherDialogCompetence = true">
+                + Nouvelle
+              </button>
+            </div>
+            <p-table [value]="competences" styleClass="profil-table" [loading]="loading">
+              <ng-template pTemplate="header">
+                <tr>
+                  <th>Nom</th>
+                  <th>Catégorie</th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-c>
+                <tr>
+                  <td class="title-text">{{ c.nom }}</td>
+                  <td><span class="cat-chip">{{ c.categorie?.libelle || '—' }}</span></td>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="emptymessage">
+                <tr><td colspan="2">
+                  <div class="empty-state">
+                    <div class="empty-title">Aucune compétence</div>
+                    <div class="empty-sub">Ajoutez les compétences maîtrisées par l'entreprise.</div>
+                  </div>
+                </td></tr>
+              </ng-template>
+            </p-table>
+          </div>
+
+          <!-- Liaisons -->
+          <div class="data-card">
+            <div class="data-card-header">
+              <div class="data-card-title">
+                Compétences par employé
+                <span class="count-badge">{{ employeCompetences.length }}</span>
+              </div>
+              <button class="add-btn" (click)="afficherDialogLienCompetence = true">
+                + Lier
+              </button>
+            </div>
+            <p-table [value]="employeCompetences" styleClass="profil-table" [loading]="loading">
+              <ng-template pTemplate="header">
+                <tr>
+                  <th>Employé</th>
+                  <th>Compétence</th>
+                  <th style="width:140px">Niveau</th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-lien>
+                <tr>
+                  <td class="title-text">{{ nomEmploye(lien.idEmploye) }}</td>
+                  <td>{{ nomCompetence(lien.idCompetence) }}</td>
+                  <td>
+                    <div class="niveau-bar">
+                      <div class="niveau-fill" [style.width.%]="lien.niveauMaitrise * 20"
+                           [class]="'niveau-' + lien.niveauMaitrise"></div>
+                    </div>
+                    <span class="niveau-label">{{ lien.niveauMaitrise }} / 5</span>
+                  </td>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="emptymessage">
+                <tr><td colspan="3">
+                  <div class="empty-state">
+                    <div class="empty-title">Aucune liaison</div>
+                    <div class="empty-sub">Associez des compétences aux employés pour enrichir le profil IA.</div>
+                  </div>
+                </td></tr>
+              </ng-template>
+            </p-table>
+          </div>
+        </div>
+      </p-tabPanel>
+
+      <!-- ─── ONGLET 3 : Certificats ────────────────────────────────────── -->
+      <p-tabPanel>
+        <ng-template pTemplate="header">
+          <span class="tab-label">Certificats</span>
+        </ng-template>
+
+        <div class="data-card full-width">
+          <div class="data-card-header">
+            <div class="data-card-title">
+              Certifications actives
+              <span class="count-badge">{{ certificats.length }}</span>
+            </div>
+            <button class="add-btn add-btn" (click)="afficherDialogCertificat = true">
+              + Ajouter
+            </button>
+          </div>
+          <p-table [value]="certificats" styleClass="profil-table" [loading]="loading" [paginator]="true" [rows]="10">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Collaborateur</th>
+                <th>Certification</th>
+                <th>Organisme</th>
+                <th style="width:140px">Expiration</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-c>
+              <tr>
+                <td>
+                  <div class="employe-cell">
+                    <div class="avatar avatar-sm">
+                      {{ initialesStr(nomEmploye(c.idEmploye)) }}
+                    </div>
+                    <span class="title-text">{{ nomEmploye(c.idEmploye) }}</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="cert-name">
+                    {{ c.nom }}
+                  </span>
+                </td>
+                <td><span class="org-chip">{{ c.organisme }}</span></td>
+                <td>
+                  <span *ngIf="c.dateExpiration" class="expiry-date"
+                        [class.expiry-soon]="isExpiringSoon(c.dateExpiration)">
+                    {{ c.dateExpiration | date:'dd/MM/yyyy' }}
+                  </span>
+                  <span *ngIf="!c.dateExpiration" class="permanent-badge">
+                    Permanent
+                  </span>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr><td colspan="4">
+                <div class="empty-state">
+                  <div class="empty-title">Aucun certificat</div>
+                  <div class="empty-sub">Ajoutez les certifications détenues par vos employés.</div>
+                </div>
+              </td></tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </p-tabPanel>
+
+      <!-- ─── ONGLET 4 : Domaines d'expertise ──────────────────────────── -->
+      <p-tabPanel>
+        <ng-template pTemplate="header">
+          <span class="tab-label">Domaines</span>
+        </ng-template>
+
+        <div class="data-card full-width">
+          <div class="data-card-header">
+            <div class="data-card-title">
+              Domaines métier de l'entreprise
+              <span class="count-badge">{{ domaines.length }}</span>
+            </div>
+            <button class="add-btn add-btn--teal" (click)="afficherDialogDomaine = true">
+              + Ajouter
+            </button>
+          </div>
+
+          <p-table [value]="domaines" styleClass="profil-table" [loading]="loading">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Domaine</th>
+                <th style="width:200px">Expérience</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-d>
+              <tr>
+                <td class="title-text">{{ d.nom }}</td>
+                <td>{{ d.anneesExperience }} an(s)</td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr><td colspan="2">
+                <div class="empty-state">
+                  <div class="empty-title">Aucun domaine</div>
+                  <div class="empty-sub">Définissez les domaines d'expertise (ex: Cybersécurité, IA, Cloud).</div>
+                </div>
+              </td></tr>
+            </ng-template>
+          </p-table>
+
+        </div>
+      </p-tabPanel>
+
+      <!-- ─── ONGLET 5 : Projets (Flux) ──────────────────────────── -->
+      <p-tabPanel>
+        <ng-template pTemplate="header">
+          <span class="tab-label">Projets</span>
+        </ng-template>
+
+        <div class="data-card full-width">
+          <div class="data-card-header">
+            <div class="data-card-title">
+              Projets / Missions des employés
+              <span class="count-badge">{{ projets.length }}</span>
+            </div>
+            <button class="add-btn add-btn--teal" (click)="afficherDialogProjet = true">
+              + Ajouter
+            </button>
+          </div>
+
+          <p-table [value]="projets" styleClass="profil-table" [loading]="loading">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Titre du projet</th>
+                <th>Employé affecté</th>
+                <th>Domaine d'expertise</th>
+                <th>Description</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-p>
+              <tr>
+                <td class="title-text">{{ p.titre }}</td>
+                <td>{{ nomEmploye(p.idEmploye) }}</td>
+                <td><span class="cat-chip">{{ nomDomaine(p.idDomaine) }}</span></td>
+                <td style="max-width:300px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  {{ p.description || '—' }}
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr><td colspan="4">
+                <div class="empty-state">
+                  <div class="empty-title">Aucun projet</div>
+                  <div class="empty-sub">Ajoutez les missions et projets sur lesquels vos employés ont travaillé.</div>
+                </div>
+              </td></tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </p-tabPanel>
+
+    </p-tabView>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     DIALOGUES DE CRÉATION
+════════════════════════════════════════════════════════════════ -->
+
+<!-- Dialog : Nouveau Poste -->
+<p-dialog header="Nouveau poste" [(visible)]="afficherDialogPoste" [modal]="true" [style]="{width:'420px'}" styleClass="profil-dialog">
+  <div class="dialog-form">
+    <label>Intitulé du poste <span class="req">*</span></label>
+    <input pInputText [(ngModel)]="nouveauPoste.intitule" placeholder="ex: Développeur Backend" class="w-full" />
+  </div>
+  <ng-template pTemplate="footer">
+    <button class="dlg-btn dlg-btn--cancel" (click)="afficherDialogPoste = false">Annuler</button>
+    <button class="dlg-btn dlg-btn--primary" (click)="soumettrePoste()">Créer le poste</button>
+  </ng-template>
+</p-dialog>
+
+<!-- Dialog : Nouvel Employé -->
+<p-dialog header="Ajouter un employé" [(visible)]="afficherDialogEmploye" [modal]="true" [style]="{width:'480px'}" styleClass="profil-dialog">
+  <div class="dialog-form">
+    <div class="form-row">
+      <div class="form-col">
+        <label>Nom <span class="req">*</span></label>
+        <input pInputText [(ngModel)]="nouvelEmploye.nom" placeholder="Nom" class="w-full" />
+      </div>
+      <div class="form-col">
+        <label>Prénom <span class="req">*</span></label>
+        <input pInputText [(ngModel)]="nouvelEmploye.prenom" placeholder="Prénom" class="w-full" />
+      </div>
+    </div>
+    <label>Poste <span class="req">*</span></label>
+    <p-dropdown [options]="postesOptions" [(ngModel)]="nouvelEmploye.idPoste"
+      placeholder="Choisir un poste" [style]="{width:'100%'}" appendTo="body" />
+    <label>Années d'expérience</label>
+    <p-inputNumber [(ngModel)]="nouvelEmploye.anneesExperience" [min]="0" [max]="50" [style]="{width:'100%'}" />
+  </div>
+  <ng-template pTemplate="footer">
+    <button class="dlg-btn dlg-btn--cancel" (click)="afficherDialogEmploye = false">Annuler</button>
+    <button class="dlg-btn dlg-btn--primary" (click)="soumettreEmploye()">Ajouter l'employé</button>
+  </ng-template>
+</p-dialog>
+
+<!-- Dialog : Nouvelle Compétence -->
+<p-dialog header="Nouvelle compétence" [(visible)]="afficherDialogCompetence" [modal]="true" [style]="{width:'420px'}" styleClass="profil-dialog">
+  <div class="dialog-form">
+    <label>Nom de la compétence <span class="req">*</span></label>
+    <input pInputText [(ngModel)]="nouvelleCompetence.nom" placeholder="ex: Java, Kubernetes, ISO 27001" class="w-full" />
+    <label>Catégorie <span class="req">*</span></label>
+    <p-dropdown [options]="categoriesOptions" [(ngModel)]="nouvelleCompetence.categorie"
+      placeholder="Sélectionner une catégorie" [style]="{width:'100%'}" appendTo="body" />
+  </div>
+  <ng-template pTemplate="footer">
+    <button class="dlg-btn dlg-btn--cancel" (click)="afficherDialogCompetence = false">Annuler</button>
+    <button class="dlg-btn dlg-btn--primary" (click)="soumettreCompetence()">Créer</button>
+  </ng-template>
+</p-dialog>
+
+<!-- Dialog : Nouveau Domaine -->
+<p-dialog header="Nouveau domaine d'expertise" [(visible)]="afficherDialogDomaine" [modal]="true" [style]="{width:'420px'}" styleClass="profil-dialog">
+  <div class="dialog-form">
+    <label>Nom du domaine <span class="req">*</span></label>
+    <input pInputText [(ngModel)]="nouveauDomaine.nom" placeholder="ex: Cybersécurité, Cloud, IA générative" class="w-full" />
+    <label>Années d'expérience dans ce domaine</label>
+    <p-inputNumber [(ngModel)]="nouveauDomaine.anneesExperience" [min]="0" [max]="50" [style]="{width:'100%'}" />
+  </div>
+  <ng-template pTemplate="footer">
+    <button class="dlg-btn dlg-btn--cancel" (click)="afficherDialogDomaine = false">Annuler</button>
+    <button class="dlg-btn dlg-btn--primary" (click)="soumettreDomaine()">Créer</button>
+  </ng-template>
+</p-dialog>
+
+<!-- Dialog : Nouveau Certificat -->
+<p-dialog header="Ajouter un certificat" [(visible)]="afficherDialogCertificat" [modal]="true" [style]="{width:'480px'}" styleClass="profil-dialog">
+  <div class="dialog-form">
+    <label>Employé <span class="req">*</span></label>
+    <p-dropdown [options]="employesOptions" [(ngModel)]="nouveauCertificat.idEmploye"
+      placeholder="Choisir un employé" [style]="{width:'100%'}" appendTo="body" />
+    <label>Nom du certificat <span class="req">*</span></label>
+    <input pInputText [(ngModel)]="nouveauCertificat.nom" placeholder="ex: AWS Certified Solutions Architect" class="w-full" />
+    <label>Organisme certificateur</label>
+    <input pInputText [(ngModel)]="nouveauCertificat.organisme" placeholder="ex: Amazon Web Services" class="w-full" />
+    <label>Date d'expiration (optionnel)</label>
+    <div style="display: grid; grid-template-columns: 1fr 2fr 1.5fr; gap: 0.75rem;">
+      <p-dropdown [options]="joursOptions" [(ngModel)]="dateExp.jour"
+        placeholder="Jour" [style]="{width:'100%'}" appendTo="body" />
+      <p-dropdown [options]="moisOptions" [(ngModel)]="dateExp.mois"
+        placeholder="Mois" [style]="{width:'100%'}" appendTo="body" />
+      <p-dropdown [options]="anneesOptions" [(ngModel)]="dateExp.annee"
+        placeholder="Année" [style]="{width:'100%'}" appendTo="body" />
+    </div>
+    <div style="font-size: 0.8rem; color: #94a3b8; margin-top: -0.5rem;">Laisser vide si le certificat est permanent</div>
+  </div>
+  <ng-template pTemplate="footer">
+    <button class="dlg-btn dlg-btn--cancel" (click)="afficherDialogCertificat = false">Annuler</button>
+    <button class="dlg-btn dlg-btn--primary" (click)="soumettreCertificat()">Ajouter</button>
+  </ng-template>
+</p-dialog>
+
+<!-- Dialog : Lier une compétence -->
+<p-dialog header="Lier une compétence à un employé" [(visible)]="afficherDialogLienCompetence" [modal]="true" [style]="{width:'480px'}" styleClass="profil-dialog">
+  <div class="dialog-form">
+    <label>Employé <span class="req">*</span></label>
+    <p-dropdown [options]="employesOptions" [(ngModel)]="nouveauLien.idEmploye"
+      placeholder="Choisir un employé" [style]="{width:'100%'}" appendTo="body" />
+    <label>Compétence <span class="req">*</span></label>
+    <p-dropdown [options]="competencesOptions" [(ngModel)]="nouveauLien.idCompetence"
+      placeholder="Choisir une compétence" [style]="{width:'100%'}" appendTo="body" />
+  </div>
+  <ng-template pTemplate="footer">
+    <button class="dlg-btn dlg-btn--cancel" (click)="afficherDialogLienCompetence = false">Annuler</button>
+    <button class="dlg-btn dlg-btn--primary" (click)="soumettreLienCompetence()">Enregistrer</button>
+  </ng-template>
+</p-dialog>
+
+<!-- Dialog : Nouveau Projet -->
+<p-dialog header="Ajouter un projet/mission" [(visible)]="afficherDialogProjet" [modal]="true" [style]="{width:'480px'}" styleClass="profil-dialog">
+  <div class="dialog-form">
+    <label>Employé affecté <span class="req">*</span></label>
+    <p-dropdown [options]="employesOptions" [(ngModel)]="nouveauProjet.idEmploye"
+      placeholder="Choisir un employé" [style]="{width:'100%'}" appendTo="body" />
+    <label>Titre du projet <span class="req">*</span></label>
+    <input pInputText [(ngModel)]="nouveauProjet.titre" placeholder="ex: Déploiement d'infrastructure Cloud" class="w-full" />
+    <label>Domaine d'expertise principal <span class="req">*</span></label>
+    <p-dropdown [options]="domainesOptions" [(ngModel)]="nouveauProjet.idDomaine"
+      placeholder="Choisir un domaine" [style]="{width:'100%'}" appendTo="body" />
+    <label>Description</label>
+    <textarea [(ngModel)]="nouveauProjet.description" rows="3" placeholder="Description de la mission..." style="width:100%; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.5rem; background: var(--bg-card); color: var(--text-primary);"></textarea>
+  </div>
+  <ng-template pTemplate="footer">
+    <button class="dlg-btn dlg-btn--cancel" (click)="afficherDialogProjet = false">Annuler</button>
+    <button class="dlg-btn dlg-btn--primary" (click)="soumettreProjet()">Ajouter</button>
+  </ng-template>
+</p-dialog>

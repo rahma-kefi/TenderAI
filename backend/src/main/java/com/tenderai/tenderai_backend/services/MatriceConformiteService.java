@@ -3,6 +3,8 @@ package com.tenderai.tenderai_backend.services;
 import com.tenderai.tenderai_backend.dto.LigneMatriceDto;
 import com.tenderai.tenderai_backend.dto.MatriceConformiteResponse;
 import com.tenderai.tenderai_backend.entities.AppelOffres;
+import com.tenderai.tenderai_backend.entities.Certificat;               // AJOUT : profil entreprise
+import com.tenderai.tenderai_backend.repositories.*;
 import com.tenderai.tenderai_backend.exception.ServiceIndisponibleException;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
@@ -25,6 +27,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class MatriceConformiteService {
@@ -36,12 +40,93 @@ public class MatriceConformiteService {
     private final AppelOffresService appelOffresService;
     private final com.tenderai.tenderai_backend.repositories.AppelOffresRepository appelOffresRepository;
     private final ObjectMapper objectMapper;
+    // AJOUT : sources du profil entreprise envoye au service IA pour ancrer la matrice
+    private final EmployeRepository employeRepository;
+    private final EmployeCompetenceRepository employeCompetenceRepository;
+    private final CertificatRepository certificatRepository;
+    private final DomaineCompetenceRepository domaineCompetenceRepository;
+    private final ProjetRepository projetRepository;
+    private final CertificatService certificatService;
 
-    public MatriceConformiteService(WebClient iaWebClient, AppelOffresService appelOffresService, com.tenderai.tenderai_backend.repositories.AppelOffresRepository appelOffresRepository, ObjectMapper objectMapper) {
+    public MatriceConformiteService(WebClient iaWebClient, AppelOffresService appelOffresService,
+                                    com.tenderai.tenderai_backend.repositories.AppelOffresRepository appelOffresRepository,
+                                    ObjectMapper objectMapper, EmployeRepository employeRepository,
+                                    EmployeCompetenceRepository employeCompetenceRepository,
+                                    CertificatRepository certificatRepository,
+                                    DomaineCompetenceRepository domaineCompetenceRepository,
+                                    ProjetRepository projetRepository, CertificatService certificatService) {
         this.iaWebClient = iaWebClient;
         this.appelOffresService = appelOffresService;
         this.appelOffresRepository = appelOffresRepository;
         this.objectMapper = objectMapper;
+        this.employeRepository = employeRepository;
+        this.employeCompetenceRepository = employeCompetenceRepository;
+        this.certificatRepository = certificatRepository;
+        this.domaineCompetenceRepository = domaineCompetenceRepository;
+        this.projetRepository = projetRepository;
+        this.certificatService = certificatService;
+    }
+
+
+    private String construireProfilEntreprise() {
+        // 1. Grouper les employés par l'intitulé de leur poste
+        List<com.tenderai.tenderai_backend.entities.Employe> tousLesEmployes = employeRepository.findAll();
+        Map<String, List<com.tenderai.tenderai_backend.entities.Employe>> employesParPoste = tousLesEmployes.stream()
+                .collect(java.util.stream.Collectors.groupingBy(e -> e.getPoste() != null ? e.getPoste().getIntitule() : "Non assigné"));
+
+        // 2. Construire une synthèse consolidée pour chaque poste
+        List<Map<String, Object>> syntheseParPoste = employesParPoste.entrySet().stream()
+                .map(entry -> {
+                    String poste = entry.getKey();
+                    List<com.tenderai.tenderai_backend.entities.Employe> employesDuPoste = entry.getValue();
+
+                    int effectifTotal = employesDuPoste.size();
+                    
+                    int maxExperience = employesDuPoste.stream()
+                            .mapToInt(e -> e.getAnneesExperience() != null ? e.getAnneesExperience() : 0)
+                            .max().orElse(0);
+
+                    java.util.Set<String> competencesUniques = new java.util.HashSet<>();
+                    java.util.Set<String> certificatsUniques = new java.util.HashSet<>();
+
+                    for (com.tenderai.tenderai_backend.entities.Employe e : employesDuPoste) {
+                        employeCompetenceRepository.findByIdEmploye(e.getIdEmploye()).forEach(ec -> 
+                            competencesUniques.add(ec.getCompetence().getNom() + " (niv " + ec.getNiveauMaitrise() + "/5)")
+                        );
+                        
+                        certificatRepository.findByIdEmploye(e.getIdEmploye()).stream()
+                            .filter(certificatService::estValide)
+                            .forEach(c -> certificatsUniques.add(c.getNom() + " - " + c.getOrganisme()));
+                    }
+
+                    return Map.of(
+                            "poste", poste,
+                            "effectif_disponible", effectifTotal,
+                            "experience_max_annees", maxExperience,
+                            "competences_couvertes", competencesUniques,
+                            "certifications_actives", certificatsUniques
+                    );
+                })
+                .toList();
+
+        // 3. Les domaines d'expertise restent inchangés car ils sont déjà synthétiques
+        List<Map<String, Object>> domaines = domaineCompetenceRepository.findAll().stream()
+                .map(d -> Map.of(
+                        "domaine", d.getNom(),
+                        "anneesExperience", d.getAnneesExperience(),
+                        "nombreProjets", projetRepository.countByIdDomaine(d.getIdDomaine())
+                ))
+                .toList();
+
+        try {
+            return objectMapper.writeValueAsString(Map.of(
+                    "capacite_ressources_humaines", syntheseParPoste, 
+                    "domaines_expertise_entreprise", domaines
+            ));
+        } catch (JsonProcessingException e) {
+            log.error("Erreur lors de la construction du profil entreprise", e);
+            return "{}";
+        }
     }
 
 
@@ -56,6 +141,7 @@ public class MatriceConformiteService {
         MultipartBodyBuilder bodyBuilder = new MultipartBodyBuilder();
         bodyBuilder.part("file", pdfBytes).filename("document.pdf").contentType(MediaType.APPLICATION_PDF);
         bodyBuilder.part("appel_offres_id", appelOffresId);
+        bodyBuilder.part("profil_entreprise", construireProfilEntreprise()); // AJOUT : ancrage sur les donnees reelles
 
         MatriceConformiteResponse response = iaWebClient.post()
                 .uri("/matrice-conformite")
@@ -179,7 +265,7 @@ public class MatriceConformiteService {
             headerStyle.setBorderLeft(BorderStyle.THIN);
             headerStyle.setBorderRight(BorderStyle.THIN);
 
-            String[] columns = {"Catégorie", "Exigence", "Niveau", "Conformité", "Justification", "Action Requise", "Page Source"};
+            String[] columns = {"Exigence", "Niveau", "Conformité", "Preuve", "Commentaire"};
             Row headerRow = sheet.createRow(2);
             headerRow.setHeightInPoints(24); //ligne d'en-tête plus haute pour la lisibilité
             for (int i = 0; i < columns.length; i++) {
@@ -259,26 +345,25 @@ public class MatriceConformiteService {
                 CellStyle styleRangee = estLignePaire ? styleAlt : styleBase;
 
                 // Cellules textuelles avec le style de rangée (alternance)
-                Cell c0 = row.createCell(0); c0.setCellValue(ligne.categorie());      c0.setCellStyle(styleRangee);
-                Cell c1 = row.createCell(1); c1.setCellValue(ligne.libelle());         c1.setCellStyle(styleRangee);
-                Cell c2 = row.createCell(2); c2.setCellValue(ligne.niveau());          c2.setCellStyle(styleRangee);
-                Cell c4 = row.createCell(4); c4.setCellValue(ligne.justification());   c4.setCellStyle(styleRangee);
-                Cell c5 = row.createCell(5); c5.setCellValue(ligne.action_requise());  c5.setCellStyle(styleRangee);
-                Cell c6 = row.createCell(6); c6.setCellValue(ligne.page_source());     c6.setCellStyle(styleRangee);
+                Cell c0 = row.createCell(0); c0.setCellValue(ligne.exigence());      c0.setCellStyle(styleRangee);
+                Cell c1 = row.createCell(1); c1.setCellValue(ligne.niveau());          c1.setCellStyle(styleRangee);
 
-                //Colonne "Conformité" (index 3) colorée selon la valeur
-                Cell c3 = row.createCell(3);
-                c3.setCellValue(ligne.conformite());
+                //Colonne "Conformité" (index 2) colorée selon la valeur
+                Cell c2 = row.createCell(2);
+                c2.setCellValue(ligne.conformite());
                 String val = ligne.conformite() != null ? ligne.conformite().toUpperCase() : "";
                 if (val.contains("NON")) {
-                    c3.setCellStyle(styleNonConforme); // rouge pastel
+                    c2.setCellStyle(styleNonConforme); // rouge pastel
                 } else if (val.contains("PARTIEL")) {
-                    c3.setCellStyle(stylePartiel);     // orange pastel
+                    c2.setCellStyle(stylePartiel);     // orange pastel
                 } else if (val.contains("CONFORME")) {
-                    c3.setCellStyle(styleConforme);    // vert pastel
+                    c2.setCellStyle(styleConforme);    // vert pastel
                 } else {
-                    c3.setCellStyle(styleRangee);      // style par défaut si valeur inconnue
+                    c2.setCellStyle(styleRangee);      // style par défaut si valeur inconnue
                 }
+                
+                Cell c3 = row.createCell(3); c3.setCellValue(ligne.preuve());   c3.setCellStyle(styleRangee);
+                Cell c4 = row.createCell(4); c4.setCellValue(ligne.commentaire());  c4.setCellStyle(styleRangee);
 
                 rowIdx++;
             }
@@ -288,13 +373,11 @@ public class MatriceConformiteService {
             // trop larges sur les textes longs (justification, action requise)
             // Largeurs en unités POI (1 unité ≈ 1/256 de caractère)
             int[] largeurs = {
-                5000,   // Catégorie
-                8000,   // Exigence
-                4000,   // Niveau
-                5000,   // Conformité
-                14000,  // Justification  — texte long, colonne large
-                12000,  // Action Requise — texte long, colonne large
-                3500    // Page Source
+                    12000,  // Exigence
+                    4000,   // Niveau
+                    5000,   // Conformité
+                    14000,  // Preuve
+                    14000   // Commentaire
             };
             for (int i = 0; i < largeurs.length; i++) {
                 sheet.setColumnWidth(i, largeurs[i]);

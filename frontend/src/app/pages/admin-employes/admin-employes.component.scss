@@ -1,0 +1,501 @@
+/* Styles spécifiques à la page Admin Profil Capacitaire - HYBRID THEME */
+
+.admin-page {
+  background-color: #f1f5f9; /* Slate 100 */
+  min-height: calc(100vh - 60px);
+  margin: -20px; /* Offset the default router padding */
+  padding-bottom: 4rem;
+  font-family: 'Inter', -apple-system, sans-serif;
+  color: #1e293b;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   HERO HEADER (DARK BACKGROUND)
+════════════════════════════════════════════════════════════════ */
+.hero-header-dark {
+  background: linear-gradient(135deg, #0f1f3d 0%, #1e293b 100%);
+  padding: 3rem 2rem 4.5rem; /* Ajusté sans sous-titre */
+  color: #ffffff;
+}
+
+.hero-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: #D7A9A4;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin-bottom: 1rem;
+}
+
+.hero-title {
+  font-size: 2.75rem;
+  font-weight: 600;
+  margin: 0;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.hero-title-accent {
+  color: #2dd4bf;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PAGE CONTENT (OVERLAPPING TABS)
+════════════════════════════════════════════════════════════════ */
+.page-container {
+  max-width: 1200px;
+  margin: -3rem auto 0; /* Remonte le contenu pour chevaucher proprement */
+  padding: 0 2rem;
+  position: relative;
+  z-index: 10;
+}
+
+/* Tabs Styling - Design Épuré (Type Vercel/Linear) */
+::ng-deep .profil-tabs .p-tabview-nav {
+  background: transparent;
+  border: none;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+  padding: 0;
+}
+
+::ng-deep .profil-tabs .p-tabview-nav li .p-tabview-nav-link {
+  background: transparent;
+  border: 1px solid transparent;
+  color: rgba(255, 255, 255, 0.6); /* Gris transparent */
+  border-radius: 9999px;
+  padding: 0.6rem 1.25rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+  box-shadow: none;
+}
+
+::ng-deep .profil-tabs .p-tabview-nav li:not(.p-highlight):not(.p-disabled):hover .p-tabview-nav-link {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+::ng-deep .profil-tabs .p-tabview-nav li.p-highlight .p-tabview-nav-link {
+  background: #f9f3f2; /* Fond Teal transparent */
+  color: #FFB6A0; /* Texte Teal clair */
+  border-color: #f9ccbe;
+}
+
+::ng-deep .profil-tabs .p-tabview-panels {
+  background: transparent;
+  padding: 0;
+}
+
+.tab-label i {
+  margin-right: 0.5rem;
+}
+
+/* Layout Grids */
+.tab-grid {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* Data Cards (White) */
+.data-card {
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+}
+.full-width {
+  width: 100%;
+}
+
+.data-card-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #ffffff;
+}
+
+.data-card-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #0f1f3d;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.section-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+
+.count-badge {
+  background: #f1f5f9;
+  color: #475569;
+  padding: 0.15rem 0.6rem;
+  border-radius: 1rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* Buttons */
+.add-btn {
+  background: #e6f7f6;
+  color: #0d9488;
+  border: 1px solid #ccf0eb;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.add-btn:hover {
+  background: #ccf0eb;
+}
+
+
+
+/* Tables */
+::ng-deep .profil-table .p-datatable-wrapper {
+  border-radius: 0 0 16px 16px;
+}
+::ng-deep .profil-table .p-datatable-header {
+  background: transparent;
+  border: none;
+}
+::ng-deep .profil-table .p-datatable-thead > tr > th {
+  background: #f8fafc;
+  color: #475569;
+  border: none;
+  border-bottom: 1px solid #e2e8f0;
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 1rem 1.5rem;
+}
+::ng-deep .profil-table .p-datatable-tbody > tr > td {
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
+  color: #334155;
+  padding: 1.25rem 1.5rem;
+}
+::ng-deep .profil-table .p-datatable-tbody > tr {
+  transition: background 0.2s;
+}
+::ng-deep .profil-table .p-datatable-tbody > tr:hover {
+  background: #f8fafc;
+}
+::ng-deep .profil-table .p-paginator {
+  background: #ffffff;
+  border: none;
+  border-top: 1px solid #e2e8f0;
+  border-radius: 0 0 16px 16px;
+}
+::ng-deep .profil-table .p-paginator .p-paginator-page, 
+::ng-deep .profil-table .p-paginator .p-paginator-next, 
+::ng-deep .profil-table .p-paginator .p-paginator-prev, 
+::ng-deep .profil-table .p-paginator .p-paginator-first, 
+::ng-deep .profil-table .p-paginator .p-paginator-last {
+  color: #64748b;
+  border-radius: 50%;
+}
+::ng-deep .profil-table .p-paginator .p-paginator-page.p-highlight {
+  background: #f1f5f9;
+  color: #0f1f3d;
+  font-weight: 600;
+}
+
+/* Table Elements */
+.id-pill {
+  background: #f1f5f9;
+  color: #64748b;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  font-family: monospace;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.title-text {
+  font-weight: 600;
+  color: #0f1f3d;
+}
+
+.employe-cell {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.avatar {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, #0c1a2e, #1e3a5f);
+  color: white; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  flex-shrink: 0;
+}
+.avatar-sm {
+  width: 30px; height: 30px;
+  background: linear-gradient(135deg, #0c1a2e, #1e3a5f);
+  color: white; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700;
+  flex-shrink: 0;
+}
+
+.poste-chip {
+  background: #e0f2fe;
+  color: #0369a1;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid #bae6fd;
+}
+.cat-chip {
+  background: #f1f5f9;
+  color: #475569;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.cat-langage { background: #dbeafe; color: #1e3a8a; border: 1px solid #bfdbfe; }
+.cat-framework { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+.cat-norme { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+
+.exp-text { font-size: 0.85rem; color: #64748b; font-weight: 600; }
+
+.niveau-bar {
+  width: 80px;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 3px;
+  margin-bottom: 0.35rem;
+  overflow: hidden;
+}
+.niveau-fill {
+  height: 100%;
+  border-radius: 3px;
+}
+.niveau-1, .niveau-2 { background: #ef4444; }
+.niveau-3 { background: #eab308; }
+.niveau-4, .niveau-5 { background: #059669; }
+.niveau-label { font-size: 0.75rem; color: #64748b; font-weight: 600; }
+
+.cert-name {
+  font-weight: 600;
+  color: #0f1f3d;
+}
+.org-chip {
+  color: #475569;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.expiry-date {
+  color: #475569;
+  font-size: 0.9rem;
+}
+.expiry-date.expiry-soon {
+  color: #ef4444;
+  font-weight: 600;
+}
+.permanent-badge {
+  background: #d1fae5;
+  color: #065f46;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Empty States */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 1rem;
+  text-align: center;
+}
+.empty-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f1f3d;
+  margin-bottom: 0.5rem;
+}
+.empty-sub {
+  color: #64748b;
+  font-size: 0.95rem;
+  max-width: 280px;
+}
+
+/* Dialog Customization */
+::ng-deep .profil-dialog .p-dialog-header {
+  background: #0f1f3d;
+  color: white;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 1.5rem;
+}
+::ng-deep .profil-dialog .p-dialog-header .p-dialog-title {
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+
+::ng-deep .profil-dialog .p-dialog-content {
+  background: #ffffff;
+  color: #334155;
+  padding: 1.5rem;
+}
+::ng-deep .profil-dialog .p-dialog-footer {
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+::ng-deep .profil-dialog .p-dialog-header-close {
+  color: #64748b;
+}
+::ng-deep .profil-dialog .p-dialog-header-close:hover {
+  color: #0f1f3d;
+}
+
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.dialog-form label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 0.25rem;
+  display: block;
+}
+.dialog-form .req { color: #ef4444; }
+
+.form-row {
+  display: flex;
+  gap: 1rem;
+}
+.form-col {
+  flex: 1;
+}
+
+::ng-deep .dialog-form .p-inputtext,
+::ng-deep .dialog-form .p-inputnumber-input,
+::ng-deep .dialog-form .p-calendar .p-inputtext {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #1e293b !important;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  width: 100%;
+}
+::ng-deep .dialog-form .p-inputtext:focus,
+::ng-deep .dialog-form .p-inputtext.p-focus {
+  border-color: #059669 !important;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.15) !important;
+}
+
+/* Dropdown: styler le conteneur, pas l'input interne */
+::ng-deep .dialog-form .p-dropdown {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 8px !important;
+  width: 100% !important;
+  box-shadow: none !important;
+  height: 48px;
+  display: flex;
+  align-items: center;
+}
+::ng-deep .dialog-form .p-dropdown:not(.p-disabled):hover {
+  border-color: #94a3b8 !important;
+}
+::ng-deep .dialog-form .p-dropdown.p-focus {
+  border-color: #14b8a6 !important;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.15) !important;
+}
+/* Supprimer le style de l'input interne qui crée le double-border */
+::ng-deep .dialog-form .p-dropdown .p-inputtext {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 0.75rem !important;
+  color: #1e293b !important;
+  font-size: 0.95rem;
+}
+::ng-deep .dialog-form .p-dropdown-label {
+  padding: 0 0.75rem;
+  color: #1e293b;
+  font-size: 0.95rem;
+  line-height: 48px;
+}
+::ng-deep .dialog-form .p-dropdown .p-dropdown-trigger {
+  color: #64748b;
+}
+::ng-deep .p-dropdown-panel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #1e293b;
+  box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+  border-radius: 8px;
+  margin-top: 4px;
+}
+::ng-deep .p-dropdown-panel .p-dropdown-item {
+  color: #334155;
+  padding: 0.75rem 1rem;
+}
+
+::ng-deep .p-dropdown-panel .p-dropdown-item.p-highlight {
+  background: #e6f7f6;
+  color: #0d9488;
+}
+
+.dlg-btn {
+  padding: 0.75rem 1.25rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+}
+.dlg-btn--cancel {
+  background: transparent;
+  color: #64748b;
+}
+.dlg-btn--cancel:hover { color: #0f1f3d; }
+.dlg-btn--primary {
+  background: #0f1f3d;
+  color: #fff;
+}
+.dlg-btn--gold {
+  background: #f59e0b;
+  color: #fff;
+}
