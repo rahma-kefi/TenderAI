@@ -1,0 +1,93 @@
+<div class="page-container">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <div>
+      <h1 class="header-title">Journal d'Activités</h1>
+      <p class="header-subtitle">Historique chronologique des actions sur la plateforme</p>
+    </div>
+  </div>
+
+  <!-- STATS CARDS -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-icon icon-upload"><i class="pi pi-upload"></i></div>
+      <div>
+        <div class="stat-value">{{ stats.televersements }}</div>
+        <div class="stat-label">Téléversements</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon icon-ia" style="background: #fef9c3; color: #854d0e;"><i class="pi pi-bolt"></i></div>
+      <div>
+        <div class="stat-value">{{ stats.extractions }}</div>
+        <div class="stat-label">Extractions IA</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon icon-valid"><i class="pi pi-table"></i></div>
+      <div>
+        <div class="stat-value">{{ stats.matrices }}</div>
+        <div class="stat-label">Matrices Générées</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon icon-user"><i class="pi pi-user-plus"></i></div>
+      <div>
+        <div class="stat-value">{{ stats.inscriptions }}</div>
+        <div class="stat-label">Nouvelles Inscriptions</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-card">
+    <p-table [value]="events" [loading]="loading" [paginator]="true" [rows]="20"
+      styleClass="activity-table" responsiveLayout="scroll">
+
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="width: 220px; text-align: center;">Action</th>
+          <th>Titre / Entité Ciblée</th>
+          <th style="width: 180px; text-align: center;">Utilisateur</th>
+          <th style="width: 160px; text-align: center;">Date &amp; Heure</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-event>
+        <tr class="activity-row">
+          <td style="text-align: center;">
+            <div class="type-badge"
+              [style.background]="getActionStyle(event.action).bg"
+              [style.color]="getActionStyle(event.action).color">
+              <i [class]="getActionStyle(event.action).icon"></i>
+              <span>{{ getActionStyle(event.action).label }}</span>
+            </div>
+          </td>
+          <td>
+            <span class="titre-cell">{{ event.nomEntite }}</span>
+          </td>
+          <td style="text-align: center;">
+            <div class="user-cell">
+              <div class="user-avatar">{{ getInitials(event.utilisateur) }}</div>
+              <span class="user-name">{{ event.utilisateur }}</span>
+            </div>
+          </td>
+          <td class="date-cell" style="text-align: center;">
+            <span class="date-day">{{ event.dateAction | date:'dd/MM/yyyy' }}</span>
+            <span class="date-time">{{ event.dateAction | date:'HH:mm:ss' }}</span>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="4" class="empty-cell">
+            <i class="pi pi-history"></i>
+            <p>Aucune activité enregistrée.</p>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

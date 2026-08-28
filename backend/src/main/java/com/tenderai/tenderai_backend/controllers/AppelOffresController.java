@@ -63,6 +63,12 @@ public class AppelOffresController {
         return ResponseEntity.status(HttpStatus.CREATED).body(reponse);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/{id}/valider")
+    public AppelOffresResponse valider(@PathVariable("id") Long id, Authentication auth){
+        return appelOffresService.valider(auth, id);
+    }
+
     @PreAuthorize("hasAnyRole('CHEF_PROJET','ADMIN','COMMERCIAL')")
     @GetMapping("/{id}/document")
     public ResponseEntity<byte[]> telechargerDocument(@PathVariable Long id,Authentication auth) {

@@ -3,7 +3,9 @@ package com.tenderai.tenderai_backend.services;
 import com.tenderai.tenderai_backend.dto.LigneMatriceDto;
 import com.tenderai.tenderai_backend.dto.MatriceConformiteResponse;
 import com.tenderai.tenderai_backend.entities.AppelOffres;
-import com.tenderai.tenderai_backend.entities.Certificat;               // AJOUT : profil entreprise
+import com.tenderai.tenderai_backend.entities.Certificat;
+import com.tenderai.tenderai_backend.entities.Employe;
+import com.tenderai.tenderai_backend.entities.ProjetEntreprise;
 import com.tenderai.tenderai_backend.repositories.*;
 import com.tenderai.tenderai_backend.exception.ServiceIndisponibleException;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
@@ -40,13 +42,14 @@ public class MatriceConformiteService {
     private final AppelOffresService appelOffresService;
     private final com.tenderai.tenderai_backend.repositories.AppelOffresRepository appelOffresRepository;
     private final ObjectMapper objectMapper;
-    // AJOUT : sources du profil entreprise envoye au service IA pour ancrer la matrice
     private final EmployeRepository employeRepository;
     private final EmployeCompetenceRepository employeCompetenceRepository;
     private final CertificatRepository certificatRepository;
     private final DomaineCompetenceRepository domaineCompetenceRepository;
     private final ProjetRepository projetRepository;
+    private final ProjetEntrepriseRepository projetEntrepriseRepository;
     private final CertificatService certificatService;
+    private final AuditService auditService;
 
     public MatriceConformiteService(WebClient iaWebClient, AppelOffresService appelOffresService,
                                     com.tenderai.tenderai_backend.repositories.AppelOffresRepository appelOffresRepository,
@@ -54,7 +57,9 @@ public class MatriceConformiteService {
                                     EmployeCompetenceRepository employeCompetenceRepository,
                                     CertificatRepository certificatRepository,
                                     DomaineCompetenceRepository domaineCompetenceRepository,
-                                    ProjetRepository projetRepository, CertificatService certificatService) {
+                                    ProjetRepository projetRepository,
+                                    ProjetEntrepriseRepository projetEntrepriseRepository,
+                                    CertificatService certificatService, AuditService auditService) {
         this.iaWebClient = iaWebClient;
         this.appelOffresService = appelOffresService;
         this.appelOffresRepository = appelOffresRepository;
@@ -64,13 +69,15 @@ public class MatriceConformiteService {
         this.certificatRepository = certificatRepository;
         this.domaineCompetenceRepository = domaineCompetenceRepository;
         this.projetRepository = projetRepository;
+        this.projetEntrepriseRepository = projetEntrepriseRepository;
         this.certificatService = certificatService;
+        this.auditService = auditService;
     }
 
 
     private String construireProfilEntreprise() {
         // 1. Grouper les employés par l'intitulé de leur poste
-        List<com.tenderai.tenderai_backend.entities.Employe> tousLesEmployes = employeRepository.findAll();
+        List<Employe> tousLesEmployes = employeRepository.findAll();
         Map<String, List<com.tenderai.tenderai_backend.entities.Employe>> employesParPoste = tousLesEmployes.stream()
                 .collect(java.util.stream.Collectors.groupingBy(e -> e.getPoste() != null ? e.getPoste().getIntitule() : "Non assigné"));
 
@@ -89,7 +96,7 @@ public class MatriceConformiteService {
                     java.util.Set<String> competencesUniques = new java.util.HashSet<>();
                     java.util.Set<String> certificatsUniques = new java.util.HashSet<>();
 
-                    for (com.tenderai.tenderai_backend.entities.Employe e : employesDuPoste) {
+                    for (Employe e : employesDuPoste) {
                         employeCompetenceRepository.findByIdEmploye(e.getIdEmploye()).forEach(ec -> 
                             competencesUniques.add(ec.getCompetence().getNom() + " (niv " + ec.getNiveauMaitrise() + "/5)")
                         );
@@ -99,7 +106,7 @@ public class MatriceConformiteService {
                             .forEach(c -> certificatsUniques.add(c.getNom() + " - " + c.getOrganisme()));
                     }
 
-                    return Map.of(
+                    return Map.<String, Object>of(
                             "poste", poste,
                             "effectif_disponible", effectifTotal,
                             "experience_max_annees", maxExperience,
@@ -109,19 +116,47 @@ public class MatriceConformiteService {
                 })
                 .toList();
 
-        // 3. Les domaines d'expertise restent inchangés car ils sont déjà synthétiques
+        // 3. Domaines d'expertise avec comptage des projets réels de l'entreprise
         List<Map<String, Object>> domaines = domaineCompetenceRepository.findAll().stream()
-                .map(d -> Map.of(
+                .map(d -> Map.<String, Object>of(
                         "domaine", d.getNom(),
                         "anneesExperience", d.getAnneesExperience(),
-                        "nombreProjets", projetRepository.countByIdDomaine(d.getIdDomaine())
+                        "nombreProjets", projetRepository.countByIdDomaine(d.getIdDomaine()),
+                        "nombreProjetsEntreprise", projetEntrepriseRepository.countByIdDomaine(d.getIdDomaine())
                 ))
+                .toList();
+
+        // 4. Projets réalisés par l'entreprise avec leur équipe et compétences
+        List<Map<String, Object>> projetsRealises = projetEntrepriseRepository.findAllWithEmployesAndDomaine()
+                .stream()
+                .map(pe -> {
+                    String nomDomaine = pe.getDomaine() != null ? pe.getDomaine().getNom() : "Non spécifié";
+
+                    java.util.Set<String> competencesEquipe = new java.util.HashSet<>();
+                    if (pe.getEmployes() != null) {
+                        for (Employe emp : pe.getEmployes()) {
+                            employeCompetenceRepository.findByIdEmploye(emp.getIdEmploye())
+                                    .forEach(ec -> competencesEquipe.add(
+                                            ec.getCompetence().getNom() + " (niv " + ec.getNiveauMaitrise() + "/5)"
+                                    ));
+                        }
+                    }
+
+                    return Map.<String, Object>of(
+                            "titre", pe.getTitre() != null ? pe.getTitre() : "",
+                            "domaine", nomDomaine,
+                            "description", pe.getDescription() != null ? pe.getDescription() : "",
+                            "taille_equipe", pe.getEmployes() != null ? pe.getEmployes().size() : 0,
+                            "competences_equipe", competencesEquipe
+                    );
+                })
                 .toList();
 
         try {
             return objectMapper.writeValueAsString(Map.of(
-                    "capacite_ressources_humaines", syntheseParPoste, 
-                    "domaines_expertise_entreprise", domaines
+                    "capacite_ressources_humaines", syntheseParPoste,
+                    "domaines_expertise_entreprise", domaines,
+                    "projets_realises", projetsRealises
             ));
         } catch (JsonProcessingException e) {
             log.error("Erreur lors de la construction du profil entreprise", e);
@@ -170,6 +205,7 @@ public class MatriceConformiteService {
 
         appelOffresRepository.save(ao);
 
+        auditService.enregistrer(ao.getTitre(),appelOffresId,"GENERATION_MATRICE",null,null,null);
         log.info("[Matrice] Génération et sauvegarde (JSON + Excel) terminées pour AO id={} : score {}%",
                 appelOffresId, response.scoreConformite());
         return response;

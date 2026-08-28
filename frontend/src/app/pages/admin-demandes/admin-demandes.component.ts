@@ -15,6 +15,7 @@ import { MessageService } from 'primeng/api';
 import { DemandeInscriptionService } from '../../services/demande-inscription.service';
 import { DemandeInscriptionResponse } from '../../models/demande-inscription.model';
 import { CountByStatutValPipe } from '../../pipes/count-by-statut-val.pipe';
+import { ChartModule } from 'primeng/chart';
 
 @Component({
   selector: 'app-admin-demandes',
@@ -29,7 +30,8 @@ import { CountByStatutValPipe } from '../../pipes/count-by-statut-val.pipe';
     DialogModule,
     TooltipModule,
     InputTextareaModule,
-    CountByStatutValPipe
+    CountByStatutValPipe,
+    ChartModule
   ],
   providers: [MessageService],
   templateUrl: './admin-demandes.component.html',
@@ -44,6 +46,14 @@ export class AdminDemandesComponent implements OnInit {
   demandeArejeter: DemandeInscriptionResponse | null = null;
   raisonRejet = '';
   rejetLoading = false;
+
+  // Charts
+  statutChartData: any;
+  statutChartOptions: any;
+  roleChartData: any;
+  roleChartOptions: any;
+  inscriptionsChartData: any;
+  inscriptionsChartOptions: any;
 
   // Dialog voir raison
   raisonDialogVisible = false;
@@ -62,6 +72,7 @@ export class AdminDemandesComponent implements OnInit {
     this.loading = true;
     try {
       this.demandes = await firstValueFrom(this.demandeService.listerTout());
+      this.updateChartsData();
     } catch {
       this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger les demandes.' });
     } finally {
@@ -73,10 +84,11 @@ export class AdminDemandesComponent implements OnInit {
     this.demandeService.approuver(demande.idDemande).pipe().subscribe({
       next: (updated) => {
         this.remplacerDemande(updated);
+        this.updateChartsData();
         this.messageService.add({
           severity: 'success',
           summary: 'Compte créé',
-          detail: `Le compte de ${demande.prenom} ${demande.nom} a été créé. Un email a été envoyé à ${demande.email}.`
+          detail: `Le compte de ${demande.prenom} ${demande.nom} a été créé.`
         });
       },
       error: (err) => {
@@ -104,6 +116,7 @@ export class AdminDemandesComponent implements OnInit {
     this.demandeService.rejeter(this.demandeArejeter.idDemande, this.raisonRejet.trim()).pipe().subscribe({
       next: (updated) => {
         this.remplacerDemande(updated);
+        this.updateChartsData();
         this.dialogVisible = false;
         this.rejetLoading = false;
         this.messageService.add({
@@ -125,6 +138,75 @@ export class AdminDemandesComponent implements OnInit {
     const idx = this.demandes.findIndex(d => d.idDemande === updated.idDemande);
     if (idx !== -1) this.demandes[idx] = updated;
     this.demandes = [...this.demandes]; // déclenche la détection de changement
+  }
+
+  updateChartsData() {
+    const countVal = this.demandes.filter(d => d.statutValidation === 'VAL').length;
+    const countAtt = this.demandes.filter(d => d.statutValidation === 'ATT').length;
+    const countRej = this.demandes.filter(d => d.statutValidation === 'REJ').length;
+
+    this.statutChartData = {
+      labels: ['Validées', 'En attente', 'Rejetées'],
+      datasets: [{
+        data: [countVal, countAtt, countRej],
+        backgroundColor: ['#059669', '#ea580c', '#dc2626'],
+        hoverBackgroundColor: ['#047857', '#c2410c', '#b91c1c'],
+        borderWidth: 4,
+        borderColor: '#ffffff'
+      }]
+    };
+
+    this.statutChartOptions = {
+      plugins: { 
+        legend: { 
+          position: 'bottom', 
+          labels: { 
+            usePointStyle: true,
+            pointStyle: 'circle',
+            boxWidth: 8,
+            color: '#0f172a', 
+            font: { family: 'Inter', size: 13, weight: '600' },
+            padding: 24
+          } 
+        } 
+      },
+      cutout: '70%',
+      layout: { padding: 10 },
+      responsive: true,
+      maintainAspectRatio: false
+    };
+
+    const countChef = this.demandes.filter(d => d.role === 'CHEF_PROJET').length;
+    const countCom = this.demandes.filter(d => d.role === 'COMMERCIAL').length;
+
+    this.roleChartData = {
+      labels: ['Chef de Projet', 'Commercial'],
+      datasets: [{
+        label: 'Demandes par rôle',
+        data: [countChef, countCom],
+        backgroundColor: ['#1B3A9A', '#0f1f3d'],
+        borderRadius: 4,
+        barThickness: 35
+      }]
+    };
+
+    this.roleChartOptions = {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { 
+          ticks: { color: '#475569', font: { family: 'Inter', size: 12, weight: '600' } }, 
+          grid: { display: false },
+          border: { display: true, color: '#e2e8f0' }
+        },
+        y: { 
+          ticks: { color: '#475569', stepSize: 1, font: { family: 'Inter', size: 12 } }, 
+          grid: { color: '#f1f5f9', drawBorder: false },
+          border: { display: false }
+        }
+      },
+      responsive: true,
+      maintainAspectRatio: false
+    };
   }
 
   getStatutSeverity(statut: string): 'success' | 'warning' | 'danger' | 'secondary' {

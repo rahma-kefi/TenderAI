@@ -8,7 +8,8 @@ import java.util.List;
 
 public interface AuditRepository extends JpaRepository<Audit,Long> {
     //historique complet d'une ligne precise
-    List<Audit> findByNomEntiteAndIdEntiteOrderByDateActionDesc(String nomEntite,Long idEntite);
+    List<Audit> findByNomEntiteAndIdEntiteOrderByDateActionDesc(String nomEntite, Long idEntite);
 
-
+    // Tous les audits triés du plus récent au plus ancien
+    List<Audit> findAllByOrderByDateActionDesc();
 }

@@ -6,5 +6,6 @@ public record CertificatRequest(
         Long idEmploye,
         String nom,
         String organisme,
+        String reference,
         LocalDate dateExpiration
 ) {}

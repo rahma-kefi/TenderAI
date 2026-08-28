@@ -7,7 +7,7 @@ import { FormBuilder, ReactiveFormsModule, FormsModule, Validators } from '@angu
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, take } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 
 import { TableModule } from 'primeng/table';
@@ -90,6 +90,7 @@ export class AppelOffresDetailComponent implements OnInit {
   });
 
   chargementMatrice = signal(false);
+  validationAoEnCours = signal(false);
   //contient la matrice affichée (qu'elle vienne de la BDD ou d'une génération IA) */
   matriceData = signal<MatriceConformite | null>(null);
   //true si la matrice a déjà été générée et persistée en base de données.
@@ -337,7 +338,7 @@ export class AppelOffresDetailComponent implements OnInit {
 
   lancerExtraction(): void {
     this.chargementExtractionLocal.set(true);
-    this.aoService.extraire(this.idAppelOffres).pipe().subscribe({
+    this.aoService.extraire(this.idAppelOffres).pipe(take(1)).subscribe({
       next: (res) => {
         this.chargementExtractionLocal.set(false);
         this.messageService.add({
@@ -345,8 +346,6 @@ export class AppelOffresDetailComponent implements OnInit {
           summary: 'Extraction lancée',
           detail: `L'analyse du document est en cours...`
         });
-        // On met le statut à "ENC" directement sans attendre le backend
-        // (évite la condition de course où chargerAppelOffres() arrive trop tôt)
         const current = this.appelOffres();
         if (current) {
           this.appelOffres.set({ ...current, statut: 'ENC' });
@@ -403,6 +402,31 @@ export class AppelOffresDetailComponent implements OnInit {
   }
 
   
+  validerAO(): void {
+    const ao = this.appelOffres();
+    if (!ao || ao.statut !== 'ANA') return;
+    this.validationAoEnCours.set(true);
+    this.aoService.validerAppelOffres(this.idAppelOffres).subscribe({
+      next: (aoMisAJour) => {
+        this.appelOffres.set(aoMisAJour);
+        this.validationAoEnCours.set(false);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'AO validé',
+          detail: "L'appel d'offres a été validé avec succès."
+        });
+      },
+      error: (e: HttpErrorResponse) => {
+        this.validationAoEnCours.set(false);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erreur de validation',
+          detail: e.error?.message ?? e.message
+        });
+      }
+    });
+  }
+
   exporterMatriceExcel(): void {
     // Vérification préalable : la matrice doit exister en mémoire (et donc en BDD)
     if (!this.matriceData()) {

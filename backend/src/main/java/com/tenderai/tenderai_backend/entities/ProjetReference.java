@@ -11,8 +11,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Table(name="projet")
-public class Projet {
+@Table(name="projet_reference")
+public class ProjetReference {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -31,7 +31,7 @@ public class Projet {
     private Long idDomaine;
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "idDomaine",referencedColumnName = "id_domaine", nullable = false,insertable = false,updatable = false)
-    private DomaineCompetence domaine;
+    private Domaine domaine;
 
     @Column(name="description",columnDefinition = "TEXT")
     private String description;

@@ -35,6 +35,18 @@ public class Certificat {
     @Column(name="organisme", nullable = false)
     private String organisme;
 
+    @Column(name="reference_certificat")
+    private String reference;
+
+    @Column(name="document_certificat",nullable = false)
+    private byte[] contenuDocument;
+
+    @Column(name="nom_document_original",nullable = false)
+    private String nomDocument;
+
+    @Column(name="document_type",nullable = false)
+    private String documentType;
+
     @Column(name="date_expiration")
     private LocalDate dateExpiration;
 

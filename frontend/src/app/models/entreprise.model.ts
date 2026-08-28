@@ -27,6 +27,9 @@ export interface Certificat {
   nom: string;
   organisme: string;
   dateExpiration: string | null; // ISO date string ou null si pas d'expiration
+  reference?: string;
+  nomFichier?: string;    // nom du fichier original
+  documentType?: string; // content-type (ex: application/pdf)
 }
 
 export interface EmployeCompetence {
@@ -44,6 +47,24 @@ export interface Projet {
   description: string;
 }
 
+/** Représentation allégée d'un membre d'équipe retournée dans ProjetEntreprise */
+export interface EmployeSimple {
+  idEmploye: number;
+  nom: string;
+  prenom: string;
+}
+
+/** Projet réalisé par l'entreprise avec son équipe associée */
+export interface ProjetEntreprise {
+  idProjetEntreprise: number;
+  titre: string;
+  description: string;
+  idDomaine: number;
+  nomDomaine: string;
+  equipe: EmployeSimple[];
+}
+
+// ─── Requêtes (Request) ─────────────────────────────────────────────────────
 
 export interface PosteRequest {
   intitule: string;
@@ -64,6 +85,7 @@ export interface CertificatRequest {
   nom: string;
   organisme: string;
   dateExpiration: string | null;
+  reference?: string;
 }
 
 export interface EmployeCompetenceRequest {
@@ -77,4 +99,12 @@ export interface ProjetRequest {
   titre: string;
   idDomaine: number;
   description: string;
+}
+
+/** Requête de création d'un projet entreprise avec liste multi-sélection de l'équipe */
+export interface ProjetEntrepriseRequest {
+  titre: string;
+  description: string;
+  idDomaine: number;
+  idEmployes: number[];
 }

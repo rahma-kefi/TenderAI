@@ -72,4 +72,8 @@ export class AppelOffresService {
       responseType: 'blob' as 'blob'
     });
   }
+
+  validerAppelOffres(id:Number):Observable<AppelOffres>{
+    return this.http.post<AppelOffres>(`${this.apiUrl}/${id}/valider`, {});
+  }
 }

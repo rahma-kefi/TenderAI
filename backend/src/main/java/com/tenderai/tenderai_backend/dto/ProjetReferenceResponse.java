@@ -1,6 +1,6 @@
 package com.tenderai.tenderai_backend.dto;
 
-public record ProjetResponse(
+public record ProjetReferenceResponse(
         Long idprojet,
         Long idEmploye,
         String titre,

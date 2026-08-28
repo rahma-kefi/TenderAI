@@ -4,6 +4,7 @@ import com.tenderai.tenderai_backend.dto.ExigenceExtraiteDto;
 import com.tenderai.tenderai_backend.dto.ExtractionIaResponse;
 import com.tenderai.tenderai_backend.dto.JalonExtraitDto;
 import com.tenderai.tenderai_backend.dto.LotsExtraitDto;
+import com.tenderai.tenderai_backend.entities.AppelOffres;
 import com.tenderai.tenderai_backend.entities.Niveau;
 import com.tenderai.tenderai_backend.entities.TypeExigence;
 import com.tenderai.tenderai_backend.enums.StatutTraitement;
@@ -50,13 +51,14 @@ public class ExtractionIaService {
     private final TypeExigenceRepository typeExigenceRepository;
     private final NiveauRepository niveauRepository;
     private final LotService lotService;
+    private final AuditService auditService;
 
     public ExtractionIaService(WebClient iaWebClient,
                                ExigenceService exigenceService,
                                JalonService jalonService,
                                AppelOffresService appelOffresService,
                                TypeExigenceRepository typeExigenceRepository,
-                               NiveauRepository niveauRepository, LotService lotService) {
+                               NiveauRepository niveauRepository, LotService lotService, AuditService auditService) {
         this.iaWebClient = iaWebClient;
         this.exigenceService = exigenceService;
         this.jalonService = jalonService;
@@ -64,6 +66,7 @@ public class ExtractionIaService {
         this.typeExigenceRepository = typeExigenceRepository;
         this.niveauRepository = niveauRepository;
         this.lotService = lotService;
+        this.auditService = auditService;
     }
 
     /**
@@ -159,6 +162,8 @@ public class ExtractionIaService {
 
         // 6. Passage en statut ANA (Analysé)
         appelOffresService.changerStatut(appelOffresId, StatutTraitement.ANA, null);
+        AppelOffres ao= appelOffresService.getOuLeve(appelOffresId);
+        auditService.enregistrer(ao.getTitre(),appelOffresId,"EXTRACTION_IA",null,null,null);
         log.info("[IA] Extraction terminée pour AO id={} : {} exigences, {} jalons créés",
                 appelOffresId, exigencesCreees, jalonsCreees);
 

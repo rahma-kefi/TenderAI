@@ -4,29 +4,68 @@
 
   <!-- ══════════════════ HEADER ══════════════════ -->
   <div class="page-header">
-    <div class="header-left">
-      <h1 class="page-title">
-        Demandes d'inscription
-      </h1>
-      <p class="page-subtitle">Gérez les demandes d'accès à la plateforme TenderAI</p>
-    </div>
-
-    <div class="header-stats">
-      <div class="stat-pill stat-att">
-        <span class="stat-count">{{ demandes | countByStatutVal:'ATT' }}</span>
-        <span class="stat-label">En attente</span>
-      </div>
-      <div class="stat-pill stat-val">
-        <span class="stat-count">{{ demandes | countByStatutVal:'VAL' }}</span>
-        <span class="stat-label">Validées</span>
-      </div>
-      <div class="stat-pill stat-rej">
-        <span class="stat-count">{{ demandes | countByStatutVal:'REJ' }}</span>
-        <span class="stat-label">Rejetées</span>
+    <div class="header-inner">
+      <div>
+        <div class="header-eyebrow">
+          <span class="header-badge">Administration</span>
+        </div>
+        <h1 class="header-title">Demandes d'inscription</h1>
+        <p class="header-subtitle">Gérez les demandes d'accès à la plateforme TenderAI</p>
       </div>
     </div>
   </div>
 
+  <!-- ===== CONTENT WRAPPER ===== -->
+  <div class="page-content">
+
+  <!-- ===== DASHBOARD GRID ===== -->
+  <div class="dashboard-grid" *ngIf="demandes.length > 0">
+
+    <!-- KPI Cards -->
+    <div class="dash-card dash-card-total" style="border-radius: 10%;">
+      <span class="dash-card-title">Total</span>
+      <div class="dash-card-sub">Demandes reçues</div>
+      <div class="dash-card-value">{{ demandes.length }}</div>
+    </div>
+    <div class="dash-card dash-card-att" style="border-radius: 10%;">
+      <span class="dash-card-title">En Attente</span>
+      <div class="dash-card-sub">Nécessitent une action</div>
+      <div class="dash-card-value">{{ demandes | countByStatutVal:'ATT' }}</div>
+    </div>
+    <div class="dash-card dash-card-val" style="border-radius: 10%;">
+      <span class="dash-card-title">Validées</span>
+      <div class="dash-card-sub">Comptes créés</div>
+      <div class="dash-card-value">{{ demandes | countByStatutVal:'VAL' }}</div>
+    </div>
+
+    <!-- Doughnut -->
+    <div class="dash-card" style="grid-column: span 1;">
+      <span class="dash-card-title">Répartition Statuts</span>
+      <div style="height: 180px; position: relative; display: flex; align-items: center; justify-content: center; margin-top: 1rem;">
+        <div style="position: absolute; text-align: center;">
+          <div style="font-size: 1.8rem; font-weight: 800; color: #1D3A5F; line-height:1;">{{ (demandes | countByStatutVal:'ATT') }}</div>
+          <div style="font-size: 0.7rem; color: #94a3b8; font-weight: 600;">En attente</div>
+        </div>
+        <p-chart type="doughnut" [data]="statutChartData" [options]="statutChartOptions" width="100%" height="180px"></p-chart>
+      </div>
+      <div style="display: flex; justify-content: center; gap: 1rem; margin-top: 1.5rem;">
+        <div style="display: flex; align-items: center; gap: 0.35rem;"><span style="width:10px;height:10px;background:#00A693;display:inline-block;"></span><span style="font-size:0.72rem;color:#64748b;">Validées</span></div>
+        <div style="display: flex; align-items: center; gap: 0.35rem;"><span style="width:10px;height:10px;background:#FF7F50;display:inline-block;"></span><span style="font-size:0.72rem;color:#64748b;">Attente</span></div>
+        <div style="display: flex; align-items: center; gap: 0.35rem;"><span style="width:10px;height:10px;background:#DC143C;display:inline-block;"></span><span style="font-size:0.72rem;color:#64748b;">Rejetées</span></div>
+      </div>
+    </div>
+
+    <!-- Bar Chart Rôles -->
+    <div class="dash-card" style="grid-column: span 2;">
+      <span class="dash-card-title">Volume par Rôle</span>
+      <div style="height: 220px; margin-top: 1rem;">
+        <p-chart type="bar" [data]="roleChartData" [options]="roleChartOptions" width="100%" height="220px"></p-chart>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="p-table-title" > Demandes d'inscription</div>
   <!-- ══════════════════ TABLE ══════════════════ -->
   <div class="table-card">
     <p-table
@@ -139,6 +178,8 @@
       </ng-template>
     </p-table>
   </div>
+
+  </div><!-- /page-content -->
 
 </div>
 

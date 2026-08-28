@@ -58,6 +58,24 @@
       </button>
     </div>
   </div>
+  <!-- Bouton de validation AO : réservé à l'ADMIN, actif uniquement si statut = ANA -->
+  <div *ngIf="isAdmin()">
+    <div class="detail-header-actions">
+      <button
+        class="action-btn action-btn--validate-ao"
+        [disabled]="ao.statut !== 'ANA' || validationAoEnCours()"
+        [title]="ao.statut !== 'ANA' ? (ao.statut === 'VLD' ? 'Cet appel d\'offres est déjà validé' : 'Validation disponible uniquement au statut Analysé') : 'Valider cet appel offres'"
+        (click)="validerAO()">
+        @if (validationAoEnCours()) {
+          <i class="pi pi-spin pi-spinner" style="font-size: 0.9rem;"></i>
+        }
+        @else if (ao.statut === 'VLD') {
+          <i class="pi pi-check" style="font-size: 0.9rem;"></i>
+        }
+        <span>{{ validationAoEnCours() ? 'Validation...' : (ao.statut === 'VLD' ? 'Validé' : "Valider l'AO") }}</span>
+      </button>
+    </div>
+  </div>
 </div>
 </div>
 }

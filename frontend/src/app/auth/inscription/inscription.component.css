@@ -133,7 +133,7 @@
 }
 
 .form-input:hover { border-color: #94a3b8; }
-.form-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+.form-input:focus { border-color: #0b234a; box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
 
 /* Dropdown rôle */
 ::ng-deep .role-dropdown {
@@ -149,7 +149,7 @@
   transition: all 0.2s ease;
 }
 ::ng-deep .role-dropdown .p-dropdown:hover { border-color: #94a3b8; }
-::ng-deep .role-dropdown .p-dropdown.p-focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+::ng-deep .role-dropdown .p-dropdown.p-focus { border-color: #0b234a; box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
 ::ng-deep .role-dropdown .p-dropdown-label { line-height: 44px; padding: 0 14px; color: #0f172a; }
 
 /* Validation */
@@ -178,7 +178,7 @@
 .submit-btn {
   width: 100%; height: 48px;
   border: none; border-radius: 12px;
-  background: #0c1a2e !important;
+  background: #15294a !important;
   color: #ffffff;
   font-family: 'Inter', sans-serif;
   font-size: 15px; font-weight: 600;
@@ -187,7 +187,7 @@
   transition: all 0.2s;
 }
 .submit-btn:hover:not(:disabled) {
-  background: #15294a !important;
+  background: #0c1a2e !important;
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(12,26,46,0.2);
 }

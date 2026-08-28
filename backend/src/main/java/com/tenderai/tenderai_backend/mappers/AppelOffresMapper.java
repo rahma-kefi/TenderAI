@@ -9,7 +9,7 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring")
 public interface AppelOffresMapper {
 
-    AppelOffresResponse toRespone(AppelOffres appelOffres);
+    AppelOffresResponse toResponse(AppelOffres appelOffres);
 
     // AppelOffresCreationRequest ne porte que les champs saisis dans le formulaire
     @Mapping(target = "idAppelOffres",ignore = true)

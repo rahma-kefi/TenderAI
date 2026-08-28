@@ -12,7 +12,7 @@ body {
   font-size: 14px;
 }
 
-/* Global PrimeNG Overlay Styles (for appendTo="body") */
+/* Global PrimeNG Overlay Styles */
 .p-dropdown-panel {
   background: white !important;
   border: 1px solid #e2e8f0 !important;
@@ -20,6 +20,7 @@ body {
   box-shadow: 0 8px 24px rgba(15, 31, 61, 0.15) !important;
   z-index: 10000 !important;
 }
+
 
 .p-dropdown-panel .p-dropdown-items {
   padding: 0.5rem 0 !important;
@@ -39,7 +40,7 @@ body {
 
 .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
   background: #eff6ff !important;
-  color: #1d4ed8 !important;
+  color: #0b234a !important;
   font-weight: 600 !important;
 }
 
@@ -61,7 +62,6 @@ body {
   border-left: 4px solid transparent !important;
 }
 
-/* Supprime l'icône (✓ / ✗) affichée par PrimeNG dans chaque toast */
 .p-toast .p-toast-message-icon {
   display: none !important;
 }
@@ -94,7 +94,7 @@ body {
 
 /* Succès */
 .p-toast .p-toast-message.p-toast-message-success {
-  background: #f0fdf4 !important;
+  background: #d1f4de;
   border-left-color: #16a34a !important;
 }
 .p-toast .p-toast-message.p-toast-message-success .p-toast-summary,
@@ -123,7 +123,6 @@ body {
 
 /* Info */
 .p-toast .p-toast-message.p-toast-message-info {
-  background: #eff6ff !important;
   border-left-color: #0f1f3d !important;
 }
 .p-toast .p-toast-message.p-toast-message-info .p-toast-summary,

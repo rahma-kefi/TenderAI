@@ -7,6 +7,7 @@ import com.tenderai.tenderai_backend.entities.AppelOffres;
 import com.tenderai.tenderai_backend.enums.StatutTraitement;
 import com.tenderai.tenderai_backend.exception.RessourceIntrouvableException;
 import com.tenderai.tenderai_backend.exception.AccesInterditException;
+import com.tenderai.tenderai_backend.exception.TransitionInvalideException;
 import com.tenderai.tenderai_backend.mappers.AppelOffresMapper;
 import com.tenderai.tenderai_backend.repositories.AppelOffresRepository;
 import com.tenderai.tenderai_backend.services.common.KeycloakUtils;
@@ -36,15 +37,17 @@ public class AppelOffresService {
     private final AppelOffresMapper appelOffresMapper;
     private final KeycloakUtils keycloakUtils;
     private final RestClient authServiceRestClient;
+    private final AuditService auditService;
 
     public AppelOffresService(AppelOffresRepository appelOffresRepository,
                               AppelOffresMapper appelOffresMapper,
                               KeycloakUtils keycloakUtils,
-                              @Qualifier("authServiceRestClient") RestClient authServiceRestClient) {
+                              @Qualifier("authServiceRestClient") RestClient authServiceRestClient, AuditService auditService) {
         this.appelOffresRepository = appelOffresRepository;
         this.appelOffresMapper = appelOffresMapper;
         this.keycloakUtils = keycloakUtils;
         this.authServiceRestClient = authServiceRestClient;
+        this.auditService = auditService;
     }
 
     public AppelOffresResponse creer(AppelOffresCreationRequest requete, MultipartFile fichier, Authentication auth) {
@@ -82,7 +85,8 @@ public class AppelOffresService {
         AppelOffres sauvegarde = appelOffresRepository.save(appelOffres);
         log.info("Appel d'offres créé : id={}, référence={} , créePar={} , traitePar={}", sauvegarde.getIdAppelOffres(), sauvegarde.getReference(),
                 sauvegarde.getCreePar(), sauvegarde.getTraitePar());
-        return appelOffresMapper.toRespone(sauvegarde);
+        auditService.enregistrer(sauvegarde.getTitre(), sauvegarde.getIdAppelOffres(), "TELEVERSEMENT",null,null,null);
+        return appelOffresMapper.toResponse(sauvegarde);
     }
 
     //Seul l'admin peut voir toute la liste des AO avec le username du créateur
@@ -91,7 +95,7 @@ public class AppelOffresService {
         if (keycloakUtils.hasRole(auth, "ADMIN")) {
             return appelOffresRepository.findAll().stream()
                     .map(ao -> {
-                        AppelOffresResponse base = appelOffresMapper.toRespone(ao);
+                        AppelOffresResponse base = appelOffresMapper.toResponse(ao);
                         // Résolution UUID → username via auth-service
                         String usernameCree = resolverUsername(ao.getCreePar());
                         String usernameTraite = resolverUsername(ao.getTraitePar());
@@ -114,17 +118,17 @@ public class AppelOffresService {
         }
         if(keycloakUtils.hasRole(auth,"COMMERCIAL")){
             return appelOffresRepository.findByCreePar(keycloakUtils.idKeycloak(auth))
-                    .stream().map(appelOffresMapper::toRespone).toList();
+                    .stream().map(appelOffresMapper::toResponse).toList();
         }
         return appelOffresRepository.findByCreeParOrTraitePar(keycloakUtils.idKeycloak(auth), keycloakUtils.idKeycloak(auth))
-                .stream().map(appelOffresMapper::toRespone).toList();
+                .stream().map(appelOffresMapper::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
     public AppelOffresResponse obtenir(Authentication auth,Long id) {
         AppelOffres ao= getOuLeve(id);
         verifierProprietaire(ao,auth);
-        AppelOffresResponse base = appelOffresMapper.toRespone(ao);
+        AppelOffresResponse base = appelOffresMapper.toResponse(ao);
         if (keycloakUtils.hasRole(auth, "ADMIN")) {
             String usernameCree   = resolverUsername(ao.getCreePar());
             String usernameTraite = resolverUsername(ao.getTraitePar());
@@ -144,6 +148,23 @@ public class AppelOffresService {
             );
         }
         return base;
+    }
+
+    public AppelOffresResponse valider(Authentication auth, Long idAppelOffres){
+        AppelOffres ao=getOuLeve(idAppelOffres);
+        exigerStatut(ao,StatutTraitement.ANA,"VALIDER");
+        StatutTraitement ancien=ao.getStatut();
+        ao.setStatut(StatutTraitement.VLD);
+        AppelOffres sauvegarde=appelOffresRepository.save(ao);
+        auditService.enregistrer(ao.getTitre(),idAppelOffres,"VALIDER","STATUT",ancien.name(),sauvegarde.getStatut().name());
+        return appelOffresMapper.toResponse(sauvegarde);
+    }
+
+    public void exigerStatut(AppelOffres ao, StatutTraitement statutAttendu,String action){
+        if(ao.getStatut() != statutAttendu){
+            throw new TransitionInvalideException("Impossible de"+action+" un appel d'offre " +
+                    "dont le statut est"+ao.getStatut());
+        }
     }
 
     @Transactional(readOnly = true)
@@ -181,7 +202,7 @@ public class AppelOffresService {
         ao.setStatut(nouveauStatut);
         AppelOffres sauvegarde = appelOffresRepository.save(ao);
         log.info("AO id={} : statut {} → {}", id, ancienStatut, nouveauStatut);
-        return appelOffresMapper.toRespone(sauvegarde);
+        return appelOffresMapper.toResponse(sauvegarde);
     }
 
     public void verifierProprietaire(AppelOffres ao, Authentication auth) {

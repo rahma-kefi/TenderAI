@@ -1,0 +1,255 @@
+.page-container {
+  padding: 2rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.75rem;
+}
+
+.header-title {
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 0.25rem 0;
+}
+
+.header-subtitle {
+  color: #64748b;
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+/* ── Stats row ── */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.stat-card {
+  background: white;
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+}
+
+.stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.icon-total  { background: #eff6ff; color: #3b82f6; }
+.icon-upload { background: #f0f9ff; color: #0ea5e9; }
+.icon-valid  { background: #f0fdf4; color: #16a34a; }
+.icon-user   { background: #faf5ff; color: #9333ea; }
+
+.stat-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 0.8rem;
+  color: #64748b;
+  margin-top: 0.2rem;
+}
+
+/* ── Table card ── */
+.table-card {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+  overflow: hidden;
+}
+
+/* ── Row styles ── */
+.activity-row:hover {
+  background-color: #f8fafc !important;
+}
+
+.titre-cell {
+  color: #334155;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+/* ── Type badge ── */
+.type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.type-TELEVERSE { background: #e0f2fe; color: #0369a1; }
+.type-VALIDE    { background: #dcfce7; color: #15803d; }
+.type-ANALYSE   { background: #f2e5e2; color: #c97f77; }
+
+/* ── Reference / Entity chip ── */
+.ref-chip, .entity-chip {
+  display: inline-block;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-family: monospace;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+}
+
+.old-value {
+  color: #dc2626;
+  font-size: 0.85rem;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.new-value {
+  color: #16a34a;
+  font-size: 0.85rem;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── User cell ── */
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.user-avatar {
+  width: 30px;
+  height: 30px;
+  background: #e2e8f0;
+  color: #475569;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.user-name {
+  font-size: 0.875rem;
+  color: #475569;
+}
+
+/* ── Date cell ── */
+.date-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.date-day {
+  font-size: 0.875rem;
+  color: #334155;
+  font-weight: 500;
+}
+
+.date-time {
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+/* ── Empty state ── */
+.empty-cell {
+  text-align: center;
+  padding: 3rem !important;
+  color: #94a3b8;
+}
+
+.empty-cell i {
+  font-size: 2.5rem;
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+/* ── Table header ── */
+::ng-deep .activity-table .p-datatable-thead > tr > th {
+  background: #f8fafc !important;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #64748b;
+  padding: 0.75rem 1rem !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+::ng-deep .activity-table .p-datatable-tbody > tr > td {
+  padding: 0.8rem 1rem !important;
+  vertical-align: middle !important;
+  border-color: #f1f5f9 !important;
+}
+
+/* Réduire la hauteur globale et le padding de la barre de pagination */
+::ng-deep .p-paginator {
+    padding: 0.25rem 0.5rem !important;
+}
+
+/* Réduire la taille des boutons de numéros de page */
+::ng-deep .p-paginator .p-paginator-pages .p-paginator-page {
+    min-width: 2rem !important;
+    height: 2rem !important;
+    font-size: 0.85rem !important;
+    color:#1e293b;
+}
+
+/* Réduire la taille des icônes de navigation */
+::ng-deep .p-paginator .p-link {
+    min-width: 2rem !important;
+    height: 2rem !important;
+}
+
+/* ===== RESPONSIVE ===== */
+
+@media (max-width: 1200px) {
+  .page-container { padding: 1.5rem; }
+}
+
+@media (max-width: 900px) {
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .page-header { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+}
+
+@media (max-width: 600px) {
+  .page-container { padding: 1rem; }
+  .stats-row { grid-template-columns: 1fr; }
+  .page-header { margin-bottom: 1rem; }
+  .header-title { font-size: 1.3rem; }
+  .stat-card { padding: 1rem; }
+  /* Masquer les colonnes moins importantes sur mobile */
+  ::ng-deep .activity-table .p-datatable-thead > tr > th:nth-child(n+4),
+  ::ng-deep .activity-table .p-datatable-tbody > tr > td:nth-child(n+4) {
+    display: none;
+  }
+}

@@ -9,22 +9,17 @@ import {
   Certificat, CertificatRequest,
   EmployeCompetence, EmployeCompetenceRequest,
   CategorieCompetence,
-  Projet, ProjetRequest
+  Projet, ProjetRequest,
+  ProjetEntreprise, ProjetEntrepriseRequest
 } from '../models/entreprise.model';
 import { EmployeRequest, EmployeResponse } from '../models/Employe.model';
 
-/**
- * Service Angular regroupant tous les appels HTTP liés aux données de l'entreprise :
- * postes, compétences, domaines, certificats, employés et leurs liaisons.
- * Ces données sont utilisées par le backend pour construire le profil capacitaire
- * envoyé au service IA lors de la génération de la matrice de conformité.
- */
+
 @Injectable({ providedIn: 'root' })
 export class EntrepriseService {
   private http = inject(HttpClient);
   private base = environment.apiBaseUrl;
 
-  // ─── Postes ────────────────────────────────────────────────────────────────
 
   listerPostes(): Observable<Poste[]> {
     return this.http.get<Poste[]>(`${this.base}/poste/`);
@@ -34,7 +29,6 @@ export class EntrepriseService {
     return this.http.post<Poste>(`${this.base}/poste/`, req);
   }
 
-  // ─── Compétences ───────────────────────────────────────────────────────────
 
   listerCompetences(): Observable<Competence[]> {
     return this.http.get<Competence[]>(`${this.base}/competence/`);
@@ -44,13 +38,11 @@ export class EntrepriseService {
     return this.http.post<Competence>(`${this.base}/competence/`, req);
   }
 
-  // ─── Catégories de compétences ─────────────────────────────────────────────
 
   listerCategoriesCompetence(): Observable<CategorieCompetence[]> {
     return this.http.get<CategorieCompetence[]>(`${this.base}/categorie_competence/`);
   }
 
-  // ─── Domaines de compétence ────────────────────────────────────────────────
 
   listerDomaines(): Observable<DomaineCompetence[]> {
     return this.http.get<DomaineCompetence[]>(`${this.base}/domaine_competence/`);
@@ -60,7 +52,6 @@ export class EntrepriseService {
     return this.http.post<DomaineCompetence>(`${this.base}/domaine_competence/`, req);
   }
 
-  // ─── Employés ──────────────────────────────────────────────────────────────
 
   listerEmployes(): Observable<EmployeResponse[]> {
     return this.http.get<EmployeResponse[]>(`${this.base}/employe/`);
@@ -70,7 +61,6 @@ export class EntrepriseService {
     return this.http.post<EmployeResponse>(`${this.base}/employe/`, req);
   }
 
-  // ─── Compétences d'un employé ──────────────────────────────────────────────
 
   listerEmployeCompetences(): Observable<EmployeCompetence[]> {
     return this.http.get<EmployeCompetence[]>(`${this.base}/employe_competence/`);
@@ -80,17 +70,25 @@ export class EntrepriseService {
     return this.http.post<EmployeCompetence>(`${this.base}/employe_competence/`, req);
   }
 
-  // ─── Certificats ───────────────────────────────────────────────────────────
 
   listerCertificats(): Observable<Certificat[]> {
     return this.http.get<Certificat[]>(`${this.base}/certificat/`);
   }
 
-  creerCertificat(req: CertificatRequest): Observable<Certificat> {
-    return this.http.post<Certificat>(`${this.base}/certificat/`, req);
+  creerCertificat(req: CertificatRequest, fichier: File): Observable<Certificat> {
+    const formData = new FormData();
+    // Partie JSON — le backend lit @RequestPart("donnees")
+    const blob = new Blob([JSON.stringify(req)], { type: 'application/json' });
+    formData.append('donnees', blob);
+    // Partie fichier — le backend lit @RequestPart("fichier")
+    formData.append('fichier', fichier, fichier.name);
+    return this.http.post<Certificat>(`${this.base}/certificat/`, formData);
   }
 
-  // ─── Projets ───────────────────────────────────────────────────────────────
+  telechargerDocument(idCertificat: number): Observable<Blob> {
+    return this.http.get(`${this.base}/certificat/${idCertificat}/document`, { responseType: 'blob' });
+  }
+
 
   listerProjets(): Observable<Projet[]> {
     return this.http.get<Projet[]>(`${this.base}/projet/`);
@@ -98,5 +96,14 @@ export class EntrepriseService {
 
   creerProjet(req: ProjetRequest): Observable<Projet> {
     return this.http.post<Projet>(`${this.base}/projet/`, req);
+  }
+
+
+  listerProjetsEntreprise(): Observable<ProjetEntreprise[]> {
+    return this.http.get<ProjetEntreprise[]>(`${this.base}/projet-entreprise/`);
+  }
+
+  creerProjetEntreprise(req: ProjetEntrepriseRequest): Observable<ProjetEntreprise> {
+    return this.http.post<ProjetEntreprise>(`${this.base}/projet-entreprise/`, req);
   }
 }

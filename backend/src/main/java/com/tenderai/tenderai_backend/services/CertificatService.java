@@ -6,7 +6,10 @@ import com.tenderai.tenderai_backend.entities.Certificat;
 import com.tenderai.tenderai_backend.mappers.CertificatMapper;
 import com.tenderai.tenderai_backend.repositories.CertificatRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -24,8 +27,17 @@ public class CertificatService {
         return certificat.getDateExpiration()==null || !certificat.getDateExpiration().isBefore(LocalDate.now());
     }
 
-    public CertificatResponse creer(CertificatRequest req) {
+    public CertificatResponse creer(CertificatRequest req, MultipartFile fichier) {
+        byte[] contenu;
+        try{
+            contenu= fichier.getBytes();
+        }catch(IOException e){
+            throw new UncheckedIOException("Lecture du fichier téléversé impossible", e);
+        }
         Certificat c = mapper.toEntity(req);
+        c.setContenuDocument(contenu);
+        c.setDocumentType(fichier.getContentType());
+        c.setNomDocument(fichier.getOriginalFilename());
         c = certificatRepository.save(c);
         return mapper.toResponse(c);
     }

@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { firstValueFrom, take } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { TableModule } from 'primeng/table';
@@ -14,9 +14,10 @@ import { TabViewModule } from 'primeng/tabview';
 import { DropdownModule } from 'primeng/dropdown';
 import { CalendarModule } from 'primeng/calendar';
 import { InputNumberModule } from 'primeng/inputnumber';
+import { MultiSelectModule } from 'primeng/multiselect';
 
 import { EntrepriseService } from '../../services/entreprise.service';
-import { Poste, Competence, DomaineCompetence, Certificat, EmployeCompetence, CategorieCompetence, Projet } from '../../models/entreprise.model';
+import { Poste, Competence, DomaineCompetence, Certificat, EmployeCompetence, CategorieCompetence, Projet, ProjetEntreprise } from '../../models/entreprise.model';
 import { EmployeResponse } from '../../models/Employe.model';
 
 @Component({
@@ -25,6 +26,7 @@ import { EmployeResponse } from '../../models/Employe.model';
   imports: [
     CommonModule,
     FormsModule,
+    ReactiveFormsModule,
     TableModule,
     ButtonModule,
     DialogModule,
@@ -36,6 +38,7 @@ import { EmployeResponse } from '../../models/Employe.model';
     DropdownModule,
     CalendarModule,
     InputNumberModule,
+    MultiSelectModule,
   ],
   providers: [MessageService],
   templateUrl: './admin-employes.component.html',
@@ -51,7 +54,11 @@ export class AdminEmployesComponent implements OnInit {
   employeCompetences: EmployeCompetence[] = [];
   categories: CategorieCompetence[] = [];
   projets: Projet[] = [];
+  projetsEntreprise: ProjetEntreprise[] = [];
 
+  selectedFile: File | null = null;
+  isDragging = false;
+  uploadProgress = 0;
   loading = true;
 
   afficherDialogPoste = false;
@@ -61,14 +68,20 @@ export class AdminEmployesComponent implements OnInit {
   afficherDialogCertificat = false;
   afficherDialogLienCompetence = false;
   afficherDialogProjet = false;
+  afficherDialogProjetEntreprise = false;
 
-  nouveauPoste = { intitule: '' };
-  nouvelEmploye = { nom: '', prenom: '', idPoste: null as number | null, anneesExperience: 0 };
-  nouvelleCompetence = { nom: '', categorie: '' };
-  nouveauDomaine = { nom: '', anneesExperience: 0 };
-  nouveauCertificat = { idEmploye: null as number | null, nom: '', organisme: '', dateExpiration: null as Date | null };
-  nouveauLien = { idEmploye: null as number | null, idCompetence: null as number | null, niveauMaitrise: 1 };
-  nouveauProjet = { idEmploye: null as number | null, titre: '', idDomaine: null as number | null, description: '' };
+  expandedPostes: { [key: string]: boolean } = {};
+  expandedCompetences: { [key: string]: boolean } = {};
+  expandedRowsPE: { [key: string]: boolean } = {};
+
+  posteForm!: FormGroup;
+  employeForm!: FormGroup;
+  competenceForm!: FormGroup;
+  domaineForm!: FormGroup;
+  certificatForm!: FormGroup;
+  lienCompetenceForm!: FormGroup;
+  projetForm!: FormGroup;
+  projetEntrepriseForm!: FormGroup;
   
   domainesOptions: { label: string; value: number }[] = [];
 
@@ -103,8 +116,80 @@ export class AdminEmployesComponent implements OnInit {
 
   constructor(
     private entrepriseService: EntrepriseService,
-    private messageService: MessageService
-  ) {}
+    private messageService: MessageService,
+    private fb: FormBuilder
+  ) {
+    this.initForms();
+  }
+
+  initForms(): void {
+    this.posteForm = this.fb.group({
+      intitule: ['', [Validators.required, Validators.pattern(/.*\S.*/)]]
+    });
+
+    this.employeForm = this.fb.group({
+      nom: ['', [Validators.required, Validators.pattern(/.*\S.*/)]],
+      prenom: ['', [Validators.required, Validators.pattern(/.*\S.*/)]],
+      idPoste: [null, Validators.required],
+      anneesExperience: [0, [Validators.min(0)]]
+    });
+
+    this.competenceForm = this.fb.group({
+      nom: ['', [Validators.required, Validators.pattern(/.*\S.*/)]],
+      categorie: ['', Validators.required]
+    });
+
+    this.domaineForm = this.fb.group({
+      nom: ['', [Validators.required, Validators.pattern(/.*\S.*/)]],
+      anneesExperience: [0, [Validators.min(0)]]
+    });
+
+    this.certificatForm = this.fb.group({
+      idEmploye: [null, Validators.required],
+      nom: ['', [Validators.required, Validators.pattern(/.*\S.*/)]],
+      organisme: [''],
+      reference: [''],
+      jour: [null],
+      mois: [null],
+      annee: [null]
+    });
+
+    this.lienCompetenceForm = this.fb.group({
+      idEmploye: [null, Validators.required],
+      idCompetence: [null, Validators.required],
+      niveauMaitrise: [1, Validators.required]
+    });
+
+    this.projetForm = this.fb.group({
+      idEmploye: [null, Validators.required],
+      titre: ['', [Validators.required, Validators.pattern(/.*\S.*/)]],
+      idDomaine: [null, Validators.required],
+      description: ['']
+    });
+
+    this.projetEntrepriseForm = this.fb.group({
+      titre: ['', [Validators.required, Validators.pattern(/.*\S.*/)]],
+      idDomaine: [null, Validators.required],
+      idEmployes: [[]],
+      description: ['']
+    });
+  }
+
+  resetForm(form: FormGroup, defaultValues: Record<string, any> = {}): void {
+    form.reset(defaultValues);
+    form.markAsPristine();
+    form.markAsUntouched();
+  }
+
+  toggleRowPE(pe: any): void {
+    const key = String(pe.idProjetEntreprise);
+    if (this.expandedRowsPE[key]) {
+      delete this.expandedRowsPE[key];
+    } else {
+      this.expandedRowsPE = {};
+      this.expandedRowsPE[key] = true;
+    }
+  }
 
   ngOnInit(): void {
     this.chargerTout();
@@ -113,7 +198,7 @@ export class AdminEmployesComponent implements OnInit {
   async chargerTout(): Promise<void> {
     this.loading = true;
     try {
-      const [postes, employes, competences, categories, domaines, certificats, employeCompetences, projets] =
+      const [postes, employes, competences, categories, domaines, certificats, employeCompetences, projets, projetsEntreprise] =
         await Promise.all([
           firstValueFrom(this.entrepriseService.listerPostes()),
           firstValueFrom(this.entrepriseService.listerEmployes()),
@@ -123,6 +208,7 @@ export class AdminEmployesComponent implements OnInit {
           firstValueFrom(this.entrepriseService.listerCertificats()),
           firstValueFrom(this.entrepriseService.listerEmployeCompetences()),
           firstValueFrom(this.entrepriseService.listerProjets()),
+          firstValueFrom(this.entrepriseService.listerProjetsEntreprise()),
         ]);
 
       this.postes = postes;
@@ -138,11 +224,12 @@ export class AdminEmployesComponent implements OnInit {
       this.categoriesOptions = categories.map(c => ({ label: c.libelle, value: c.code }));
 
       this.domaines = domaines;
-      this.domainesOptions = domaines.map(d => ({ label: d.nom, value: d.id }));
+      this.domainesOptions = domaines.map(d => ({ label: d.nom, value: d.id || (d as any).idDomaine }));
 
       this.certificats = certificats;
       this.employeCompetences = employeCompetences;
       this.projets = projets;
+      this.projetsEntreprise = projetsEntreprise;
     } catch {
       this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger les données.' });
     } finally {
@@ -183,22 +270,65 @@ export class AdminEmployesComponent implements OnInit {
     return this.domaines.find(d => d.id === idDomaine)?.nom ?? '—';
   }
 
+  getEmployesByPoste(idPoste: any): EmployeResponse[] {
+    return this.employes.filter(e => e.idPoste === idPoste);
+  }
+
+  getLiaisonsByCompetence(idCompetence: any): EmployeCompetence[] {
+    return this.employeCompetences.filter(c => c.idCompetence === idCompetence);
+  }
+
+  ouvrirDialogEmploye(idPoste?: number): void {
+    this.employeForm.reset({ nom: '', prenom: '', idPoste: idPoste || null, anneesExperience: 0 });
+    this.afficherDialogEmploye = true;
+  }
+
+  ouvrirDialogLiaison(idCompetence?: number): void {
+    this.lienCompetenceForm.reset({ idEmploye: null, idCompetence: idCompetence || null, niveauMaitrise: 1 });
+    this.afficherDialogLienCompetence = true;
+  }
+
+
+  soumettreProjetEntreprise(): void {
+    if (this.projetEntrepriseForm.invalid) {
+      this.projetEntrepriseForm.markAllAsTouched();
+      this.messageService.add({ severity: 'warn', summary: 'Attention', detail: 'Titre et domaine sont obligatoires.' });
+      return;
+    }
+    const formValues = this.projetEntrepriseForm.value;
+    this.entrepriseService.creerProjetEntreprise({
+      titre: formValues.titre,
+      description: formValues.description,
+      idDomaine: formValues.idDomaine,
+      idEmployes: formValues.idEmployes
+    }).pipe(take(1)).subscribe({
+      next: (pe) => {
+        this.projetsEntreprise.push(pe);
+        this.afficherDialogProjetEntreprise = false;
+        this.projetEntrepriseForm.reset({ idEmployes: [] });
+        this.messageService.add({ severity: 'success', summary: 'Projet entreprise ajouté', detail: pe.titre });
+      },
+      error: () => this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'ajouter le projet.' })
+    });
+  }
 
   soumettreProjet(): void {
-    if (!this.nouveauProjet.idEmploye || !this.nouveauProjet.titre.trim() || !this.nouveauProjet.idDomaine) {
+    if (this.projetForm.invalid) {
+        this.projetForm.markAllAsTouched();
         this.messageService.add({ severity: 'warn', summary: 'Attention', detail: 'Employé, titre et domaine sont obligatoires.' });
         return;
     }
+    const formValues = this.projetForm.value;
     this.entrepriseService.creerProjet({
-      idEmploye: this.nouveauProjet.idEmploye,
-      titre: this.nouveauProjet.titre,
-      idDomaine: this.nouveauProjet.idDomaine,
-      description: this.nouveauProjet.description
+      idEmploye: formValues.idEmploye,
+      titre: formValues.titre,
+      idDomaine: formValues.idDomaine,
+      description: formValues.description
     }).pipe(take(1)).subscribe({
       next: (p) => {
         this.projets.push(p);
         this.afficherDialogProjet = false;
-        this.nouveauProjet = { idEmploye: null, titre: '', idDomaine: null, description: '' };
+        this.projetForm.reset();
         this.messageService.add({ severity: 'success', summary: 'Projet ajouté', detail: p.titre });
       },
       error: () => this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'ajouter le projet.' })
@@ -206,13 +336,17 @@ export class AdminEmployesComponent implements OnInit {
   }
 
   soumettrePoste(): void {
-    if (!this.nouveauPoste.intitule.trim()) return;
-    this.entrepriseService.creerPoste(this.nouveauPoste).pipe(take(1)).subscribe({
+    if (this.posteForm.invalid) {
+      this.posteForm.markAllAsTouched();
+      return;
+    }
+    const formValues = this.posteForm.value;
+    this.entrepriseService.creerPoste(formValues).pipe(take(1)).subscribe({
       next: (p) => {
         this.postes.push(p);
         this.postesOptions.push({ label: p.intitule, value: p.idPoste });
         this.afficherDialogPoste = false;
-        this.nouveauPoste = { intitule: '' };
+        this.posteForm.reset();
         this.messageService.add({ severity: 'success', summary: 'Poste créé', detail: p.intitule });
       },
       error: () => this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de créer le poste.' })
@@ -220,18 +354,22 @@ export class AdminEmployesComponent implements OnInit {
   }
 
   soumettreEmploye(): void {
-    if (!this.nouvelEmploye.nom.trim() || !this.nouvelEmploye.prenom.trim() || !this.nouvelEmploye.idPoste) return;
+    if (this.employeForm.invalid) {
+      this.employeForm.markAllAsTouched();
+      return;
+    }
+    const formValues = this.employeForm.value;
     this.entrepriseService.creerEmploye({
-      nom: this.nouvelEmploye.nom,
-      prenom: this.nouvelEmploye.prenom,
-      idPoste: this.nouvelEmploye.idPoste,
-      anneesExperience: this.nouvelEmploye.anneesExperience
+      nom: formValues.nom,
+      prenom: formValues.prenom,
+      idPoste: formValues.idPoste,
+      anneesExperience: formValues.anneesExperience || 0
     }).pipe(take(1)).subscribe({
       next: (e) => {
         this.employes.push(e);
         this.employesOptions.push({ label: `${e.nom} ${e.prenom}`, value: e.idEmploye as number });
         this.afficherDialogEmploye = false;
-        this.nouvelEmploye = { nom: '', prenom: '', idPoste: null, anneesExperience: 0 };
+        this.employeForm.reset({ anneesExperience: 0 });
         this.messageService.add({ severity: 'success', summary: 'Employé ajouté', detail: `${e.nom} ${e.prenom}` });
       },
       error: () => this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'ajouter l\'employé.' })
@@ -239,16 +377,18 @@ export class AdminEmployesComponent implements OnInit {
   }
 
   soumettreCompetence(): void {
-    if (!this.nouvelleCompetence.nom.trim() || !this.nouvelleCompetence.categorie) {
+    if (this.competenceForm.invalid) {
+      this.competenceForm.markAllAsTouched();
       this.messageService.add({ severity: 'warn', summary: 'Attention', detail: 'Le nom et la catégorie sont obligatoires.' });
       return;
     }
-    this.entrepriseService.creerCompetence(this.nouvelleCompetence).pipe(take(1)).subscribe({
+    const formValues = this.competenceForm.value;
+    this.entrepriseService.creerCompetence(formValues).pipe(take(1)).subscribe({
       next: (c) => {
         this.competences.push(c);
         this.competencesOptions.push({ label: c.nom, value: c.idCompetence });
         this.afficherDialogCompetence = false;
-        this.nouvelleCompetence = { nom: '', categorie: '' };
+        this.competenceForm.reset();
         this.messageService.add({ severity: 'success', summary: 'Compétence créée', detail: c.nom });
       },
       error: (err) => {
@@ -261,12 +401,16 @@ export class AdminEmployesComponent implements OnInit {
   }
 
   soumettreDomaine(): void {
-    if (!this.nouveauDomaine.nom.trim()) return;
-    this.entrepriseService.creerDomaine(this.nouveauDomaine).pipe(take(1)).subscribe({
+    if (this.domaineForm.invalid) {
+      this.domaineForm.markAllAsTouched();
+      return;
+    }
+    const formValues = this.domaineForm.value;
+    this.entrepriseService.creerDomaine(formValues).pipe(take(1)).subscribe({
       next: (d) => {
         this.domaines.push(d);
         this.afficherDialogDomaine = false;
-        this.nouveauDomaine = { nom: '', anneesExperience: 0 };
+        this.domaineForm.reset({ anneesExperience: 0 });
         this.messageService.add({ severity: 'success', summary: 'Domaine créé', detail: d.nom });
       },
       error: () => this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de créer le domaine.' })
@@ -274,50 +418,114 @@ export class AdminEmployesComponent implements OnInit {
   }
 
   soumettreCertificat(): void {
-    if (!this.nouveauCertificat.idEmploye || !this.nouveauCertificat.nom.trim()) return;
-
-    // Construire la date ISO depuis les 3 dropdowns (si tous renseignés)
-    let dateIso: string | null = null;
-    if (this.dateExp.jour && this.dateExp.mois && this.dateExp.annee) {
-      const j = String(this.dateExp.jour).padStart(2, '0');
-      const m = String(this.dateExp.mois).padStart(2, '0');
-      dateIso = `${this.dateExp.annee}-${m}-${j}`;
+    if (this.certificatForm.invalid) {
+      this.certificatForm.markAllAsTouched();
+      this.messageService.add({ severity: 'warn', summary: 'Champs requis', detail: 'Veuillez remplir tous les champs obligatoires.' });
+      return;
+    }
+    if (!this.selectedFile) {
+      this.messageService.add({ severity: 'warn', summary: 'Document requis', detail: 'Veuillez sélectionner un fichier.' });
+      return;
     }
 
-    this.entrepriseService.creerCertificat({
-      idEmploye: this.nouveauCertificat.idEmploye,
-      nom: this.nouveauCertificat.nom,
-      organisme: this.nouveauCertificat.organisme,
-      dateExpiration: dateIso
-    }).pipe(take(1)).subscribe({
+    const formValues = this.certificatForm.value;
+
+    let dateIso: string | null = null;
+    if (formValues.jour && formValues.mois && formValues.annee) {
+      const j = String(formValues.jour).padStart(2, '0');
+      const m = String(formValues.mois).padStart(2, '0');
+      dateIso = `${formValues.annee}-${m}-${j}`;
+    }
+
+    const req = {
+      idEmploye: formValues.idEmploye,
+      nom: formValues.nom,
+      organisme: formValues.organisme,
+      dateExpiration: dateIso,
+      reference: formValues.reference
+    };
+
+    this.entrepriseService.creerCertificat(req, this.selectedFile).pipe(take(1)).subscribe({
       next: (c) => {
         this.certificats.push(c);
         this.afficherDialogCertificat = false;
-        this.nouveauCertificat = { idEmploye: null, nom: '', organisme: '', dateExpiration: null };
-        this.dateExp = { jour: null, mois: null, annee: null };
+        this.certificatForm.reset();
+        this.selectedFile = null;
         this.messageService.add({ severity: 'success', summary: 'Certificat ajouté', detail: c.nom });
       },
       error: () => this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'ajouter le certificat.' })
     });
   }
 
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.isDragging = true;
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    this.isDragging = false;
+  }
+
+  onDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.isDragging = false;
+    if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
+      this.handleFile(event.dataTransfer.files[0]);
+    }
+  }
+
+  onNativeFileSelect(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.handleFile(input.files[0]);
+    }
+  }
+
+  handleFile(file: File): void {
+    this.selectedFile = file;
+    // Pas besoin de lire en base64 — le fichier est envoyé directement via FormData
+  }
+
+  removeFile(event: Event): void {
+    event.stopPropagation();
+    this.selectedFile = null;
+  }
+
   soumettreLienCompetence(): void {
-    if (!this.nouveauLien.idEmploye || !this.nouveauLien.idCompetence) return;
+    if (this.lienCompetenceForm.invalid) {
+      this.lienCompetenceForm.markAllAsTouched();
+      return;
+    }
+    const formValues = this.lienCompetenceForm.value;
     this.entrepriseService.ajouterCompetenceEmploye({
-      idEmploye: this.nouveauLien.idEmploye,
-      idCompetence: this.nouveauLien.idCompetence,
-      niveauMaitrise: this.nouveauLien.niveauMaitrise
+      idEmploye: formValues.idEmploye,
+      idCompetence: formValues.idCompetence,
+      niveauMaitrise: formValues.niveauMaitrise
     }).pipe(take(1)).subscribe({
       next: (lien) => {
         this.employeCompetences.push(lien);
         this.afficherDialogLienCompetence = false;
-        this.nouveauLien = { idEmploye: null, idCompetence: null, niveauMaitrise: 1 };
+        this.lienCompetenceForm.reset({ niveauMaitrise: 1 });
         this.messageService.add({ severity: 'success', summary: 'Compétence liée', detail: 'Liaison enregistrée avec succès.' });
       },
       error: () => this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de lier la compétence.' })
     });
   }
 
+
+  ouvrirDocument(certificat: Certificat): void {
+    if (!certificat.nomFichier) return;
+    this.entrepriseService.telechargerDocument(certificat.idCertificat).pipe(take(1)).subscribe({
+      next: (blob) => {
+        const blobUrl = URL.createObjectURL(blob);
+        window.open(blobUrl, '_blank');
+        // Libère la mémoire après 60s (laisse le temps d'afficher le fichier)
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      },
+      error: () => this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible d\'ouvrir le document.' })
+    });
+  }
 
   initiales(nom: string, prenom: string): string {
     return ((nom?.[0] || '') + (prenom?.[0] || '')).toUpperCase() || '—';

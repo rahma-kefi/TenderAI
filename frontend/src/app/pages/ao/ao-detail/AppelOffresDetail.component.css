@@ -143,13 +143,12 @@
 }
 
 .action-btn--primary {
-  background: white;
-  color: #0f1f3d;
+  background: #0f1f3d;
+  color: white;
   box-shadow: 0 4px 10px rgba(0,0,0,0.15);
 }
 
 .action-btn--primary:hover {
-  background: #f0f4f8;
   transform: translateY(-1px);
   box-shadow: 0 6px 14px rgba(0,0,0,0.2);
 }
@@ -383,8 +382,7 @@
   border-radius: 8px !important;
 }
 
-/*Correction de la position du bouton X (effacer le filtre) 
-   pour éviter qu'il ne chevauche la flèche déroulante. */
+
 :host ::ng-deep .filter-dropdown .p-dropdown-clear-icon {
   right: 2.25rem !important; /* Décale le X vers la gauche */
   margin-top: -0.5rem !important; /* Centre verticalement le X */
@@ -793,6 +791,26 @@
   transform: none;
 }
 
+.action-btn--validate-ao {
+  background: #D7A9A4;
+  color: #0f172a;
+  border: none;
+  box-shadow: 0 4px 12px rgba(26, 122, 74, 0.35);
+  transition: all 0.2s ease;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.action-btn--validate-ao:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(26, 122, 74, 0.5);
+}
+.action-btn--validate-ao:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
 .action-btn--export{
   background: #004B57;
   color:white;
@@ -861,3 +879,28 @@
 .badge-cat { background-color: #f1f5f9; color: #475569; }
 .badge-niveau { background-color: #e0e7ff; color: #3730a3; }
 .badge-page { background-color: #f3f4f6; color: #6b7280; font-family: monospace; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1200px) {
+  .detail-header { padding: 1rem 1.5rem 1.25rem; }
+  .detail-body { padding: 0 1.5rem; }
+}
+
+@media (max-width: 900px) {
+  .detail-header-inner { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  .detail-header-left { width: 100%; }
+  .detail-header-actions { width: 100%; flex-wrap: wrap; }
+  .detail-body--split { flex-direction: column; }
+  .pdf-panel { width: 100%; height: 500px; position: relative; top: 0; flex: none; margin-bottom: 1rem; }
+  .list-panel { width: 100%; }
+}
+
+@media (max-width: 600px) {
+  .detail-header { padding: 1rem; }
+  .detail-body { padding: 0 1rem; }
+  .ao-title { font-size: 1.4rem; }
+  .action-btn { width: 100%; justify-content: center; }
+  .exigences-toolbar { flex-direction: column; gap: 1rem; }
+  .filter-group { width: 100%; }
+  .matrice-header { flex-direction: column; gap: 1rem; align-items: flex-start; }
+}

@@ -244,11 +244,22 @@
 }
 
 .title-text {
+  display: block;
+  white-space: normal;        /* autorise le retour à la ligne */
+  overflow-wrap: break-word;  /* coupe un mot isolé trop long si besoin */
+  line-height: 1.5rem;
   font-weight: 520;
   color: var(--text-primary);
 }
 
 .client-text {
+   display:table-row;
+  /* Utilise le multi-colonne natif pour créer 2 lignes horizontales infinies */
+  columns: 2; 
+  height: 3rem;         /* 2 lignes x 1.5rem de line-height */
+  line-height: 1.5rem;
+      overflow: visible;
+  text-overflow: clip; 
   color: var(--text-primary);
 }
 
@@ -405,6 +416,7 @@
   background: #bfdbfe !important; /* un bleu légèrement plus foncé */
   transform: translateY(-1px);
 }
+  
 
 /* Bouton Déconnexion */
 :host ::ng-deep .btn-logout {
@@ -428,4 +440,215 @@
 :host ::ng-deep .btn-logout:hover .p-button-label,
 :host ::ng-deep .btn-logout:hover .p-button-icon {
   color: white !important;
+}
+
+/* ===== ADMIN DASHBOARD GRID ===== */
+.dashboard-grid {
+  max-width: 1400px;
+  margin: 2rem auto;
+  padding: 0 2.5rem;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+}
+
+.dash-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  padding: 1.5rem;
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.dash-card:hover {
+  box-shadow: 0 8px 24px rgba(15,31,61,0.08);
+  transform: translateY(-2px);
+}
+.dash-card-title-total {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #1D3A5F;
+  margin-bottom: 0.4rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid #1D3A5F;
+  display: inline-block;
+}
+
+.dash-card-title-vld {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #00A693;
+  margin-bottom: 0.4rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid #00A693;
+  display: inline-block;
+}
+
+.dash-card-title-enc {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #FF7F50;
+  margin-bottom: 0.4rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid #FF7F50;
+  display: inline-block;
+}
+
+.dash-card-title-urg {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #DC143C;
+  margin-bottom: 0.4rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid #DC143C;
+  display: inline-block;
+}
+
+.dash-card-sub {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  margin-top: 0.35rem;
+  margin-bottom: 0.25rem;
+  font-weight: 500;
+}
+
+.dash-card-value {
+  font-size: 2.8rem;
+  font-weight: 900;
+  color: #0f172a;
+  letter-spacing: -2px;
+  line-height: 1;
+  margin-top: 0.5rem;
+}
+
+.dash-card-total{
+  border-left: 4px solid #1D3A5F;
+}
+.dash-card-enc {
+  border-left: 4px solid #FF7F50;
+}
+
+.dash-card-urgent{
+  border-left:4px solid #DC143C;
+}
+
+.dash-card-vld{
+  border-left:4px solid #00A693;
+}
+
+
+
+
+.dash-card-urgent.has-urgent {
+  border-left: 4px solid #dc2626;
+  background: #fff5f5;
+}
+
+.urgent-badge {
+  display: inline-block;
+  margin-top: 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #dc2626;
+  background: #fee2e2;
+  padding: 0.2rem 0.6rem;
+  letter-spacing: 0.5px;
+}
+
+.cta-link {
+  display: block;
+  padding: 0.7rem 1rem;
+  background: rgba(74, 133, 134, 0.18);
+  color: #fce7f3;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.18s ease;
+}
+
+.cta-link:hover {
+  background: rgba(74, 133, 134, 0.35);
+}
+
+@media (max-width: 992px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Bouton Voir tout */
+:host ::ng-deep .btn-voir-tout {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid #0f1f3d !important;
+  border-radius: 0 !important;
+  color: #0f1f3d !important;
+  font-weight: 600 !important;
+  padding: 0.5rem 0.5rem !important;
+  font-size: 0.875rem !important;
+  transition: all 0.2s ease !important;
+}
+
+:host ::ng-deep .btn-voir-tout:hover {
+  background: rgba(15, 31, 61, 0.05) !important;
+  border-radius: 0 !important;
+  border: none !important;
+  border-bottom: 1px solid #0f1f3d !important;
+}
+
+:host ::ng-deep .btn-voir-tout:focus,
+:host ::ng-deep .btn-voir-tout:active,
+:host ::ng-deep .btn-voir-tout:focus-visible {
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+:host ::ng-deep .btn-voir-tout .p-button-label {
+  color: #0f1f3d !important;
+}
+
+
+@media (max-width: 1200px) {
+  .page-header { padding: 2rem 1.5rem 2.5rem; }
+  .stats-strip { padding: 0 1.5rem; }
+  .page-container { padding: 0 1.5rem 3rem; }
+  .dashboard-grid { padding: 0 1.5rem; }
+}
+
+@media (max-width: 900px) {
+  .header-inner { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  .stats-strip { flex-wrap: wrap; gap: 0.75rem; }
+  .stat-card { flex: 1 1 calc(50% - 0.75rem); max-width: none; }
+  .table-toolbar { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+  .dashboard-grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 600px) {
+  .page-header { padding: 1.25rem 1rem 2rem; }
+  .header-title { font-size: 1.4rem; }
+  .header-subtitle { font-size: 0.85rem; }
+  .stats-strip { padding: 0 1rem; gap: 0.6rem; }
+  .stat-card { flex: 1 1 100%; }
+  .page-container { padding: 0 1rem 2rem; }
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+    padding: 0 1rem;
+    margin: 1rem auto;
+  }
+  .dash-card-value { font-size: 2rem; }
 }

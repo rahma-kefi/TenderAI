@@ -25,7 +25,7 @@ CREATE TABLE poste (
 
 -- Domaines de competence de l'entreprise (ex : bancaire, telecom)
 
-CREATE TABLE domaine_competence (
+CREATE TABLE domaine (
     id_domaine               BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nom              VARCHAR(2500) NOT NULL UNIQUE,
     annees_experience INT NOT NULL ,
@@ -77,7 +77,7 @@ CREATE INDEX idx_employe_competence_competence ON employe_competence (id_compete
 
 -- Certificats 
 CREATE TABLE certificat (
-    id_certificat              BIGSERIAL PRIMARY KEY,
+    id_certificat   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     id_employe      BIGINT NOT NULL,
     nom             VARCHAR(150) NOT NULL,
     organisme       VARCHAR(100) NOT NULL,
@@ -91,8 +91,8 @@ CREATE INDEX idx_certificat_expiration ON certificat (date_expiration);
 
 
 
-CREATE TABLE projet (
-    id          BIGSERIAL PRIMARY KEY,
+CREATE TABLE projet_reference (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nom         VARCHAR(200) NOT NULL,
     id_employe  BIGINT NOT NULL,
     id_domaine  BIGINT NOT NULL,
@@ -100,7 +100,7 @@ CREATE TABLE projet (
     CONSTRAINT fk_projet_employe FOREIGN KEY (id_employe)
         REFERENCES employe (id_employe),
     CONSTRAINT fk_projet_reference_domaine FOREIGN KEY (id_domaine)
-        REFERENCES domaine_competence (id_domaine)
+        REFERENCES domaine (id_domaine)
 );
 
 CREATE INDEX idx_projet_domaine ON projet (id_domaine);

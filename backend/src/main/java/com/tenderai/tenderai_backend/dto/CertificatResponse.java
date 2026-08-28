@@ -7,5 +7,8 @@ public record CertificatResponse(
         Long idEmploye,
         String nom,
         String organisme,
+        String reference,
+        String nomFichier,
+        String documentType,
         LocalDate dateExpiration
 ) {}

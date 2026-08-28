@@ -212,3 +212,30 @@
 ::ng-deep .btn-logout:hover .p-button-icon {
   color: white !important;
 }
+
+
+@media (max-width: 1200px) {
+  .page-header { padding: 2rem 1.5rem 2.5rem; }
+  .page-container { padding: 0 1.5rem 3rem; }
+}
+
+@media (max-width: 900px) {
+  .header-inner { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  .app-navbar { padding: 0 1rem; }
+  .navbar-nav { margin: 0 auto 0 1rem; gap: 0; }
+  .nav-link { padding: 6px 8px; font-size: 0.8rem; }
+}
+
+@media (max-width: 600px) {
+  .page-header { padding: 1.25rem 1rem 2rem; }
+  .page-container { padding: 0 1rem 2rem; }
+  .app-navbar {
+    flex-direction: column;
+    height: auto;
+    padding: 1rem;
+    gap: 1rem;
+  }
+  .navbar-nav { margin: 0; flex-wrap: wrap; justify-content: center; }
+  .navbar-right { width: 100%; justify-content: space-between; }
+  .navbar-brand { width: 100%; justify-content: center; margin-bottom: 0.5rem; }
+}

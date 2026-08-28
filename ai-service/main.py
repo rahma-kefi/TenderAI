@@ -31,60 +31,12 @@ OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 # Modèles gratuits vérifiés et fonctionnels au 2026-08-20.
 # Mettre à jour manuellement si ces modèles disparaissent.
 MODELES_FALLBACK_SECOURS = [
-    #"dots-studio/dots-3-note-preview:free",
-    #"poolside/laguna-s-2.1:free",
+    #"thinkingmachines/inkling:free"
+    "dots-studio/dots-3-note-preview:free",
+    "poolside/laguna-s-2.1:free",
     "nvidia/nemotron-3.5-lightning:free",
     "liquid/lfm-2.5-2.6b:free",
 ]
-
-def _charger_modeles_gratuits_openrouter() -> list[str]:
-    """
-    Interroge l'API OpenRouter pour récupérer dynamiquement la liste des modèles
-    gratuits (prompt=0, completion=0) avec un contexte ≥ 32 000 tokens.
-
-    Trie les modèles par taille de contexte décroissante pour favoriser les plus
-    capables en premier.
-
-    Retourne MODELES_FALLBACK_SECOURS si l'API est injoignable.
-    """
-    try:
-        resp = httpx.get(
-            "https://openrouter.ai/api/v1/models",
-            timeout=10,
-            headers={"Authorization": f"Bearer {OPENROUTER_API_KEY}"} if OPENROUTER_API_KEY else {},
-        )
-        resp.raise_for_status()
-        data = resp.json().get("data", [])
-
-        modeles_gratuits = []
-        for m in data:
-            pricing = m.get("pricing", {})
-            try:
-                if float(pricing.get("prompt", 1)) == 0.0 and float(pricing.get("completion", 1)) == 0.0:
-                    ctx = m.get("context_length", 0) or 0
-                    if ctx >= 32_000:
-                        modeles_gratuits.append((ctx, m["id"]))
-            except (ValueError, TypeError):
-                continue
-
-        if not modeles_gratuits:
-            log.warning("[IA] Aucun modèle gratuit trouvé via l'API OpenRouter — utilisation de la liste de secours.")
-            return MODELES_FALLBACK_SECOURS
-
-        # Tri par contexte décroissant (les plus grands contextes en premier)
-        modeles_gratuits.sort(key=lambda x: x[0], reverse=True)
-        liste = [m_id for _, m_id in modeles_gratuits]
-        log.info(f"[IA] {len(liste)} modèles gratuits chargés depuis OpenRouter : {liste}")
-        return liste
-
-    except Exception as e:
-        log.warning(f"[IA] Impossible de charger la liste des modèles depuis OpenRouter ({e}) — utilisation de la liste de secours.")
-        return MODELES_FALLBACK_SECOURS
-
-
-# Chargement au démarrage — liste dynamique des modèles gratuits disponibles
-MODELES_FALLBACK: list[str] = _charger_modeles_gratuits_openrouter()
-
 
 def creer_llm(model: str) -> ChatOpenAI:
     """Crée une instance LLM pour le modèle donné via OpenRouter."""
@@ -99,7 +51,7 @@ def creer_llm(model: str) -> ChatOpenAI:
     )
 
 
-# AJOUT : calcul du score pondéré en Python plutôt que par le LLM -- une somme
+# calcul du score pondéré en Python plutôt que par le LLM -- une somme
 # pondérée sur 15 lignes est le genre de calcul où un LLM se trompe facilement,
 # et l'erreur serait invisible (le JSON reste valide, seul le chiffre est faux).
 POIDS_NIVEAU = {"CRITIQUE": 5, "HAUTE": 4, "MOYENNE": 3, "BASSE": 2, "FAIBLE": 1}
@@ -364,7 +316,7 @@ Retourne le JSON structuré.""")
     derniere_erreur = None
     resultat = None
 
-    for modele in MODELES_FALLBACK:
+    for modele in MODELES_FALLBACK_SECOURS:
         try:
             log.info(f"[IA] Essai avec le modèle : {modele}")
             llm = creer_llm(modele)
@@ -406,7 +358,7 @@ Retourne le JSON structuré.""")
 def appeler_llm_matrice(texte_cdc: str, appel_offres_id: int, profil_entreprise: str = "") -> MatriceConformiteResponse:
     """
     Appelle le LLM pour générer la matrice de conformité.
-    # AJOUT : Intégration du profil de l'entreprise (données réelles) pour que le LLM évalue la conformité de façon fiable,
+    # Intégration du profil de l'entreprise (données réelles) pour que le LLM évalue la conformité de façon fiable,
     # sans deviner ce qui existe ou non dans l'entreprise.
 
     Le score est pondéré par niveau de criticité :
@@ -461,7 +413,7 @@ Règles générales :
 
 {texte_cdc}
 
-# AJOUT : Injection des données de l'entreprise dans le prompt pour l'analyse
+# Injection des données de l'entreprise dans le prompt pour l'analyse
 Voici le profil et les données de l'entreprise (compétences, certifications, domaines d'expérience) :
 {profil_entreprise}
 
@@ -480,7 +432,7 @@ Génère la matrice de conformité complète au format JSON en te basant impéra
     derniere_erreur = None
     resultat = None
 
-    for modele in MODELES_FALLBACK:
+    for modele in MODELES_FALLBACK_SECOURS:
         try:
             log.info(f"[IA] [Matrice] Essai avec le modèle : {modele}")
             llm = creer_llm(modele)
@@ -573,7 +525,7 @@ async def extraire(
 async def generer_matrice(
     file: UploadFile = File(..., description="Le document PDF du cahier des charges"),
     appel_offres_id: int = Form(..., description="L'identifiant de l'Appel d'Offres"),
-    # AJOUT : Réception du profil de l'entreprise envoyé par le backend Spring Boot pour ne pas deviner les compétences
+    #Réception du profil de l'entreprise envoyé par le backend Spring Boot pour ne pas deviner les compétences
     profil_entreprise: str = Form("", description="Les données de l'entreprise (compétences, certifications, domaine d'expérience) au format JSON ou texte")
 ) -> MatriceConformiteResponse:
     log.info(f"[IA] === Début génération matrice pour AO id={appel_offres_id} ===")
@@ -596,7 +548,7 @@ async def generer_matrice(
         )
 
     # Appel au LLM pour générer la matrice de conformité
-    # MODIFICATION : On transmet le profil_entreprise à la fonction appeler_llm_matrice
+    # On transmet le profil_entreprise à la fonction appeler_llm_matrice
     # Cela permet à l'IA de se baser sur les données réelles et exactes de l'entreprise
     resultat = appeler_llm_matrice(texte_cdc, appel_offres_id, profil_entreprise)
 

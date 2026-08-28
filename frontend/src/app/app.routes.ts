@@ -81,6 +81,20 @@ export const routes: Routes = [
         data: { roles: ['ADMIN'] },
         loadComponent: () => import('./pages/admin-employes/admin-employes.component').then(m => m.AdminEmployesComponent)
       },
+      {
+        path: 'clients',
+        loadComponent: () => import('./pages/clients/clients.component').then(m => m.ClientsComponent)
+      },
+      {
+        path: 'admin/rapports',
+        data: { roles: ['ADMIN'] },
+        loadComponent: () => import('./pages/admin-rapports/admin-rapports.component').then(m => m.AdminRapportsComponent)
+      },
+      {
+        path: 'admin/activites',
+        data: { roles: ['ADMIN'] },
+        loadComponent: () => import('./pages/admin-activites/admin-activites.component').then(m => m.AdminActivitesComponent)
+      },
       // Wildcard à l'intérieur du layout applicatif
       {
         path: '**',

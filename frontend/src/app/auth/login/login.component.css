@@ -246,7 +246,7 @@
 
 ::ng-deep .p-password-custom > input:focus,
 ::ng-deep .p-inputtext-custom:focus {
-  border-color: #3b82f6;
+  border-color: #0b234a;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }
 
@@ -296,7 +296,7 @@
   width: 100%;
   border: none;
   border-radius: 12px;
-  background: #0c1a2e !important;
+  background: #15294a !important;
   color: #ffffff;
   font-family: 'Inter', sans-serif;
   font-size: 15px;
@@ -310,7 +310,7 @@
 }
 
 ::ng-deep .p-button-custom:hover:not(:disabled) {
-  background: #15294a !important;
+  background: #0c1a2e !important;
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(12, 26, 46, 0.2);
 }

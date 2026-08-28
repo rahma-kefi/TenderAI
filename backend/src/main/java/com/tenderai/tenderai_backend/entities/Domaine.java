@@ -16,9 +16,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Data
 @Builder
-@Table(name = "domaine_competence")
+@Table(name = "domaine")
 //pour l'entreprise
-public class DomaineCompetence {
+public class Domaine {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

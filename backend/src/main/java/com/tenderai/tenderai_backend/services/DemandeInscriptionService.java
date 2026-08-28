@@ -58,8 +58,8 @@ public class DemandeInscriptionService {
 
         DemandeInscription enregistree = demandeInscriptionRepository.save(demande);
 
-        auditService.enregistrer("DemandeInscription", enregistree.getIdDemande(), "SOUMISSION",
-                null, null, "ATT");
+        auditService.enregistrerAvecUtilisateur("DemandeInscription", enregistree.getIdDemande(), "DEMANDE_INSCRIPTION",
+                null, null, "ATT", request.username());
 
         return demandeInscriptionMapper.toResponse(enregistree);    }
 
@@ -113,6 +113,10 @@ public class DemandeInscriptionService {
         demande.setDateTraitement(LocalDateTime.now());
         demande.setTraitePar(keycloakUtils.idKeycloak(auth));
         DemandeInscription sauvegardee= demandeInscriptionRepository.save(demande);
+        
+        auditService.enregistrer("DemandeInscription", sauvegardee.getIdDemande(), "APPROBATION_INSCRIPTION",
+                null, null, "VAL");
+                
         return demandeInscriptionMapper.toResponse(sauvegardee);
 
     }
@@ -150,6 +154,10 @@ public class DemandeInscriptionService {
         demande.setTraitePar(keycloakUtils.idKeycloak(auth));
 
         DemandeInscription sauvegardee= demandeInscriptionRepository.save(demande);
+        
+        auditService.enregistrer("DemandeInscription", sauvegardee.getIdDemande(), "REJET_INSCRIPTION",
+                null, null, "REJ");
+                
         return demandeInscriptionMapper.toResponse(sauvegardee);
     }
 

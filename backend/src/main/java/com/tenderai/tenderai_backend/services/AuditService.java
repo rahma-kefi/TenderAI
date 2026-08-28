@@ -21,6 +21,13 @@ public class AuditService {
     @Transactional
     public void enregistrer(String nomEntite, Long idEntite, String action,
                             String champModifie, String ancienneValeur, String nouvelleValeur) {
+        enregistrerAvecUtilisateur(nomEntite, idEntite, action, champModifie, ancienneValeur,
+                nouvelleValeur, null);
+    }
+
+    @Transactional
+    public void enregistrerAvecUtilisateur(String nomEntite, Long idEntite, String action,
+                                           String champModifie, String ancienneValeur, String nouvelleValeur, String utilisateurSpecifique) {
         Audit audit = Audit.builder()
                 .nomEntite(nomEntite)
                 .idEntite(idEntite)
@@ -28,7 +35,7 @@ public class AuditService {
                 .champModifie(champModifie)
                 .ancienneValeur(ancienneValeur)
                 .nouvelleValeur(nouvelleValeur)
-                .utilisateur(auditorAware.getCurrentAuditor().orElse("SYSTEM"))
+                .utilisateur(utilisateurSpecifique != null ? utilisateurSpecifique : auditorAware.getCurrentAuditor().orElse("SYSTEM"))
                 .build();
         auditRepository.save(audit);
     }
@@ -38,5 +45,9 @@ public class AuditService {
         return auditRepository.findByNomEntiteAndIdEntiteOrderByDateActionDesc(nomEntite, idEntite);
     }
 
+    @Transactional(readOnly = true)
+    public List<Audit> listerTout() {
+        return auditRepository.findAllByOrderByDateActionDesc();
+    }
 
 }

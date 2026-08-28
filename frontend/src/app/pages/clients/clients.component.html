@@ -1,0 +1,67 @@
+<div class="page-container">
+  <div class="page-header">
+    <h1 class="header-title">Annuaire des Organismes Clients</h1>
+    <div class="subtitle-row">
+      <p class="header-subtitle">Consultez la liste de vos clients et partenaires.</p>
+      <div class="search-wrapper">
+        <i class="pi pi-search search-icon"></i>
+        <input pInputText type="text" (input)="dt.filterGlobal($any($event.target).value, 'contains')" placeholder="Rechercher un organisme..." class="search-input" />
+      </div>
+    </div>
+  </div>
+
+  
+
+  <div class="table-card">
+
+    <p-table #dt [value]="clients" [loading]="loading" [paginator]="false" 
+      [globalFilterFields]="['nom']"
+      styleClass="p-datatable-striped custom-table" responsiveLayout="scroll">
+
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="min-width: 300px; vertical-align: middle !important;"> Organisme</th>
+          <th style="text-align: center; width: 150px; vertical-align: middle !important;">Appels d'Offres</th>
+          <th style="text-align: center; width: 200px; vertical-align: middle !important;">Budget Total Estimé</th>
+          <th style="text-align: center; width: 200px; vertical-align: middle !important;">Dernier AO Téléversé</th>
+          <th style="text-align: center; width: 150px; vertical-align: middle !important;">Activité</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-client>
+        <tr class="table-row-hover">
+          <td>
+            <div class="client-cell">
+              <span class="client-name">{{ client.nom }}</span>
+            </div>
+          </td>
+          <td style="text-align: center;">
+            <span class="badge-custom badge-blue">{{ client.nbAo }}</span>
+          </td>
+          <td style="text-align: center; font-weight: 500; color: #475569;">
+            {{ client.budgetTotal ? (client.budgetTotal | number) + ' TND' : '—' }}
+          </td>
+          <td style="text-align: center; color: #64748b; font-size: 0.9rem;">
+            {{ client.dernierAo ? (client.dernierAo | date:'dd/MM/yyyy') : '—' }}
+          </td>
+          <td style="text-align: center;">
+            <span class="status-badge" [ngClass]="client.aDesAoActifs ? 'status-actif' : 'status-inactif'">
+              {{ client.aDesAoActifs ? 'Actif' : 'Inactif' }}
+            </span>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="5" class="text-center p-4">
+            <div style="color: #64748b; margin-top: 1rem;">
+              <i class="pi pi-inbox" style="font-size: 2rem; margin-bottom: 0.5rem;"></i><br/>
+              Aucun organisme trouvé.
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

@@ -2,7 +2,7 @@ import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, take } from 'rxjs';
 
 import { AppelOffresService } from '../../services/appel-offres.service';
 import { AppelOffres } from '../../models/appel-offres.model';
@@ -14,6 +14,7 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { CountByStatutPipe } from '../../pipes/count-by-statut.pipe';
+import { ChartModule } from 'primeng/chart';
 
 @Component({
   selector: 'app-accueil',
@@ -26,7 +27,8 @@ import { CountByStatutPipe } from '../../pipes/count-by-statut.pipe';
     TagModule,
     ToastModule,
     TooltipModule,
-    CountByStatutPipe
+    CountByStatutPipe,
+    ChartModule
   ],
   providers: [MessageService],
   templateUrl: './accueil.component.html',
@@ -40,6 +42,31 @@ export class AccueilComponent implements OnInit {
   isAdmin = signal(false);
   isCommercial=signal(false);
 
+  statutChartData: any;
+  statutChartOptions: any;
+
+  evolutionChartData: any;
+  evolutionChartOptions: any;
+
+  top5ClientsChartData: any;
+  top5ClientsChartOptions: any;
+
+  chargeCreateurChartData: any;
+  chargeCreateurChartOptions: any;
+
+  progressBars: any[] = [];
+  urgentCount = 0;
+
+  showAllAO = false;
+  readonly RECENT_LIMIT = 3;
+
+  get displayedAO(): AppelOffres[] {
+    if (!this.isAdmin() || this.showAllAO) return this.appelOffres;
+    return [...this.appelOffres]
+      .sort((a, b) => new Date(b.dateTeleversement).getTime() - new Date(a.dateTeleversement).getTime())
+      .slice(0, this.RECENT_LIMIT);
+  }
+
   constructor(
     private aoService: AppelOffresService,
     private authService: AuthService,
@@ -48,7 +75,7 @@ export class AccueilComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.authService.user$.subscribe(user => {
+    this.authService.user$.pipe(take(1)).subscribe(user => {
       if (user) {
         this.username = user.username;
         this.isChefProjet.set(user.roles.includes('CHEF_PROJET'));
@@ -63,11 +90,134 @@ export class AccueilComponent implements OnInit {
     this.loading = true;
     try {
       this.appelOffres = await firstValueFrom(this.aoService.getAll());
+      this.updateChartData();
     } catch {
       this.messageService.add({ severity: 'error', summary: 'Erreur', detail: 'Impossible de charger les données.' });
     } finally {
       this.loading = false;
     }
+  }
+
+  updateChartData() {
+    const countVLD = this.appelOffres.filter(a => a.statut === 'VLD').length;
+    const countANA = this.appelOffres.filter(a => a.statut === 'ANA').length;
+    const countENC = this.appelOffres.filter(a => a.statut === 'ENC').length;
+    const countTEL = this.appelOffres.filter(a => a.statut === 'TEL').length;
+    const total = this.appelOffres.length || 1;
+    const chartOpts = { family: 'Inter', size: 12 };
+
+    // ── 1. Doughnut statuts ──
+    this.statutChartData = {
+      labels: ['Validés','Analysés', 'En cours', 'Téléversés'],
+      datasets: [{ data: [countVLD , countANA, countENC, countTEL],
+        backgroundColor: ['#4A8586', '#638ccc','#C6E09E', '#1D3A5F'],
+        hoverBackgroundColor: ['#3b6d6d','638ccc', '#afd278', '#142944'], borderWidth: 0 }]
+    };
+    this.statutChartOptions = {
+      plugins: { legend: { display: false } }, cutout: '80%',
+      responsive: true, maintainAspectRatio: false
+    };
+
+    // ── 2. Évolution mensuelle réelle depuis dateTeleversement ──
+    const monthLabels = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+    const currentYear = new Date().getFullYear();
+    const countsByMonth = Array(12).fill(0);
+    this.appelOffres.forEach(a => {
+      if (a.dateTeleversement) {
+        const d = new Date(a.dateTeleversement);
+        if (d.getFullYear() === currentYear) countsByMonth[d.getMonth()]++;
+      }
+    });
+    const lastMonth = new Date().getMonth();
+    const activeMonths = monthLabels.slice(0, lastMonth + 1);
+    const activeData = countsByMonth.slice(0, lastMonth + 1);
+    this.evolutionChartData = {
+      labels: activeMonths,
+      datasets: [{
+        label: 'Appels d\'offres téléversés',
+        data: activeData, fill: true,
+        borderColor: '#4A8586', tension: 0.4,
+        backgroundColor: 'rgba(74,133,134,0.08)',
+        pointBackgroundColor: '#4A8586', pointBorderColor: '#fff',
+        pointBorderWidth: 2, pointRadius: 5
+      }]
+    };
+    this.evolutionChartOptions = {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#94a3b8', font: chartOpts } },
+        y: { grid: { color: '#f1f5f9' }, ticks: { color: '#94a3b8', stepSize: 1, font: chartOpts }, border: { display: false } }
+      },
+      responsive: true, maintainAspectRatio: false
+    };
+
+    // ── 3. Top 5 organismes clients ──
+    const clientCounts: Record<string, number> = {};
+    this.appelOffres.forEach(a => {
+      const client = a.organismeClient || 'Non spécifié';
+      clientCounts[client] = (clientCounts[client] || 0) + 1;
+    });
+    const sorted = Object.entries(clientCounts)
+      .sort((a, b) => b[1] - a[1]).slice(0, 5);
+    this.top5ClientsChartData = {
+      labels: sorted.map(([k]) => k.length > 20 ? k.slice(0, 18) + '…' : k),
+      datasets: [{
+        label: 'Appels d\'offres',
+        data: sorted.map(([, v]) => v),
+        backgroundColor: ['#173385', '#25567A', '#3A7686', '#5B9690', '#93BDB2'],
+        borderRadius: 3, barThickness: 18
+      }]
+    };
+    this.top5ClientsChartOptions = {
+      indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: '#f1f5f9' }, ticks: { color: '#94a3b8', stepSize: 1, font: chartOpts }, border: { display: false } },
+        y: { grid: { display: false }, ticks: { color: '#1D3A5F', font: { family: 'Inter', size: 12, weight: '600' } } }
+      },
+      responsive: true, maintainAspectRatio: false
+    };
+
+    // ── 4. Charge par créateur ──
+    const createurCounts: Record<string, number> = {};
+    this.appelOffres.forEach(a => {
+      const c = a.creePar || 'Inconnu';
+      createurCounts[c] = (createurCounts[c] || 0) + 1;
+    });
+    const creatEntries = Object.entries(createurCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    this.chargeCreateurChartData = {
+      labels: creatEntries.map(([k]) => k),
+      datasets: [{
+        label: 'Dossiers créés',
+        data: creatEntries.map(([, v]) => v),
+        backgroundColor: '#1D3A5F', hoverBackgroundColor: '#4A8586',
+        borderRadius: 3, barThickness: 20
+      }]
+    };
+    this.chargeCreateurChartOptions = {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#64748b', font: chartOpts } },
+        y: { grid: { color: '#f1f5f9' }, ticks: { color: '#64748b', stepSize: 1, font: chartOpts }, border: { display: false } }
+      },
+      responsive: true, maintainAspectRatio: false
+    };
+
+    // ── 5. AOs urgents (deadline <= 7 jours) ──
+    const now = new Date();
+    this.urgentCount = this.appelOffres.filter(a => {
+      if (!a.dateLimiteReponse || a.statut === 'VLD') return false;
+      const diff = (new Date(a.dateLimiteReponse).getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+      return diff >= 0 && diff <= 7;
+    }).length;
+
+    // Progress bars
+    this.progressBars = [
+      { label: 'Validés', value: Math.round((countVLD / total) * 100), color: '#00A693' },
+      { label :'Analysés', value: Math.round((countANA / total)*100), color: '#1B3A9A'},
+      { label: 'En cours', value: Math.round((countENC / total) * 100), color: '#FF7F50' },
+      { label: 'Téléversés', value: Math.round((countTEL / total) * 100), color: '#e8c39e' }
+    ];
   }
 
   voirDetail(ao: AppelOffres) {
