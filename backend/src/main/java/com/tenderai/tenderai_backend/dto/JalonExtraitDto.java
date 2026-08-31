@@ -6,8 +6,6 @@ import java.time.LocalDate;
 
 public record JalonExtraitDto(
         String libelle,
-        @JsonProperty("date_prevue")
-        @JsonFormat(pattern = "dd/MM/yyyy")
-        LocalDate datePrevue,
+        @JsonProperty("date_prevue") String datePrevue,
         @JsonProperty("page_source") int pageSource
 ) {}

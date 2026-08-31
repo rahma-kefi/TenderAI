@@ -84,9 +84,9 @@
 <!-- ===== MAIN CONTENT : PDF + LISTE ===== -->
 <div class="detail-body detail-body--split">
 
-  <!-- ===== PANNEAU PDF ===== -->
+  <!-- ===== PANNEAU DOCUMENT ===== -->
   <div class="pdf-panel">
-    @if (pdfChargement()) {
+    @if (docChargement()) {
       <div class="pdf-placeholder">
         <i class="pi pi-spin pi-spinner" style="font-size:2rem; color:rgba(255,255,255,0.4)"></i>
         <p>Chargement du document…</p>
@@ -95,7 +95,7 @@
       <iframe [src]="documentUrl()!" class="pdf-frame" title="Cahier des charges"></iframe>
     } @else {
       <div class="pdf-placeholder">
-        <i class="pi pi-file-pdf"></i>
+        <i class="pi pi-file"></i>
         <p>{{ appelOffres()?.nomFichierOriginal || 'Aucun document' }}</p>
         <span>Document non disponible pour cet appel d'offres.</span>
         <span style="font-size:0.75rem; color:rgba(255,255,255,0.4);">
@@ -375,7 +375,7 @@
         <div class="exigence-card-tags">
           <span class="date-chip">
             <i class="pi pi-calendar" style="font-size:0.7rem"></i>
-            {{ jalon.datePrevue | date:'dd/MM/yyyy' }}
+            {{ formatDateJalon(jalon.datePrevue) }}
           </span>
           @if (jalon.pageSource) {
             <span class="page-source-chip">

@@ -7,5 +7,5 @@ import java.time.LocalDate;
 
 public record JalonUpdateRequest(
         @NotBlank String libelle,
-        @NotNull LocalDate datePrevue
+        @NotNull String datePrevue
 ) {}

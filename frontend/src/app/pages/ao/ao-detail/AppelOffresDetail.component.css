@@ -750,9 +750,10 @@
   font-family: 'Inter', sans-serif !important;
 }
 
-:host ::ng-deep .dialog-form .p-inputtext:focus {
-  border-color: var(--accent-primary) !important;
-  box-shadow: 0 0 0 3px rgba(79,70,229,0.15) !important;
+:host ::ng-deep .dialog-form .p-inputtext:focus,
+:host ::ng-deep .dialog-form .p-dropdown:not(.p-disabled).p-focus {
+  border-color: #00A693 !important;
+  box-shadow: 0 0 0 2px rgba(0, 166, 147, 0.25) !important;
   outline: none !important;
 }
 

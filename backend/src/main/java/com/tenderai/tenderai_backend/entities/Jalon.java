@@ -32,9 +32,8 @@ public class Jalon  {
     @Column(name="libelle", nullable = false, length = 255)
     private String libelle;
 
-    // LocalDate : date metier (juste le jour), correspond a la colonne SQL DATE.
     @Column(name = "date_prevue")
-    private LocalDate datePrevue;
+    private String datePrevue;
 
     @Enumerated(EnumType.STRING)
     @Column(name="origine", nullable = false)

@@ -5,7 +5,7 @@ import logging
 import io
 
 import httpx
-import pdfplumber
+import pymupdf
 from fastapi import FastAPI, HTTPException, File, UploadFile, Form
 from pydantic import BaseModel, Field
 from typing import List, Optional, Literal
@@ -13,6 +13,21 @@ from typing import List, Optional, Literal
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
 from dotenv import load_dotenv
+
+try:
+    from docx import Document as DocxDocument
+    DOCX_AVAILABLE = True
+except ImportError:
+    DOCX_AVAILABLE = False
+    logging.warning("[IA] python-docx non installé — les fichiers .docx ne seront pas extraits.")
+
+try:
+    from PIL import Image
+    import pytesseract
+    OCR_AVAILABLE = True
+except ImportError:
+    OCR_AVAILABLE = False
+    logging.warning("[IA] Pillow/pytesseract non installés — l'OCR sur images ne sera pas disponible.")
 
 load_dotenv()
 
@@ -27,13 +42,14 @@ app = FastAPI(
 
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 
-# ─── Liste de secours (utilisée si l'API OpenRouter est injoignable au démarrage) ──
-# Modèles gratuits vérifiés et fonctionnels au 2026-08-20.
-# Mettre à jour manuellement si ces modèles disparaissent.
+# Liste de secours (utilisée si l'API OpenRouter est injoignable au démarrage) ──
 MODELES_FALLBACK_SECOURS = [
-    #"thinkingmachines/inkling:free"
     "dots-studio/dots-3-note-preview:free",
-    "poolside/laguna-s-2.1:free",
+    "deepgram/flux-tts:free",
+    "inclusionai/ling-3.0-flash-fin:free",
+    "google/gemma-4-31b-it:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "thinkingmachines/inkling:free",
     "nvidia/nemotron-3.5-lightning:free",
     "liquid/lfm-2.5-2.6b:free",
 ]
@@ -51,9 +67,7 @@ def creer_llm(model: str) -> ChatOpenAI:
     )
 
 
-# calcul du score pondéré en Python plutôt que par le LLM -- une somme
-# pondérée sur 15 lignes est le genre de calcul où un LLM se trompe facilement,
-# et l'erreur serait invisible (le JSON reste valide, seul le chiffre est faux).
+# calcul du score pondéré en Python plutôt que par le LLM
 POIDS_NIVEAU = {"CRITIQUE": 5, "HAUTE": 4, "MOYENNE": 3, "BASSE": 2, "FAIBLE": 1}
 SCORE_PAR_CONFORMITE = {"CONFORME": 1.0, "PARTIEL": 0.5, "NON_CONFORME": 0.0}
 
@@ -74,7 +88,7 @@ def calculer_score(lignes: list[dict]) -> int:
     return round(100 * score_pondere / poids_total)
 
 
-# ─── Modèles Pydantic — Extraction classique ─────────────────────────────────
+# Modèles Pydantic — Extraction classique
 
 class ExigenceExtraiteDto(BaseModel):
     type: str = Field(..., description="Code du type d'exigence : PROFIL, TECHNOLOGIE ou CONFORMITE")
@@ -87,8 +101,7 @@ class ExigenceExtraiteDto(BaseModel):
 
 class JalonExtraitDto(BaseModel):
     libelle: str = Field(..., description="Intitulé du jalon (ex: Remise des offres)")
-    #date_prevue: str = Field(..., description="Date au format dd/MM/yyyy (ex: 25/12/2024)")
-    #numero_lot: Optional[str] = Field(None, description="numéro du lot concerné")
+    date_prevue: Optional[str] = Field(None, description="Date du jalon (précise ou relative)")
     page_source: int = Field(..., description="Numéro de la page du PDF source")
 
 
@@ -106,7 +119,7 @@ class ExtractionIaResponse(BaseModel):
     jalonsExtraits: List[JalonExtraitDto] = []
 
 
-# ─── Modèles Pydantic — Matrice de conformité ────────────────────────────────
+# Modèles Pydantic — Matrice de conformité
 
 class LigneMatrice(BaseModel):
     """
@@ -179,19 +192,91 @@ class CompareIaResponse(BaseModel):
 
 
 
-# ─── Fonctions utilitaires ───────────────────────────────────────────────────
 
 def extraire_texte_pdf(contenu_pdf: bytes) -> tuple[str, int]:
-    """Extrait le texte d'un PDF donné en bytes, retourne (texte, nb_pages)."""
+    """
+    Extrait le texte d'un PDF donné en bytes via PyMuPDF.
+    - Pour les PDF avec texte natif : extraction directe (rapide).
+    - Pour les PDF scannés (texte vide) : fallback OCR via pytesseract si disponible.
+    Retourne (texte, nb_pages).
+    """
     texte_complet = ""
     nb_pages = 0
-    with pdfplumber.open(io.BytesIO(contenu_pdf)) as pdf:
-        nb_pages = len(pdf.pages)
-        for i, page in enumerate(pdf.pages):
-            texte_page = page.extract_text() or ""
+    with pymupdf.open(stream=contenu_pdf, filetype="pdf") as doc:
+        nb_pages = len(doc)
+        for i, page in enumerate(doc):
+            texte_page = page.get_text().strip()
+
+            # Fallback OCR si la page est une image (PDF scanné)
+            if not texte_page and OCR_AVAILABLE:
+                log.info(f"[IA] Page {i + 1} sans texte natif — OCR fallback...")
+                pix = page.get_pixmap(dpi=200)
+                img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
+                texte_page = pytesseract.image_to_string(img, lang="fra+eng").strip()
+
             texte_complet += f"\n\n--- PAGE {i + 1} ---\n{texte_page}"
+
     log.info(f"[IA] PDF lu : {nb_pages} pages, {len(texte_complet)} caractères extraits")
     return texte_complet, nb_pages
+
+
+def extraire_texte_docx(contenu: bytes) -> tuple[str, int]:
+    """Extrait le texte d'un fichier Word .docx en bytes, retourne (texte, nb_pages_estimees)."""
+    if not DOCX_AVAILABLE:
+        raise HTTPException(status_code=415, detail="Le format Word (.docx) n'est pas supporté (python-docx manquant).")
+    doc = DocxDocument(io.BytesIO(contenu))
+    texte_complet = ""
+    for i, para in enumerate(doc.paragraphs):
+        texte_complet += para.text + "\n"
+    # Estimation grossière : 1 page ~ 40 paragraphes
+    nb_pages_estimees = max(1, len(doc.paragraphs) // 40)
+    log.info(f"[IA] DOCX lu : {len(doc.paragraphs)} paragraphes, {len(texte_complet)} caractères extraits")
+    return texte_complet, nb_pages_estimees
+
+
+def extraire_texte_image(contenu: bytes) -> tuple[str, int]:
+    """Extrait le texte d'une image (PNG/JPEG) via OCR (pytesseract), retourne (texte, 1 page)."""
+    if not OCR_AVAILABLE:
+        raise HTTPException(status_code=415, detail="L'OCR sur images n'est pas supporté (Pillow/pytesseract manquants).")
+    image = Image.open(io.BytesIO(contenu))
+    texte = pytesseract.image_to_string(image, lang="fra+eng")
+    log.info(f"[IA] Image OCR : {len(texte)} caractères extraits")
+    return f"\n\n--- PAGE 1 ---\n{texte}", 1
+
+
+def extraire_texte_document(contenu: bytes, content_type: str) -> tuple[str, int]:
+    """
+    Extrait le texte de tout type de document supporté.
+    Détecte le format via le content-type HTTP et délègue à la bonne fonction.
+    Retourne (texte, nb_pages).
+    """
+    ct = (content_type or "").lower()
+
+    if "pdf" in ct:
+        return extraire_texte_pdf(contenu)
+
+    elif "wordprocessingml" in ct or "msword" in ct or ct.endswith(".document"):
+        return extraire_texte_docx(contenu)
+
+    elif ct.startswith("image/"):
+        return extraire_texte_image(contenu)
+
+    elif ct.startswith("text/"):
+        # Texte brut (text/plain, text/csv, etc.)
+        texte = contenu.decode("utf-8", errors="replace")
+        log.info(f"[IA] Texte brut lu : {len(texte)} caractères extraits")
+        return texte, 1
+
+    else:
+        # Tentative PDF en dernier recours
+        log.warning(f"[IA] Type inconnu '{content_type}', tentative d'extraction PDF...")
+        try:
+            return extraire_texte_pdf(contenu)
+        except Exception:
+            raise HTTPException(
+                status_code=415,
+                detail=f"Format de document non supporté : '{content_type}'. Formats acceptés : PDF, Word (.docx), images (PNG/JPEG), texte brut."
+            )
 
 
 
@@ -290,8 +375,8 @@ Règles pour le NIVEAU (1 à 5) — base ton évaluation sur les marqueurs lingu
 Règles pour les JALONS :
 - Un jalon est une date ou échéance clé du projet (remise des offres, notification,
   début d'exécution, livraison, réception provisoire/définitive, etc.)
-- Si une date est relative (ex: "3 mois après notification") sans date calendaire
-  explicite, mets "date_prevue": null et précise le délai dans "libelle"
+- Si la date est précise, mets-la au format jj/mm/aaaa dans "date_prevue".
+- Si la date est relative ou imprécise (ex: "3 mois après notification"), mets-la telle quelle dans "date_prevue" sous forme de texte brut.
 
 Règle générale :
 - Chaque "page_source" doit correspondre à la page réelle où l'information a été trouvée
@@ -347,7 +432,7 @@ Retourne le JSON structuré.""")
             derniere_erreur = e
             continue  # On essaie le modèle suivant
 
-    # Si on arrive ici, tous les modèles ont échoué
+    # Tout les modèles ont échoué
     log.error(f"[IA] Tous les modèles de fallback ont échoué. Dernière erreur : {derniere_erreur}")
     raise HTTPException(
         status_code=500,
@@ -472,7 +557,7 @@ Génère la matrice de conformité complète au format JSON en te basant impéra
     )
 
 
-# ─── Endpoints ───────────────────────────────────────────────────────────────
+#Endpoints
 
 @app.post(
     "/extract",
@@ -485,19 +570,19 @@ Génère la matrice de conformité complète au format JSON en te basant impéra
     """
 )
 async def extraire(
-    file: UploadFile = File(..., description="Le document PDF du cahier des charges"),
+    file: UploadFile = File(..., description="Le document du cahier des charges (PDF, Word, image...)"),
     appel_offres_id: int = Form(..., description="L'identifiant de l'Appel d'Offres")
 ) -> ExtractionIaResponse:
-    log.info(f"[IA] === Début extraction pour AO id={appel_offres_id} ===")
+    log.info(f"[IA] === Début extraction pour AO id={appel_offres_id} (type: {file.content_type}) ===")
 
-    contenu_pdf = await file.read()
-    if not contenu_pdf:
-        raise HTTPException(status_code=400, detail="Le fichier PDF reçu est vide.")
+    contenu = await file.read()
+    if not contenu:
+        raise HTTPException(status_code=400, detail="Le fichier reçu est vide.")
 
-    texte_cdc, nb_pages = extraire_texte_pdf(contenu_pdf)
+    texte_cdc, nb_pages = extraire_texte_document(contenu, file.content_type or "")
 
     if not texte_cdc.strip():
-        log.warning(f"[IA] PDF vide ou illisible pour AO id={appel_offres_id}")
+        log.warning(f"[IA] Document vide ou illisible pour AO id={appel_offres_id}")
         return ExtractionIaResponse(appelOffresId=appel_offres_id)
 
     resultat = appeler_llm(texte_cdc, appel_offres_id)
@@ -523,23 +608,23 @@ async def extraire(
     """
 )
 async def generer_matrice(
-    file: UploadFile = File(..., description="Le document PDF du cahier des charges"),
+    file: UploadFile = File(..., description="Le document du cahier des charges (PDF, Word, image...)"),
     appel_offres_id: int = Form(..., description="L'identifiant de l'Appel d'Offres"),
     #Réception du profil de l'entreprise envoyé par le backend Spring Boot pour ne pas deviner les compétences
     profil_entreprise: str = Form("", description="Les données de l'entreprise (compétences, certifications, domaine d'expérience) au format JSON ou texte")
 ) -> MatriceConformiteResponse:
-    log.info(f"[IA] === Début génération matrice pour AO id={appel_offres_id} ===")
+    log.info(f"[IA] === Début génération matrice pour AO id={appel_offres_id} (type: {file.content_type}) ===")
 
-    # Lecture et validation du PDF reçu
-    contenu_pdf = await file.read()
-    if not contenu_pdf:
-        raise HTTPException(status_code=400, detail="Le fichier PDF reçu est vide.")
+    # Lecture et validation du document reçu
+    contenu = await file.read()
+    if not contenu:
+        raise HTTPException(status_code=400, detail="Le fichier reçu est vide.")
 
-    # Extraction du texte brut depuis le PDF
-    texte_cdc, nb_pages = extraire_texte_pdf(contenu_pdf)
+    # Extraction du texte brut selon le type de document
+    texte_cdc, nb_pages = extraire_texte_document(contenu, file.content_type or "")
 
     if not texte_cdc.strip():
-        log.warning(f"[IA] [Matrice] PDF vide ou illisible pour AO id={appel_offres_id}")
+        log.warning(f"[IA] [Matrice] Document vide ou illisible pour AO id={appel_offres_id}")
         # Retourne une matrice vide avec score 0 si le PDF est illisible
         return MatriceConformiteResponse(
             appelOffresId=appel_offres_id,
@@ -549,7 +634,6 @@ async def generer_matrice(
 
     # Appel au LLM pour générer la matrice de conformité
     # On transmet le profil_entreprise à la fonction appeler_llm_matrice
-    # Cela permet à l'IA de se baser sur les données réelles et exactes de l'entreprise
     resultat = appeler_llm_matrice(texte_cdc, appel_offres_id, profil_entreprise)
 
     log.info(

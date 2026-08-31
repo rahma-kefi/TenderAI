@@ -83,12 +83,15 @@ public class ExtractionIaService {
         appelOffresService.changerStatut(appelOffresId, StatutTraitement.ENC, null);
         log.info("[IA] Début extraction pour AO id={}", appelOffresId);
 
-        // 2. Récupération du PDF directement depuis la base (appel interne, sans vérification de propriétaire)
+        // 2. Récupération du document directement depuis la base (appel interne, sans vérification de propriétaire)
+        AppelOffres ao = appelOffresService.getOuLeve(appelOffresId);
         byte[] pdfBytes = appelOffresService.telechargerDocumentInterne(appelOffresId);
+        String contentType = ao.getContentType() != null ? ao.getContentType() : "application/pdf";
+        String nomFichier = ao.getNomFichierOriginal() != null ? ao.getNomFichierOriginal() : "document";
 
-        // 3. Envoi du PDF au Service IA en multipart (le service IA n'a plus besoin de rappeler le backend)
+        // 3. Envoi du document au Service IA en multipart (le service IA n'a plus besoin de rappeler le backend)
         MultipartBodyBuilder bodyBuilder = new MultipartBodyBuilder();
-        bodyBuilder.part("file", pdfBytes).filename("document.pdf").contentType(MediaType.APPLICATION_PDF);
+        bodyBuilder.part("file", pdfBytes).filename(nomFichier).contentType(org.springframework.http.MediaType.parseMediaType(contentType));
         bodyBuilder.part("appel_offres_id", appelOffresId);
 
         ExtractionIaResponse response = iaWebClient.post()
@@ -162,7 +165,7 @@ public class ExtractionIaService {
 
         // 6. Passage en statut ANA (Analysé)
         appelOffresService.changerStatut(appelOffresId, StatutTraitement.ANA, null);
-        AppelOffres ao= appelOffresService.getOuLeve(appelOffresId);
+        ao = appelOffresService.getOuLeve(appelOffresId);
         auditService.enregistrer(ao.getTitre(),appelOffresId,"EXTRACTION_IA",null,null,null);
         log.info("[IA] Extraction terminée pour AO id={} : {} exigences, {} jalons créés",
                 appelOffresId, exigencesCreees, jalonsCreees);

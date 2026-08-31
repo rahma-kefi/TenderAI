@@ -8,7 +8,7 @@ import java.time.LocalDate;
 public record JalonResponse(
         Long idJalon,
         String libelle,
-        LocalDate datePrevue,
+        String datePrevue,
         Integer pageSource,
         OrigineDonnee origine,
         StatutValidation statutValidation,

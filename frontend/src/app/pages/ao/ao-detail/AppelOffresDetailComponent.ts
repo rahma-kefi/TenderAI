@@ -80,9 +80,10 @@ export class AppelOffresDetailComponent implements OnInit {
   isCommercial = signal(false);
 
   documentUrl = signal<SafeResourceUrl | null>(null);
-  pdfChargement = signal(true);
-  pdfErreur = signal(false);
+  docChargement = signal(true);
+  docErreur = signal(false);
   private objectUrlBrut: string | null = null;
+  private objectUrlContentType: string = 'application/octet-stream';
 
   chargementExtractionLocal = signal(false);
   chargementExtraction = computed(() => {
@@ -313,25 +314,28 @@ export class AppelOffresDetailComponent implements OnInit {
   }
 
   private chargerDocument(): void {
-    this.pdfChargement.set(true);
-    this.pdfErreur.set(false);
-    this.aoService.getDocument(this.idAppelOffres)
+    this.docChargement.set(true);
+    this.docErreur.set(false);
+    this.aoService.getDocumentAvecHeaders(this.idAppelOffres)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (blob) => {
-          if (blob.size === 0) {
-            this.pdfChargement.set(false);
-            this.pdfErreur.set(true);
+        next: (response) => {
+          const blob = response.body;
+          if (!blob || blob.size === 0) {
+            this.docChargement.set(false);
+            this.docErreur.set(true);
             return;
           }
-          this.objectUrlBrut = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+          // Utiliser le vrai content-type retourné par le backend
+          const contentType = response.headers.get('Content-Type') || 'application/octet-stream';
+          this.objectUrlBrut = URL.createObjectURL(new Blob([blob], { type: contentType }));
           this.documentUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.objectUrlBrut));
-          this.pdfChargement.set(false);
+          this.docChargement.set(false);
         },
         error: (e: HttpErrorResponse) => {
-          console.error('[Document] ERREUR chargement PDF', e.status, e.message);
-          this.pdfChargement.set(false);
-          this.pdfErreur.set(true);
+          console.error('[Document] ERREUR chargement document', e.status, e.message);
+          this.docChargement.set(false);
+          this.docErreur.set(true);
         }
       });
   }
@@ -472,6 +476,16 @@ export class AppelOffresDetailComponent implements OnInit {
       case 'VLD': return 'Validé';
       default: return statut;
     }
+  }
+
+  //pour vérifier si le texte reçu du backend ressemble exactement à une date au format(AAAA-MM-JJ)
+  formatDateJalon(val: string): string {
+    if (!val) return '';
+    const match = val.match(/^(\d{4})-(\d{2})-(\d{2})$/);  
+    if (match) {
+      return `${match[3]}/${match[2]}/${match[1]}`;
+    }
+    return val;
   }
 
   private libelleRole(roles: string[]): string {
@@ -626,6 +640,8 @@ export class AppelOffresDetailComponent implements OnInit {
         const mois = String(d.getMonth() + 1).padStart(2, '0');
         const annee = d.getFullYear();
         datePrevueStr = `${jour}/${mois}/${annee}`;
+      } else {
+        datePrevueStr = jalon.datePrevue;
       }
     }
     this.jalonForm.patchValue({

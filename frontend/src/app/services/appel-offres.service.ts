@@ -42,6 +42,14 @@ export class AppelOffresService {
     return this.http.get(`${this.apiUrl}/${id}/document`, { responseType: 'blob' });
   }
 
+  /** Retourne la réponse HTTP complète (headers + body) pour lire le vrai Content-Type du document. */
+  getDocumentAvecHeaders(id: number): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.apiUrl}/${id}/document`, {
+      observe: 'response' as 'response',
+      responseType: 'blob' as 'blob'
+    });
+  }
+
 
   getChefProjetDisponibles(): Observable<ChefProjetDisponible[]>{
     return this.http.get<ChefProjetDisponible[]>(`${this.apiUrl}/chef-projet-disponibles`);

@@ -38,11 +38,8 @@ public class JalonService {
         this.appelOffresService = appelOffresService;
     }
 
-    /**
-     * A appeler par le pipeline d'extraction IA.
-     * origine = EXTRACTION_IA -> statutValidation initial = ATT.
-     */
-    public Jalon creerDepuisExtraction(Long idAppelOffres, String libelle, LocalDate datePrevue, int pageSource) {
+
+    public Jalon creerDepuisExtraction(Long idAppelOffres, String libelle, String datePrevue, int pageSource) {
         AppelOffres appelOffres = getAppelOffresOuLeve(idAppelOffres);
 
         Jalon jalon = construireJalon(appelOffres, libelle, datePrevue, pageSource,
@@ -51,10 +48,7 @@ public class JalonService {
         return jalonRepository.save(jalon);
     }
 
-    /**
-     * Saisie manuelle par un utilisateur (ex. echeance interne non presente dans le cahier des charges).
-     * origine = SAISIE_MANUELLE -> statutValidation initial = VAL directement.
-     */
+
     public JalonResponse creerManuellement(Long idAppelOffres, JalonCreationRequest requete, Authentication auth) {
         AppelOffres appelOffres = getAppelOffresOuLeve(idAppelOffres);
         appelOffresService.verifierProprietaire(appelOffres, auth);
@@ -66,9 +60,8 @@ public class JalonService {
     }
 
     // Extrait de creerDepuisExtraction() et creerManuellement() pour eviter de dupliquer
-    // le builder : les deux methodes ne different que par les valeurs qu'elles passent
-    // (origine, statutValidation, pageSource), pas par la structure de construction.
-    public Jalon construireJalon(AppelOffres appelOffres, String libelle, LocalDate datePrevue, Integer pageSource,
+    // le builder
+    public Jalon construireJalon(AppelOffres appelOffres, String libelle, String datePrevue, Integer pageSource,
                                  OrigineDonnee origine, StatutValidation statutValidation) {
         return Jalon.builder()
                 .appelOffres(appelOffres)
