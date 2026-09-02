@@ -41,7 +41,7 @@ Assurez-vous d'avoir installé sur votre machine :
 - **Docker Desktop** → https://www.docker.com/products/docker-desktop/
 - **Git** → https://git-scm.com/downloads
 
-> ⚠️ Assurez-vous que Docker Desktop est **démarré** avant de continuer.
+> Assurez-vous que Docker Desktop est **démarré** avant de continuer.
 
 ---
 
@@ -71,7 +71,7 @@ Ce script intelligent va automatiquement :
 
 ---
 
-## 🌐 Accès à l'application
+## Accès à l'application
 
 Une fois les services démarrés :
 
@@ -82,7 +82,7 @@ Une fois les services démarrés :
 
 ---
 
-## 🛑 Arrêter l'application
+## Arrêter l'application
 
 ```bash
 # Arrêter tous les containers
@@ -94,7 +94,7 @@ docker compose down -v
 
 ---
 
-## 🔧 Commandes utiles
+## Commandes utiles
 
 ```bash
 # Voir les logs en temps réel

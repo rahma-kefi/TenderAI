@@ -58,7 +58,7 @@ echo [3/5] Telechargement des images Docker Hub...
 echo  (premiere fois : peut prendre 5 a 15 minutes selon votre connexion)
 echo.
 
-REM docker compose pull
+docker compose pull
 
 echo.
 echo  Toutes les images sont telechargees.
