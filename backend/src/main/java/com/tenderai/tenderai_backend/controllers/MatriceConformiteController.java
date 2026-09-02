@@ -34,7 +34,7 @@ public class MatriceConformiteController {
      * et automatiquement le JSON (pour l'affichage) ET le fichier Excel (pour le
      * téléchargement) en base, dans la même transaction. Retourne le JSON au frontend.
      */
-    @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET')")
+    @PreAuthorize("hasRole('CHEF_PROJET')")
     @PostMapping("/{id}/matrice")
     public ResponseEntity<MatriceConformiteResponse> genererMatriceJson(@PathVariable Long id) {
         MatriceConformiteResponse response = matriceConformiteService.genererMatrice(id);
