@@ -4,7 +4,7 @@ Plateforme intelligente d’analyse de documents
 de marchés publics par intelligence artificielle
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 ```
 
@@ -34,7 +34,7 @@ de marchés publics par intelligence artificielle
 
 ---
 
-## ✅ Prérequis
+## Prérequis
 
 Assurez-vous d'avoir installé sur votre machine :
 
