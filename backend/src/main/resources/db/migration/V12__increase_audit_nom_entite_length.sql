@@ -1,0 +1,1 @@
+ALTER TABLE audit ALTER COLUMN nom_entite TYPE VARCHAR(255);

@@ -93,7 +93,7 @@ public class AppelOffresService {
     @Transactional(readOnly = true)
     public List<AppelOffresResponse> lister(Authentication auth) {
         if (keycloakUtils.hasRole(auth, "ADMIN")) {
-            return appelOffresRepository.findAll().stream()
+            return appelOffresRepository.findAllByOrderByDateTeleversementDesc().stream()
                     .map(ao -> {
                         AppelOffresResponse base = appelOffresMapper.toResponse(ao);
                         // Résolution UUID → username via auth-service
@@ -117,11 +117,31 @@ public class AppelOffresService {
                     .toList();
         }
         if(keycloakUtils.hasRole(auth,"COMMERCIAL")){
-            return appelOffresRepository.findByCreePar(keycloakUtils.idKeycloak(auth))
+            return appelOffresRepository.findByCreeParOrderByDateTeleversementDesc(keycloakUtils.idKeycloak(auth))
                     .stream().map(appelOffresMapper::toResponse).toList();
         }
-        return appelOffresRepository.findByCreeParOrTraitePar(keycloakUtils.idKeycloak(auth), keycloakUtils.idKeycloak(auth))
-                .stream().map(appelOffresMapper::toResponse).toList();
+        // CHEF_PROJET : résoudre creePar et traitePar en usernames pour distinguer les AOs créés par un commercial
+        String currentSub = keycloakUtils.idKeycloak(auth);
+        return appelOffresRepository.findByCreeParOrTraiteParOrderByDateTeleversementDesc(currentSub, currentSub)
+                .stream().map(ao -> {
+                    AppelOffresResponse base = appelOffresMapper.toResponse(ao);
+                    String usernameCree = resolverUsername(ao.getCreePar());
+                    String usernameTraite = resolverUsername(ao.getTraitePar());
+                    return new AppelOffresResponse(
+                            base.idAppelOffres(),
+                            base.reference(),
+                            base.titre(),
+                            base.organismeClient(),
+                            base.dateLimiteReponse(),
+                            base.dateTeleversement(),
+                            base.budgetEstime(),
+                            base.statut(),
+                            base.nomFichierOriginal(),
+                            base.contentType(),
+                            usernameCree != null ? usernameCree : ao.getCreePar(),
+                            usernameTraite != null ? usernameTraite : ao.getTraitePar()
+                    );
+                }).toList();
     }
 
     @Transactional(readOnly = true)

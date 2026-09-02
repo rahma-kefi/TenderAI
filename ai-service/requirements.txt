@@ -6,6 +6,9 @@
 # Framework web asynchrone — expose les endpoints HTTP
 fastapi==0.115.0
 
+# Gestion des formulaires et uploads de fichiers (requis par FastAPI pour les routes UploadFile/Form)
+python-multipart==0.0.12
+
 # Serveur ASGI pour exécuter FastAPI
 uvicorn[standard]==0.32.0
 

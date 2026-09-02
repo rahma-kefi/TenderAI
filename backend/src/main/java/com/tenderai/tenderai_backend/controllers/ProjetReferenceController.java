@@ -1,5 +1,6 @@
 package com.tenderai.tenderai_backend.controllers;
 
+import com.tenderai.tenderai_backend.dto.ProjetDetailResponse;
 import com.tenderai.tenderai_backend.dto.ProjetReferenceResponse;
 import com.tenderai.tenderai_backend.dto.ProjetReferenceRequest;
 import com.tenderai.tenderai_backend.services.ProjetReferenceService;
@@ -29,5 +30,12 @@ public class ProjetReferenceController {
     @GetMapping("/")
     public List<ProjetReferenceResponse> listerTous() {
         return projetService.listerTous();
+    }
+
+     // Renvoie chaque projet avec le nom de l'employé et le domaine inclus.
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/details")
+    public List<ProjetDetailResponse> listerAvecDetails() {
+        return projetService.listerAvecDetails();
     }
 }

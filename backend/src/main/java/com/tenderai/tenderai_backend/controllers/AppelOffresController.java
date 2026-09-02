@@ -74,9 +74,14 @@ public class AppelOffresController {
     public ResponseEntity<byte[]> telechargerDocument(@PathVariable Long id,Authentication auth) {
         byte[] contenu = appelOffresService.telechargerDocument(auth,id);
         AppelOffresResponse ao = appelOffresService.obtenir(auth,id);
+        
+        org.springframework.http.ContentDisposition contentDisposition = org.springframework.http.ContentDisposition.attachment()
+                .filename(ao.nomFichierOriginal() != null ? ao.nomFichierOriginal() : "document.pdf", java.nio.charset.StandardCharsets.UTF_8)
+                .build();
+                
         return ResponseEntity.ok()
-                .header("Content-Disposition", "attachment; filename=\"" + ao.nomFichierOriginal() + "\"")
-                .contentType(MediaType.parseMediaType(ao.contentType() != null ? ao.contentType() : "application/pdf"))
+                .header("Content-Disposition", contentDisposition.toString())
+                .contentType(org.springframework.http.MediaType.parseMediaType(ao.contentType() != null ? ao.contentType() : "application/pdf"))
                 .body(contenu);
     }
 

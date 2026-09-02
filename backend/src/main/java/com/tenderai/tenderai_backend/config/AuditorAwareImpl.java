@@ -10,8 +10,7 @@ import java.util.Optional;
 
 // Fournit "qui" a l'infrastructure d'audit de Spring Data JPA (@CreatedBy,
 // @LastModifiedBy, AuditingEntityListener). Lit le username du JWT valide par
-// Spring Security OAuth2 Resource Server avec repli sur "SYSTEM" pour les traitements
-// non lies a une requete utilisateur (ex: pipeline d'extraction IA).
+// Spring Security OAuth2 Resource Server .
 @Component("auditorProvider")
 public class AuditorAwareImpl implements AuditorAware<String> {
 

@@ -59,7 +59,7 @@ public class DemandeInscriptionService {
         DemandeInscription enregistree = demandeInscriptionRepository.save(demande);
 
         auditService.enregistrerAvecUtilisateur("DemandeInscription", enregistree.getIdDemande(), "DEMANDE_INSCRIPTION",
-                null, null, "ATT", request.username());
+                null, null, "ATT", request.email());
 
         return demandeInscriptionMapper.toResponse(enregistree);    }
 

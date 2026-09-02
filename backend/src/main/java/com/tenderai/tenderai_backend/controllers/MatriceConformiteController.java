@@ -18,11 +18,7 @@ public class MatriceConformiteController {
         this.matriceConformiteService = matriceConformiteService;
     }
 
-    /**
-     * Récupère la matrice de conformité (JSON structuré) enregistrée en base pour un appel d'offres.
-     * Utilisé pour l'affichage à l'écran dans l'onglet "Matrice" de l'appli.
-     * Accessible uniquement aux rôles COMMERCIAL et CHEF_PROJET.
-     */
+
     @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET')")
     @GetMapping("/{id}/matrice")
     public ResponseEntity<MatriceConformiteResponse> getMatriceJson(@PathVariable Long id) {
@@ -37,7 +33,6 @@ public class MatriceConformiteController {
      * Génère la matrice de conformité via le service IA, puis sauvegarde DIRECTEMENT
      * et automatiquement le JSON (pour l'affichage) ET le fichier Excel (pour le
      * téléchargement) en base, dans la même transaction. Retourne le JSON au frontend.
-     * Accessible uniquement aux rôles COMMERCIAL et CHEF_PROJET.
      */
     @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET')")
     @PostMapping("/{id}/matrice")

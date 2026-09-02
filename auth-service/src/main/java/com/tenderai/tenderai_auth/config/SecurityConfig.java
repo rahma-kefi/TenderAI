@@ -17,6 +17,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Endpoints publics : pas de token nécessaire
                         .requestMatchers("/auth/login", "/auth/refresh", "/auth/logout").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         // Endpoints internes : nécessitent un JWT valide (Token Relay depuis le backend)
                         .requestMatchers("/internal/**").authenticated()
                         // Tout le reste est interdit par défaut

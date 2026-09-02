@@ -45,13 +45,11 @@ OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 # Liste de secours (utilisée si l'API OpenRouter est injoignable au démarrage) ──
 MODELES_FALLBACK_SECOURS = [
     "dots-studio/dots-3-note-preview:free",
-    "deepgram/flux-tts:free",
-    "inclusionai/ling-3.0-flash-fin:free",
-    "google/gemma-4-31b-it:free",
-    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-    "thinkingmachines/inkling:free",
-    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3.5-lightning:free",   # Rapide et fiable
     "liquid/lfm-2.5-2.6b:free",
+    "inclusionai/ling-3.0-flash-fin:free",
+    "thinkingmachines/inkling:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
 ]
 
 def creer_llm(model: str) -> ChatOpenAI:
@@ -247,11 +245,22 @@ def extraire_texte_image(contenu: bytes) -> tuple[str, int]:
 def extraire_texte_document(contenu: bytes, content_type: str) -> tuple[str, int]:
     """
     Extrait le texte de tout type de document supporté.
-    Détecte le format via le content-type HTTP et délègue à la bonne fonction.
+    Détecte le format via les magic bytes du fichier en priorité,
+    puis via le content-type HTTP en fallback.
     Retourne (texte, nb_pages).
     """
     ct = (content_type or "").lower()
 
+    # --- Détection par magic bytes (prioritaire, plus fiable que le content-type) ---
+    # PDF : commence toujours par %PDF
+    if contenu[:4] == b"%PDF":
+        return extraire_texte_pdf(contenu)
+
+    # Word .docx : c'est un ZIP (PK header)
+    if contenu[:4] == b"PK\x03\x04":
+        return extraire_texte_docx(contenu)
+
+    # --- Fallback sur le content-type HTTP ---
     if "pdf" in ct:
         return extraire_texte_pdf(contenu)
 
@@ -320,6 +329,8 @@ Le JSON doit respecter EXACTEMENT ce schéma :
 
 Règles pour les LOTS :
 - Oublie le découpage complexe. Divise TOUJOURS les exigences en grandes catégories fonctionnelles qui serviront de "lots".
+- RÈGLE ABSOLUE : PAS DE LOT VIDE (ABSOLUE) : N'inclus un lot dans `lotsExtraits` QUE s'il contient AU MOINS UNE exigence avec `numero_lot` correspondant.
+Si aucune exigence ne correspond à une catégorie, ne crée PAS ce lot.
 - Utilise de préférence ces catégories génériques (et SEULEMENT si tu trouves des exigences qui vont dedans) :
   1. numero: "TECHNIQUE" (pour les exigences techniques, fonctionnelles, d'architecture, de sécurité, logiciels, matériel)
   2. numero: "PROFILS" (pour les exigences humaines, compétences, expérience, certifications, CVs de l'équipe)
@@ -327,8 +338,6 @@ Règles pour les LOTS :
   4. numero: "ADMINISTRATIF" (pour les pièces administratives, garanties, conformité juridique)
   5. numero: "FINANCIER" (pour les prix, modalités de paiement, pénalités)
 - Si une exigence ne rentre VRAIMENT dans aucune de ces catégories, tu peux créer une nouvelle catégorie (son `numero` doit être UN SEUL MOT EN MAJUSCULES, ex: "FORMATION").
-- RÈGLE ABSOLUE : NE CRÉE JAMAIS UN LOT S'IL NE CONTIENT AUCUNE EXIGENCE. 
-  (Exemple: Si aucune exigence sur les profils n'est trouvée, n'inclus pas le lot "PROFILS" dans la liste).
 - Chaque exigence extraite doit obligatoirement avoir son "numero_lot" défini avec le `numero` du lot correspondant ("TECHNIQUE", "PROFILS", etc.).
 - Le "intitule" doit être une phrase courte qui décrit le lot (ex: "Exigences techniques et logicielles", "Compétences de l'équipe", "Garanties et pénalités").
   IMPORTANT : l'intitulé ne doit JAMAIS dépasser 150 caractères.
@@ -372,11 +381,24 @@ Règles pour le NIVEAU (1 à 5) — base ton évaluation sur les marqueurs lingu
   En cas de doute entre deux niveaux adjacents, choisis le niveau le plus élevé
   (le plus contraignant) si le texte contient un verbe d'obligation, même implicite.
 
-Règles pour les JALONS :
-- Un jalon est une date ou échéance clé du projet (remise des offres, notification,
-  début d'exécution, livraison, réception provisoire/définitive, etc.)
-- Si la date est précise, mets-la au format jj/mm/aaaa dans "date_prevue".
-- Si la date est relative ou imprécise (ex: "3 mois après notification"), mets-la telle quelle dans "date_prevue" sous forme de texte brut.
+Règles pour les JALONS — CRITÈRE D'INCLUSION STRICT :
+- Un jalon est une date ou échéance clé présente LITTERALEMENT dans le texte du cahier des charges.
+  Exemples valides : remise des offres, notification du marché, début d'exécution, livraison,
+  réception provisoire, réception définitive, visite des lieux, date limite de questions, etc.
+- RÈGLE D'INCLUSION : N'inclus un jalon QUE si son libellé ou sa date apparaît mot pour mot
+  (ou en formulation clairement équivalente) dans le texte fourni. Si ce n'est pas écrit dans
+  le texte, ne l'inclus pas.
+- Si AUCUN jalon n'est trouvé dans le document, retourne simplement "jalonsExtraits": [].
+- Pour le "libelle" : utilise la formulation exacte du document, sans reformuler librement.
+- Pour "date_prevue" :
+    - Si une date précise est écrite dans le texte, mets-la au format jj/mm/aaaa.
+    - Si le délai est exprimé en texte (ex: "3 mois après notification"), copie-le exactement
+      tel qu'il apparaît dans le document, sans le modifier.
+    - Si le jalon est mentionné dans le texte MAIS sans aucune date ni délai associé,
+      mets "date_prevue": null. Ne pose pas de date si elle n'est pas dans le texte.
+- Pour "page_source" : le texte extrait contient des marqueurs "--- PAGE X ---" qui indiquent
+  le numéro de chaque page. Utilise ce marqueur pour trouver la page exacte où le jalon apparaît.
+  Ce champ est OBLIGATOIRE, ne le laisse jamais vide.
 
 Règle générale :
 - Chaque "page_source" doit correspondre à la page réelle où l'information a été trouvée

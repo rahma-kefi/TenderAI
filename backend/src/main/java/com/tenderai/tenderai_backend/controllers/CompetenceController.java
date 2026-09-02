@@ -1,5 +1,6 @@
 package com.tenderai.tenderai_backend.controllers;
 
+import com.tenderai.tenderai_backend.dto.CompetenceDetailResponse;
 import com.tenderai.tenderai_backend.dto.CompetenceRequest;
 import com.tenderai.tenderai_backend.dto.CompetenceResponse;
 import com.tenderai.tenderai_backend.services.CompetenceService;
@@ -34,4 +35,14 @@ public class CompetenceController {
     public List<CompetenceResponse> listerTous() {
         return service.listerTous();
     }
+
+
+     // Renvoie chaque compétence avec les employés associés inclus.
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/details")
+    public List<CompetenceDetailResponse> listerAvecEmployes() {
+        return service.listerAvecEmployes();
+    }
 }
+

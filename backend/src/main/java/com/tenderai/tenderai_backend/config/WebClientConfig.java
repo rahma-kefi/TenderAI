@@ -26,7 +26,7 @@ public class WebClientConfig {
     private String authServiceUrl;
 
     // Bean WebClient pour communiquer avec le service IA Python (flux réactif)
-    // Timeout de 5 minutes : les appels LLM peuvent être lents (retries 429, gros PDFs)
+    // Timeout de 5 minutes : les appels LLM peuvent être lents
     @Bean
     public WebClient iaWebClient() {
         HttpClient httpClient = HttpClient.create()
@@ -52,7 +52,6 @@ public class WebClientConfig {
 
 
     // Bean RestClient pour communiquer avec auth-service (appels bloquants simples)
-    // Bean RestClient pour communiquer avec auth-service (appels bloquants simples).
     // Relaie le JWT de l'utilisateur courant (Token Relay) : auth-service protege
     // /internal/** avec .authenticated(), donc chaque appel sortant doit porter
     // le meme Authorization: Bearer <token> que la requete entrante recue par le backend.
