@@ -1,11 +1,12 @@
 <p-toast />
 
 <div class="admin-page">
-  <!-- ══════════════════════════════════════════════════════════════
-       HERO HEADER (DARK BACKGROUND)
-  ════════════════════════════════════════════════════════════════ -->
+  
   <div class="hero-header-dark">
     <div class="hero-inner">
+      <button class="header-back-btn" type="button" (click)="retour()">
+        <i class="pi pi-arrow-left" style="font-size:0.8rem"></i>
+      </button>
       <div class="hero-left">
         <span class="hero-badge">
           PROFIL ENTREPRISE
@@ -15,15 +16,13 @@
     </div>
   </div>
 
-  <!-- ══════════════════════════════════════════════════════════════
-       CONTENU PRINCIPAL (TABS OVERLAPPING HEADER)
-  ════════════════════════════════════════════════════════════════ -->
+  
   <div class="page-container">
 
     <!-- ONGLETS PRINCIPAUX -->
-    <p-tabView styleClass="profil-tabs">
+    <p-tabView styleClass="profil-tabs" (onChange)="onTabChange($event)">
 
-      <!-- ─── ONGLET 1 : Postes & Employés ─────────────────────────────── -->
+      <!--ONGLET 1 : Postes & Employés -->
       <p-tabPanel>
         <ng-template pTemplate="header">
           <span class="tab-label">Postes &amp; Employés</span>
@@ -107,7 +106,7 @@
         </div>
       </p-tabPanel>
 
-      <!-- ─── ONGLET 2 : Compétences ────────────────────────────────────── -->
+      <!-- ONGLET 2 : Compétences -->
       <p-tabPanel>
         <ng-template pTemplate="header">
           <span class="tab-label">Compétences</span>
@@ -129,7 +128,7 @@
                 <th style="width: 4rem"></th>
                 <th>Nom</th>
                 <th style="text-align: center;">Catégorie</th>
-                <th style="text-align: center;">Maitrisée par</th>
+                <th style="text-align: center;">Maîtrisée par</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-c let-expanded="expanded">
@@ -139,10 +138,10 @@
                     <i [class]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"></i>
                   </button>
                 </td>
-                <td class="title-text";>{{ c.nom }}</td>
+                <td class="title-text;">{{ c.nom }}</td>
                 <td style="text-align: center;"><span class="cat-chip">{{ c.categorie?.libelle || '—' }}</span></td>
                 <td style="text-align: center;">
-                  <span class="count-badge">{{ getLiaisonsByCompetence(c.idCompetence).length }}</span>
+                  <span class="count-badge">{{ c.employes.length }}</span>
                 </td>
               </tr>
             </ng-template>
@@ -150,13 +149,13 @@
               <tr class="expanded-row-bg">
                 <td colspan="4" style="padding: 0;">
                   <div class="expansion-container">
-                    <p-table [value]="getLiaisonsByCompetence(c.idCompetence)" styleClass="inner-table">
+                    <p-table [value]="c.employes" styleClass="inner-table">
                       <ng-template pTemplate="body" let-lien>
                         <tr>
                           <td class="title-text" style="font-size: 0.95rem;">
                             <div class="employe-cell">
-                              <div class="avatar avatar-sm">{{ initialesStr(nomEmploye(lien.idEmploye)) }}</div>
-                              <span>{{ nomEmploye(lien.idEmploye) }}</span>
+                              <div class="avatar avatar-sm">{{ initiales(lien.nom, lien.prenom) }}</div>
+                              <span>{{ lien.nom }} {{ lien.prenom }}</span>
                             </div>
                           </td>
                           <td>
@@ -195,7 +194,7 @@
         </div>
       </p-tabPanel>
 
-      <!-- ─── ONGLET 3 : Certificats ────────────────────────────────────── -->
+      <!-- ONGLET 3 : Certificats -->
       <p-tabPanel>
         <ng-template pTemplate="header">
           <span class="tab-label">Certificats</span>
@@ -210,8 +209,8 @@
               + Ajouter
             </button>
           </div>
-          <div class="p-table">
-          <p-table [value]="certificats" styleClass="profil-table" [loading]="loading" [paginator]="true" [rows]="10">
+          <div class="table-card" style="overflow-x: auto;">
+          <p-table [value]="certificats" styleClass="profil-table" [loading]="loading" [paginator]="true" [rows]="10" [responsive]="true">
             <ng-template pTemplate="header">
               <tr>
                 <th style="text-align: center;">Collaborateur</th>
@@ -227,9 +226,9 @@
                 <td style="text-align: center;">
                   <div class="employe-cell" style="text-align: center;">
                     <div class="avatar avatar-sm">
-                      {{ initialesStr(nomEmploye(c.idEmploye)) }}
+                      {{ initiales(c.nomEmploye, c.prenomEmploye) }}
                     </div>
-                    <span class="title-text">{{ nomEmploye(c.idEmploye) }}</span>
+                    <span class="title-text">{{ c.nomEmploye }} {{ c.prenomEmploye }}</span>
                   </div>
                 </td>
                 <td style="text-align: center;">
@@ -240,7 +239,7 @@
                 <td style="text-align: center;"><span class="org-chip" >{{ c.organisme }}</span></td>
                 <td style="text-align: center;"><span class="org-chip" *ngIf="c.reference" style="text-align: center;">{{ c.reference }}</span><span *ngIf="!c.reference">—</span></td>
                 <td style="text-align: center;">
-                  <button type="button" class="doc-link-btn" (click)="ouvrirDocument(c)" *ngIf="c.nomFichier" style="text-align: center;"
+                  <button type="button" class="doc-link-btn" (click)="ouvrirDocument(c.idCertificat, c.nomFichier)" *ngIf="c.nomFichier" style="text-align: center;"
                           [title]="c.nomFichier">
                     <i class="pi pi-eye"></i> Voir
                   </button>
@@ -269,7 +268,7 @@
         </div>
       </p-tabPanel>
 
-      <!-- ─── ONGLET 4 : Domaines d'expertise ──────────────────────────── -->
+      <!-- ONGLET 4 : Domaines d'expertise -->
       <p-tabPanel>
         <ng-template pTemplate="header">
           <span class="tab-label">Domaines</span>
@@ -312,7 +311,7 @@
         </div>
       </p-tabPanel>
 
-      <!-- ─── ONGLET 5 : Projets (Flux) ──────────────────────────── -->
+      <!-- ONGLET 5 : Projets -->
       <p-tabPanel>
         <ng-template pTemplate="header">
           <span class="tab-label">Projets</span>
@@ -341,8 +340,8 @@
             <ng-template pTemplate="body" let-p>
               <tr >
                 <td class="title-text" style="text-align: center;">{{ p.titre }}</td>
-                <td style="text-align: center;">{{ nomEmploye(p.idEmploye) }}</td>
-                <td style="text-align: center;"><span class="cat-chip">{{ nomDomaine(p.idDomaine) }}</span></td>
+                <td style="text-align: center;">{{ p.nomEmploye }} {{ p.prenomEmploye }}</td>
+                <td style="text-align: center;"><span class="cat-chip">{{ p.nomDomaine }}</span></td>
                 <td style="max-width:300px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align: center;">
                   {{ p.description || '—' }}
                 </td>
@@ -360,7 +359,7 @@
         </div>
       </p-tabPanel>
 
-      <!-- ─── ONGLET 6 : Projets Réalisés par l'Entreprise ────────── -->
+      <!-- ONGLET 6 : Projets Réalisés par l'Entreprise -->
       <p-tabPanel>
         <ng-template pTemplate="header">
           <span class="tab-label">Références Entreprise</span>
@@ -453,8 +452,9 @@
 
 
 
+
 <!-- Dialog : Nouveau Poste -->
-<p-dialog header="Nouveau poste" [(visible)]="afficherDialogPoste" [modal]="true" [style]="{width:'420px'}" styleClass="profil-dialog" [transitionOptions]="'0ms'" (onShow)="resetForm(posteForm)" (onHide)="resetForm(posteForm)">
+<p-dialog header="Nouveau poste" [(visible)]="afficherDialogPoste" [modal]="true" [style]="{width:'420px'}" styleClass="profil-dialog" [transitionOptions]="'0ms'" (onHide)="resetForm(posteForm)">
   <form [formGroup]="posteForm" (ngSubmit)="soumettrePoste()" class="dialog-form">
     <div class="form-group">
       <label>Intitulé du poste <span class="req">*</span></label>
@@ -469,7 +469,7 @@
 </p-dialog>
 
 <!-- Dialog : Nouvel Employé -->
-<p-dialog header="Ajouter un employé" [(visible)]="afficherDialogEmploye" [modal]="true" [style]="{width:'480px'}" styleClass="profil-dialog" [transitionOptions]="'0ms'" (onShow)="resetForm(employeForm, { anneesExperience: 0 })" (onHide)="resetForm(employeForm, { anneesExperience: 0 })">
+<p-dialog header="Ajouter un employé" [(visible)]="afficherDialogEmploye" [modal]="true" [style]="{width:'480px'}" styleClass="profil-dialog" [transitionOptions]="'0ms'" (onHide)="resetForm(employeForm)">
   <form [formGroup]="employeForm" (ngSubmit)="soumettreEmploye()" class="dialog-form">
     <div class="form-row">
       <div class="form-col">
@@ -484,24 +484,18 @@
       </div>
     </div>
     <div class="form-group">
-      <label>Poste <span class="req">*</span></label>
-      <p-dropdown [options]="postesOptions" formControlName="idPoste"
-        placeholder="Choisir un poste" [style]="{width:'100%'}" appendTo="body" />
-      <small class="error-msg req" *ngIf="employeForm.get('idPoste')?.invalid && employeForm.get('idPoste')?.touched">Le poste est requis.</small>
-    </div>
-    <div class="form-group">
       <label>Années d'expérience</label>
-      <p-inputNumber formControlName="anneesExperience" [min]="0" [max]="50" [style]="{width:'100%'}" />
+      <p-inputNumber formControlName="anneesExperience" placeholder="Ex:0,1,2" [style]="{width:'100%'}" />
     </div>
     <div class="p-dialog-footer" style="background: transparent; border: none; padding: 0; margin-top: 1rem;">
-      <button type="button" class="dlg-btn dlg-btn--cancel" (click)="resetForm(employeForm, { anneesExperience: 0 }); afficherDialogEmploye = false">Annuler</button>
+      <button type="button" class="dlg-btn dlg-btn--cancel" (click)="resetForm(employeForm); afficherDialogEmploye = false">Annuler</button>
       <button type="submit" class="dlg-btn dlg-btn--primary">Ajouter l'employé</button>
     </div>
   </form>
 </p-dialog>
 
 <!-- Dialog : Nouvelle Compétence -->
-<p-dialog header="Nouvelle compétence" [(visible)]="afficherDialogCompetence" [modal]="true" [style]="{width:'420px'}" styleClass="profil-dialog" [transitionOptions]="'0ms'" (onShow)="resetForm(competenceForm)" (onHide)="resetForm(competenceForm)">
+<p-dialog header="Nouvelle compétence" [(visible)]="afficherDialogCompetence" [modal]="true" [style]="{width:'420px'}" styleClass="profil-dialog" [transitionOptions]="'0ms'" (onHide)="resetForm(competenceForm)">
   <form [formGroup]="competenceForm" (ngSubmit)="soumettreCompetence()" class="dialog-form">
     <div class="form-group">
       <label>Nom de la compétence <span class="req">*</span></label>
@@ -522,7 +516,7 @@
 </p-dialog>
 
 <!-- Dialog : Nouveau Domaine -->
-<p-dialog header="Nouveau domaine d'expertise" [(visible)]="afficherDialogDomaine" [modal]="true" [style]="{width:'420px'}" styleClass="profil-dialog" [transitionOptions]="'0ms'" (onShow)="resetForm(domaineForm, { anneesExperience: 0 })" (onHide)="resetForm(domaineForm, { anneesExperience: 0 })">
+<p-dialog header="Nouveau domaine d'expertise" [(visible)]="afficherDialogDomaine" [modal]="true" [style]="{width:'420px'}" styleClass="profil-dialog" [transitionOptions]="'0ms'" (onHide)="resetForm(domaineForm)">
   <form [formGroup]="domaineForm" (ngSubmit)="soumettreDomaine()" class="dialog-form">
     <div class="form-group">
       <label>Nom du domaine <span class="req">*</span></label>
@@ -531,17 +525,17 @@
     </div>
     <div class="form-group">
       <label>Années d'expérience dans ce domaine</label>
-      <p-inputNumber formControlName="anneesExperience" [min]="0" [max]="50" [style]="{width:'100%'}" />
+      <p-inputNumber formControlName="anneesExperience" placeholder="ex: 0,1,2" [style]="{width:'100%'}" />
     </div>
     <div class="p-dialog-footer" style="background: transparent; border: none; padding: 0; margin-top: 1rem;">
-      <button type="button" class="dlg-btn dlg-btn--cancel" (click)="resetForm(domaineForm, { anneesExperience: 0 }); afficherDialogDomaine = false">Annuler</button>
+      <button type="button" class="dlg-btn dlg-btn--cancel" (click)="resetForm(domaineForm); afficherDialogDomaine = false">Annuler</button>
       <button type="submit" class="dlg-btn dlg-btn--primary">Créer</button>
     </div>
   </form>
 </p-dialog>
 
 <!-- Dialog : Nouveau Certificat -->
-<p-dialog header="Ajouter un certificat" [(visible)]="afficherDialogCertificat" [modal]="true" [style]="{width:'480px'}" styleClass="profil-dialog" [transitionOptions]="'0ms'" (onShow)="resetForm(certificatForm); selectedFile = null;" (onHide)="resetForm(certificatForm); selectedFile = null;">
+<p-dialog header="Ajouter un certificat" [(visible)]="afficherDialogCertificat" [modal]="true" [style]="{width:'480px'}" styleClass="profil-dialog" [transitionOptions]="'0ms'" (onHide)="resetForm(certificatForm); selectedFile = null;">
   <form [formGroup]="certificatForm" (ngSubmit)="soumettreCertificat()" class="dialog-form">
     <div class="form-group">
       <label>Employé <span class="req">*</span></label>
@@ -624,7 +618,7 @@
 </p-dialog>
 
 <!-- Dialog : Lier une compétence -->
-<p-dialog header="Lier une compétence à un employé" [(visible)]="afficherDialogLienCompetence" [modal]="true" [style]="{width:'480px'}" styleClass="profil-dialog" [transitionOptions]="'0ms'" (onShow)="resetForm(lienCompetenceForm, { niveauMaitrise: 1 })" (onHide)="resetForm(lienCompetenceForm, { niveauMaitrise: 1 })">
+<p-dialog header="Lier une compétence à un employé" [(visible)]="afficherDialogLienCompetence" [modal]="true" [style]="{width:'480px'}" styleClass="profil-dialog" [transitionOptions]="'0ms'" (onHide)="resetForm(lienCompetenceForm, { niveauMaitrise: 1 })">
   <form [formGroup]="lienCompetenceForm" (ngSubmit)="soumettreLienCompetence()" class="dialog-form">
     <div class="form-group">
       <label>Employé <span class="req">*</span></label>
@@ -632,12 +626,25 @@
         placeholder="Choisir un employé" [style]="{width:'100%'}" appendTo="body" />
       <small class="error-msg req" *ngIf="lienCompetenceForm.get('idEmploye')?.invalid && lienCompetenceForm.get('idEmploye')?.touched">L'employé est requis.</small>
     </div>
-    <div class="form-group">
+    <div class="form-group" *ngIf="!competencePreSelectionnee">
       <label>Compétence <span class="req">*</span></label>
       <p-dropdown [options]="competencesOptions" formControlName="idCompetence"
         placeholder="Choisir une compétence" [style]="{width:'100%'}" appendTo="body" />
       <small class="error-msg req" *ngIf="lienCompetenceForm.get('idCompetence')?.invalid && lienCompetenceForm.get('idCompetence')?.touched">La compétence est requise.</small>
     </div>
+    <div class="form-group">
+      <label>Niveau de maîtrise <span class="req">*</span></label>
+      <p-inputNumber formControlName="niveauMaitrise"
+        [min]="1" [max]="5" [showButtons]="true"
+        buttonLayout="horizontal"
+        decrementButtonClass="p-button-secondary"
+        incrementButtonClass="p-button-secondary"
+        incrementButtonIcon="pi pi-plus"
+        decrementButtonIcon="pi pi-minus"
+        [style]="{width:'100%'}" />
+      <small class="error-msg req" *ngIf="lienCompetenceForm.get('niveauMaitrise')?.invalid && lienCompetenceForm.get('niveauMaitrise')?.touched">Le niveau est requis.</small>
+    </div>
+    <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: -0.5rem; margin-bottom: 0.75rem;">Valeur entre 1 (débutant) et 5 (expert)</small>
     <div class="p-dialog-footer" style="background: transparent; border: none; padding: 0; margin-top: 1rem;">
       <button type="button" class="dlg-btn dlg-btn--cancel" (click)="resetForm(lienCompetenceForm, { niveauMaitrise: 1 }); afficherDialogLienCompetence = false">Annuler</button>
       <button type="submit" class="dlg-btn dlg-btn--primary">Enregistrer</button>
@@ -645,8 +652,8 @@
   </form>
 </p-dialog>
 
-<!-- Dialog : Nouveau Projet (mission employé) -->
-<p-dialog header="Ajouter un projet/mission" [(visible)]="afficherDialogProjet" [modal]="true" [style]="{width:'480px'}" styleClass="profil-dialog" [transitionOptions]="'0ms'" (onShow)="resetForm(projetForm)" (onHide)="resetForm(projetForm)">
+<!-- Dialog : Nouveau Projet -->
+<p-dialog header="Ajouter un projet" [(visible)]="afficherDialogProjet" [modal]="true" [style]="{width:'480px'}" styleClass="profil-dialog" [transitionOptions]="'0ms'" (onHide)="resetForm(projetForm)">
   <form [formGroup]="projetForm" (ngSubmit)="soumettreProjet()" class="dialog-form">
     <div class="form-group">
       <label>Employé affecté <span class="req">*</span></label>
@@ -683,10 +690,8 @@
           [style]="{width:'520px'}"
           styleClass="profil-dialog"
           [transitionOptions]="'0ms'"
-          (onShow)="resetForm(projetEntrepriseForm, { idEmployes: [] })"
           (onHide)="resetForm(projetEntrepriseForm, { idEmployes: [] })">
   <form [formGroup]="projetEntrepriseForm" (ngSubmit)="soumettreProjetEntreprise()" class="dialog-form">
-
 
     <div class="form-group">
       <label>Titre du projet <span class="req">*</span></label>

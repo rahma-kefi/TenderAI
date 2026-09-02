@@ -7,5 +7,5 @@ export interface AuditLog {
   ancienneValeur: string | null;
   nouvelleValeur: string | null;
   utilisateur: string;
-  dateAction: string; // ISO LocalDateTime from backend
+  dateAction: string; 
 }

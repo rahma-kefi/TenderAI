@@ -31,7 +31,6 @@
   min-height: 100vh;
 }
 
-/* ===== PAGE HEADER ===== */
 .page-header {
   background: var(--bg-header);
   padding: 2.5rem 2.5rem 3rem;
@@ -115,7 +114,6 @@
   margin: 0;
 }
 
-/* ===== PAGE CONTAINER ===== */
 .page-container {
   max-width: 820px;
   margin: -2rem auto 3rem; /* Negative margin to pull form up over header */
@@ -124,7 +122,7 @@
   z-index: 10;
 }
 
-/* ===== FORM CARD ===== */
+/* FORM CARD */
 .form-card {
   background: var(--bg-card);
   border-radius: 12px;
@@ -133,7 +131,6 @@
   overflow: hidden;
 }
 
-/* ===== SECTION ===== */
 .form-section {
   padding: 1.5rem 2.5rem;
   border-bottom: 0.5px solid var(--border);
@@ -160,7 +157,6 @@
   color: var(--accent-primary);
 }
 
-/* ===== FORM GRID ===== */
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -199,7 +195,7 @@
   margin-top: 0.2rem;
 }
 
-/* ===== INPUT OVERRIDES ===== */
+/* INPUT OVERRIDES */
 :host ::ng-deep .p-inputtext {
   width: 100%;
   border-radius: 8px !important;
@@ -239,7 +235,7 @@
 }
 
 
-/* ===== UPLOAD ZONE ===== */
+/* UPLOAD ZONE */
 .upload-zone {
   margin-top: 1rem;
   border: 2px dashed var(--border-hover);
@@ -373,7 +369,6 @@
   color: white;
 }
 
-/* ===== FORM ACTIONS ===== */
 .form-actions {
   padding: 1.5rem 2.5rem;
   display: flex;
@@ -389,12 +384,11 @@
 }
 
 ::ng-deep .p-progressbar {
-  background: #e5e7eb; /* couleur du fond/piste de la barre*/
+  background: #e5e7eb; 
 }
 
 
 
-/* ===== BUTTONS ===== */
 :host ::ng-deep .btn-primary {
   background: #0f1f3d !important;
   border-color: #0f1f3d !important;
@@ -457,7 +451,6 @@
 .progress-text { color: var(--accent-primary); }
 .progress-percent { color: var(--text-muted); }
 
-/* Fix icon spacing globally for this component */
 :host ::ng-deep .p-button .p-button-icon-left {
   margin-right: 0.5rem !important;
 }

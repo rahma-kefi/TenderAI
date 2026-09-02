@@ -1,21 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './guards/auth.guard';
 
-/**
- * Architecture de routage à deux layouts :
- *
- *  ┌── AuthLayoutComponent (pas de navbar)
- *  │     ├── /login         → LoginComponent
- *  │     └── /inscription   → InscriptionComponent
- *  │
- *  └── AppLayoutComponent (avec navbar)
- *        ├── /              → AccueilComponent        [AuthGuard]
- *        ├── /appels-offres/nouveau → AoCreateComponent [AuthGuard]
- *        ├── /appels-offres/:id    → AppelOffresDetailComponent [AuthGuard]
- *        └── /admin/demandes       → AdminDemandesComponent    [AuthGuard + role ADMIN]
- *
- * utilise son propre layout chargé paresseusement (loadComponent).
- */
+
 export const routes: Routes = [
 
   // Groupe AUTH — login
@@ -58,6 +44,12 @@ export const routes: Routes = [
         pathMatch: 'full'
       },
       {
+        // Liste complète des appels d'offres avec filtres
+        path: 'appels-offres',
+        loadComponent: () => import('./pages/ao/ao-list/ao-list.component').then(m => m.AoListComponent),
+        pathMatch: 'full'
+      },
+      {
         // Formulaire de création d'un nouvel appel d'offres
         path: 'appels-offres/nouveau',
         loadComponent: () => import('./pages/ao/ao-create/ao-create.component').then(m => m.AoCreateComponent)
@@ -84,11 +76,6 @@ export const routes: Routes = [
       {
         path: 'clients',
         loadComponent: () => import('./pages/clients/clients.component').then(m => m.ClientsComponent)
-      },
-      {
-        path: 'admin/rapports',
-        data: { roles: ['ADMIN'] },
-        loadComponent: () => import('./pages/admin-rapports/admin-rapports.component').then(m => m.AdminRapportsComponent)
       },
       {
         path: 'admin/activites',

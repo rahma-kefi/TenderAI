@@ -1,7 +1,6 @@
-/* Styles spécifiques à la page Admin Profil Capacitaire - HYBRID THEME */
 
 .admin-page {
-  background-color: #f1f5f9; /* Slate 100 */
+  background-color: #f1f5f9; 
   min-height: calc(100vh - 60px);
   margin: -20px; /* Offset the default router padding */
   padding-bottom: 4rem;
@@ -9,9 +8,7 @@
   color: #1e293b;
 }
 
-/* ══════════════════════════════════════════════════════════════
-   HERO HEADER (DARK BACKGROUND)
-════════════════════════════════════════════════════════════════ */
+
 .hero-header-dark {
   background: linear-gradient(135deg, #0f1f3d 0%, #1e293b 100%);
   padding: 3rem 2rem 4.5rem; 
@@ -21,6 +18,29 @@
 .hero-inner {
   max-width: 1200px;
   margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.header-back-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.header-back-btn:hover {
+  background: rgba(255,255,255,0.15);
+  color: white;
 }
 
 .hero-badge {
@@ -85,7 +105,7 @@
 }
 
 ::ng-deep .profil-tabs .p-tabview-nav li.p-highlight .p-tabview-nav-link {
-  color: #D7A9A4; /* Texte Teal clair */
+  color: #D7A9A4; 
 }
 
 ::ng-deep .profil-tabs .p-tabview-panels {
@@ -105,7 +125,6 @@
   align-items: start;
 }
 
-/* Data Cards (White) */
 .data-card {
   background: #ffffff;
   border-radius: 16px;
@@ -151,7 +170,6 @@
   font-weight: 700;
 }
 
-/* Buttons */
 .add-btn {
   background: #e6f7f6;
   color: #0d9488;
@@ -365,7 +383,6 @@
   font-weight: 600;
 }
 
-/* Empty States */
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -478,6 +495,9 @@
   border-color: #14b8a6 !important;
   box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.15) !important;
 }
+
+
+
 /* Supprimer le style de l'input interne qui crée le double-border */
 ::ng-deep .dialog-form .p-dropdown .p-inputtext {
   border: none !important;
@@ -607,10 +627,10 @@
   font-size: 1.1rem;
 }
 
-/*ROW EXPANSION (SEAMLESS FLAT LIST)*/
+/*ROW EXPANSION */
 ::ng-deep .profil-table .p-datatable-tbody > tr.expanded-row-bg > td {
-  background: #ffffff; /* Same as main row */
-  border-bottom: 1px solid #f1f5f9; /* Only one subtle separator for the whole block */
+  background: #ffffff; 
+  border-bottom: 1px solid #f1f5f9; 
   padding: 0; 
 }
 
@@ -1013,8 +1033,34 @@
   .header-title { font-size: 1.4rem; }
   .header-subtitle { font-size: 0.85rem; }
   .page-container { padding: 0 1rem 2rem; }
-  ::ng-deep .profil-tabs .p-tabview-nav { flex-wrap: wrap; }
-  /* Masquer colonnes secondaires */
-  ::ng-deep .profil-table .p-datatable-thead > tr > th:nth-child(n+3),
-  ::ng-deep .profil-table .p-datatable-tbody > tr > td:nth-child(n+3) { display: none; }
+
+  /* Onglets : défilement horizontal au lieu de wrap pour ne pas tomber hors du fond sombre */
+  ::ng-deep .profil-tabs .p-tabview-nav {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; /* Firefox */
+    padding-bottom: 4px;
+  }
+  ::ng-deep .profil-tabs .p-tabview-nav::-webkit-scrollbar { display: none; }
+
+  ::ng-deep .profil-tabs .p-tabview-nav li .p-tabview-nav-link {
+    color: whitesmoke !important;
+  }
+  ::ng-deep .profil-tabs .p-tabview-nav li.p-highlight .p-tabview-nav-link {
+    color: #D7A9A4 !important;
+  }
+
+  /* Tableau : défilement horizontal — NE PAS masquer les colonnes */
+  .table-card {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  ::ng-deep .profil-table .p-datatable-wrapper {
+    overflow-x: auto !important;
+  }
+  /* Largeur minimale pour que les colonnes ne se compressent pas */
+  ::ng-deep .profil-table table {
+    min-width: 600px;
+  }
 }

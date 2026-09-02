@@ -4,12 +4,12 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   Poste, PosteRequest,
-  Competence, CompetenceRequest,
+  Competence, CompetenceRequest, CompetenceDetail,
   DomaineCompetence, DomaineCompetenceRequest,
-  Certificat, CertificatRequest,
+  Certificat, CertificatRequest, CertificatDetail,
   EmployeCompetence, EmployeCompetenceRequest,
   CategorieCompetence,
-  Projet, ProjetRequest,
+  Projet, ProjetRequest, ProjetDetail,
   ProjetEntreprise, ProjetEntrepriseRequest
 } from '../models/entreprise.model';
 import { EmployeRequest, EmployeResponse } from '../models/Employe.model';
@@ -106,4 +106,22 @@ export class EntrepriseService {
   creerProjetEntreprise(req: ProjetEntrepriseRequest): Observable<ProjetEntreprise> {
     return this.http.post<ProjetEntreprise>(`${this.base}/projet-entreprise/`, req);
   }
+
+  // ─── Endpoints agrégés pour le Lazy Loading du Profil Entreprise ───────────
+
+  /** Renvoie les compétences avec la liste des employés associés incluse (1 seul appel API). */
+  listerCompetencesAvecEmployes(): Observable<CompetenceDetail[]> {
+    return this.http.get<CompetenceDetail[]>(`${this.base}/competence/details`);
+  }
+
+  /** Renvoie les certificats avec le nom de l'employé inclus (1 seul appel API). */
+  listerCertificatsAvecEmployes(): Observable<CertificatDetail[]> {
+    return this.http.get<CertificatDetail[]>(`${this.base}/certificat/details`);
+  }
+
+  /** Renvoie les projets avec le nom de l'employé et du domaine inclus (1 seul appel API). */
+  listerProjetsAvecDetails(): Observable<ProjetDetail[]> {
+    return this.http.get<ProjetDetail[]>(`${this.base}/projet/details`);
+  }
 }
+

@@ -1,19 +1,27 @@
-<div class="page-container">
-  <div class="page-header">
-    <h1 class="header-title">Annuaire des Organismes Clients</h1>
-    <div class="subtitle-row">
-      <p class="header-subtitle">Consultez la liste de vos clients et partenaires.</p>
-      <div class="search-wrapper">
-        <i class="pi pi-search search-icon"></i>
-        <input pInputText type="text" (input)="dt.filterGlobal($any($event.target).value, 'contains')" placeholder="Rechercher un organisme..." class="search-input" />
+<div class="page-header">
+  <div class="header-inner">
+    <button class="header-back-btn" type="button" (click)="retour()">
+      <i class="pi pi-arrow-left" style="font-size:0.8rem"></i>
+    </button>
+    <div style="flex-grow: 1;">
+      <div class="header-eyebrow">
+        <span class="header-badge">Annuaire</span>
       </div>
+      <h1 class="header-title">Organismes Clients</h1>
+      <p class="header-subtitle">Consultez la liste de vos clients et partenaires.</p>
+    </div>
+  </div>
+</div>
+
+<div class="page-content">
+  <div class="search-bar-row">
+    <div class="search-wrapper">
+      <i class="pi pi-search search-icon"></i>
+      <input pInputText type="text" (input)="dt.filterGlobal($any($event.target).value, 'contains')" placeholder="Rechercher un organisme..." class="search-input" />
     </div>
   </div>
 
-  
-
   <div class="table-card">
-
     <p-table #dt [value]="clients" [loading]="loading" [paginator]="false" 
       [globalFilterFields]="['nom']"
       styleClass="p-datatable-striped custom-table" responsiveLayout="scroll">

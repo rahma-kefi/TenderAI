@@ -39,22 +39,22 @@
         <span>Nouvelle exigence</span>
       </button>
       <!-- Bouton d'extraction IA : désactivé pendant le traitement grâce à [disabled] -->
-      <button class="action-btn action-btn--extract" [disabled]="chargementExtraction()" (click)="lancerExtraction()">
+      <button class="action-btn action-btn--extract" [disabled]="chargementExtraction() || ao.statut !== 'TEL'" (click)="lancerExtraction()">
         <!-- Spinner animé : affiché uniquement quand chargementExtraction() est true -->
         @if (chargementExtraction()) {
           <i class="pi pi-spin pi-spinner" style="font-size: 0.9rem;"></i>
-        }
+        } 
         <!-- Le libellé du bouton change selon l'état du chargement -->
-        <span>{{ chargementExtraction() ? 'Extraction en cours…' : "Lancer l'extraction IA" }}</span>
+        <span>{{ chargementExtraction() ? 'Extraction en cours…' : (ao.statut !== 'TEL' ? 'Extraction terminée' : "Lancer l'extraction IA") }}</span>
       </button>
       <!-- Bouton génération matrice IA : désactivé pendant le traitement grâce à [disabled] -->
-      <button class="action-btn action-btn--matrice" [disabled]="chargementMatrice()" (click)="genererMatrice()">
+      <button class="action-btn action-btn--matrice" [disabled]="chargementMatrice() || matricePersistee()" (click)="genererMatrice()">
         <!-- Spinner animé : affiché uniquement quand chargementMatrice() est true -->
         @if (chargementMatrice()) {
           <i class="pi pi-spin pi-spinner" style="font-size: 0.9rem;"></i>
-        }
+        } 
         <!--Le libellé du bouton change selon l'état du chargement et si la matrice est déjà persistée -->
-        <span>{{ chargementMatrice() ? 'Génération...' : 'Générer Matrice Conformité' }}</span>
+        <span>{{ chargementMatrice() ? 'Génération...' : (matricePersistee() ? 'Matrice générée' : 'Générer Matrice Conformité') }}</span>
       </button>
     </div>
   </div>
@@ -81,10 +81,10 @@
 }
 
 
-<!-- ===== MAIN CONTENT : PDF + LISTE ===== -->
+<!-- MAIN CONTENT : PDF + LISTE -->
 <div class="detail-body detail-body--split">
 
-  <!-- ===== PANNEAU DOCUMENT ===== -->
+  <!-- PANNEAU DOCUMENT -->
   <div class="pdf-panel">
     @if (docChargement()) {
       <div class="pdf-placeholder">
@@ -92,7 +92,28 @@
         <p>Chargement du document…</p>
       </div>
     } @else if (documentUrl()) {
-      <iframe [src]="documentUrl()!" class="pdf-frame" title="Cahier des charges"></iframe>
+      
+      <!-- Affichage conditionnel selon le type MIME -->
+      @if (documentType() === 'application/pdf') {
+        <iframe [src]="documentUrl()!" class="pdf-frame" title="Cahier des charges"></iframe>
+      } @else if (documentType().startsWith('image/')) {
+        <div class="image-preview-container">
+          <img [src]="documentUrl()!" alt="Document" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+        </div>
+      } @else if (documentType() === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+        <!-- Conteneur pour docx-preview -->
+        <div #docxContainer class="docx-preview-container" style="width: 100%; height: 100%; overflow-y: auto; background: white;"></div>
+      } @else {
+        <div class="pdf-placeholder">
+          <i class="pi pi-file"></i>
+          <p>{{ appelOffres()?.nomFichierOriginal || 'Document non prévisualisable' }}</p>
+          <span>Le lecteur ne supporte pas l'affichage direct de ce type de fichier.</span>
+          <button class="action-btn action-btn--primary" style="margin-top: 1rem;" (click)="telechargerDocument()">
+            Télécharger le document
+          </button>
+        </div>
+      }
+
     } @else {
       <div class="pdf-placeholder">
         <i class="pi pi-file"></i>
@@ -105,7 +126,7 @@
     }
   </div>
 
-  <!-- ===== PANNEAU EXIGENCES / JALONS ===== -->
+  <!-- PANNEAU EXIGENCES / JALONS -->
   <div class="list-panel">
 
     <!-- Tabs -->
@@ -170,7 +191,7 @@
     </div>
     }
 
-    <!-- ===== LISTE DES LOTS ===== -->
+    <!-- LISTE DES LOTS -->
     @if (ongletActif() === 'lots') {
     <div class="lots-container">
       <p-accordion [multiple]="true" styleClass="tender-accordion">
@@ -201,7 +222,7 @@
     </div>
     }
 
-    <!-- ===== LISTE DES JALONS ===== -->
+    <!-- LISTE DES JALONS -->
     @if (ongletActif() === 'jalons') {
 
     <!-- Filtre validation jalons -->
@@ -233,7 +254,7 @@
     </div>
     }
 
-    <!-- ===== ONGLET MATRICE DE CONFORMITÉ (NON GENERÉE) ===== -->
+    <!-- ONGLET MATRICE DE CONFORMITÉ (NON GENERÉE) -->
     @if (ongletActif() === 'matrice' && !matriceData()) {
     <div class="empty-row" style="flex-direction: column; gap: 1.5rem; padding: 4rem 2rem;">
       <i class="pi pi-table" style="font-size: 3rem; color: rgba(255,255,255,0.2)"></i>
@@ -246,7 +267,7 @@
     </div>
     }
 
-    <!-- ===== ONGLET MATRICE DE CONFORMITÉ (GÉNÉRÉE) ===== -->
+    <!-- ONGLET MATRICE DE CONFORMITÉ (GÉNÉRÉE) -->
     @if (ongletActif() === 'matrice') {
       @if (matriceData(); as matrice) {
       <div class="matrice-container">
@@ -446,7 +467,7 @@
   </ng-template>
 </p-dialog>
 
-<!-- ===== DIALOG : Nouveau Jalon ===== -->
+<!-- DIALOG : Nouveau Jalon -->
 <p-dialog [header]="editingJalonId() ? 'Modifier le jalon' : 'Nouveau jalon'" [visible]="dialogJalonVisible()" (visibleChange)="dialogJalonVisible.set($event)"
   [modal]="true" [style]="{ width: '440px' }" styleClass="tender-dialog">
   <form [formGroup]="jalonForm" class="dialog-form">

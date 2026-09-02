@@ -28,7 +28,6 @@
   color: white;
 }
 
-/* Décoration Cercle Arrière-plan */
 .decorative-circle {
   position: absolute;
   top: -150px;
@@ -61,7 +60,6 @@
   max-width: 500px;
 }
 
-/* Logo */
 .brand-logo {
   display: flex;
   align-items: center;
@@ -95,7 +93,6 @@
   -webkit-text-fill-color: transparent;
 }
 
-/* Textes */
 .brand-headline {
   font-size: 36px;
   line-height: 1.2;
@@ -110,7 +107,6 @@
   margin-bottom: 48px;
 }
 
-/* Features */
 .features {
   display: flex;
   flex-direction: column;
@@ -148,7 +144,6 @@
   letter-spacing: 1px;
 }
 
-/*   PANNEAU DROIT — Formulaire (Fond Clair)*/
 .form-card {
   width: 100%;
   max-width: 420px;
@@ -174,7 +169,6 @@
   padding: 40px;
 }
 
-/* En-tête du form */
 .form-header {
   margin-bottom: 32px;
 }
@@ -193,7 +187,7 @@
   margin: 0;
 }
 
-/*   CHAMPS DE FORMULAIRE & PRIMENG OVERRIDES*/
+/*CHAMPS DE FORMULAIRE*/
 .login-form {
   display: flex;
   flex-direction: column;
@@ -275,7 +269,6 @@
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1) !important;
 }
 
-/* Erreur Globale */
 .error-alert {
   display: flex;
   align-items: center;

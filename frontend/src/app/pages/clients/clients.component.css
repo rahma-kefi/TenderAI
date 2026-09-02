@@ -1,32 +1,105 @@
-.page-container {
-  padding: 2rem;
-  max-width: 1400px;
-  margin: 0 auto;
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+:host {
+  display: block;
+  background: #f0f4f8;
+  min-height: 100vh;
+  font-family: 'Inter', sans-serif;
 }
 
 .page-header {
-  margin-bottom: 1.5rem;
+  background: #0f1f3d;
+  padding: 2.5rem 2.5rem 3rem;
+  position: relative;
+  overflow: hidden;
+  border-bottom: none;
+}
+
+.page-header::before {
+  content: '';
+  position: absolute;
+  top: -100px;
+  right: -50px;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(14,165,233,0.1) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.header-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  position: relative;
+  z-index: 1;
+}
+
+.header-back-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.header-back-btn:hover {
+  background: rgba(255,255,255,0.15);
+  color: white;
+}
+
+.header-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.header-badge {
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: #D7A9A4;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
 }
 
 .header-title {
-  font-size: 1.8rem;
-  font-weight: 700;
-  color: #1e293b;
-  margin: 0 0 0.5rem 0;
-  vertical-align: middle !important;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0 0 0.4rem 0;
+  letter-spacing: -0.6px;
 }
 
 .header-subtitle {
-  color: #64748b;
+  color: rgba(255,255,255,0.85);
   font-size: 0.95rem;
   margin: 0;
 }
 
-.subtitle-row {
+.page-content {
+  max-width: 1400px;
+  margin: 2rem auto;
+  padding: 0 2.5rem 3rem;
+}
+
+.search-bar-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 0.35rem;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
 }
 
 .search-wrapper {
@@ -57,52 +130,23 @@
 }
 
 .search-input:focus {
-  border-color: #4A8586;
+  border-color: #00A693;
   background: white;
-}
-
-.caption{
-  font-size: large;
-  padding-bottom: 1.5rem;
-  margin-bottom: 10px;
-
 }
 
 .table-card {
   background: white;
   border-radius: 12px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  padding: 1.5rem;
-  gap: 10px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(12,26,46,0.06);
+  overflow: hidden;
 }
 
-.flex {
-  display: flex;
-}
-.align-items-center {
-  align-items: center;
-}
-.justify-content-between {
-  justify-content: space-between;
-}
-.text-center {
-  text-align: center;
-}
-.p-4 {
-  padding: 1.5rem;
-}
-.m-0 {
-  margin: 0;
-}
-
-/* Nouvelles classes pour le tableau */
 .client-cell {
   display: flex;
   align-items: center;
   gap: 1rem;
 }
-
-
 
 .client-name {
   font-weight: 400;
@@ -149,7 +193,6 @@
   transition: background-color 0.2s;
 }
 
-/*Lignes de données */
 ::ng-deep .custom-table .p-datatable-tbody > tr > td {
   padding: 1rem 1rem !important;
   vertical-align: middle !important;
@@ -160,7 +203,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.7px;
-  color: var(--text-primary);
+  color: #1e293b;
   border-bottom: 1px solid #e2e8f0;
   padding: 0.5rem 1rem !important;
   white-space: nowrap !important;
@@ -174,14 +217,17 @@
   white-space: nowrap !important;
 }
 
-/* ===== RESPONSIVE ===== */
+.text-center { text-align: center; }
+.p-4 { padding: 1.5rem; }
+
 @media (max-width: 900px) {
-  .subtitle-row { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  .search-bar-row { justify-content: flex-start; }
   .search-wrapper { width: 100%; }
 }
 
 @media (max-width: 600px) {
-  .page-container { padding: 1rem; }
+  .page-content { padding: 0 1rem 2rem; }
+  .page-header { padding: 1.25rem 1rem 2rem; }
   .header-title { font-size: 1.4rem; }
   ::ng-deep .custom-table .p-datatable-thead > tr > th:nth-child(n+3),
   ::ng-deep .custom-table .p-datatable-tbody > tr > td:nth-child(n+3) { display: none; }

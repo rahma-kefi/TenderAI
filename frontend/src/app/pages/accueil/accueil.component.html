@@ -2,7 +2,7 @@
 
 
 
-<!-- ===== PAGE HEADER ===== -->
+<!--PAGE HEADER -->
 <div class="page-header">
   <div class="header-inner">
     <div>
@@ -23,7 +23,7 @@
   </div>
 </div>
 
-<!-- ===== STATS STRIP ===== -->
+<!-- STATS STRIP -->
 <div *ngIf="isChefProjet() || isCommercial()">
 <div class="stats-strip">
   <div class="stat-card">
@@ -49,7 +49,7 @@
 </div>
 </div>
 
-<!-- ===== ADMIN DASHBOARD ===== -->
+<!-- ADMIN DASHBOARD -->
 <div class="dashboard-grid" *ngIf="isAdmin() && appelOffres.length > 0">
 
   <!-- ROW 1: KPI Stats -->
@@ -77,16 +77,15 @@
 
   </div>
 
-  <div class="dash-card dash-card-urgent" [class.has-urgent]="urgentCount > 0" style="border-radius: 10%;">
+  <div class="dash-card dash-card-urgent" [class.has-urgent]="urgentCount > 0" style="border-radius: 10%; cursor: pointer;" (click)="showUrgentDialog = true">
     <span class="dash-card-title-urg">Urgents</span>
-    <div class="dash-card-sub">Déadline ≤ 7 jours</div>
+    <div class="dash-card-sub">Deadline ≤ 7 jours</div>
     <div class="dash-card-value" [style.color]="urgentCount > 0 ? '#dc2626' : '#0f172a'">{{ urgentCount }}</div>
-    <div *ngIf="urgentCount > 0" class="urgent-badge">⚠️ Action requise</div>
-        <div style="max-width: 100px;display: flex;margin-right: auto;"></div>
-
+    <div *ngIf="urgentCount > 0" class="urgent-badge">⚠️ Cliquer pour voir</div>
+    <div style="max-width: 100px;display: flex;margin-right: auto;"></div>
   </div>
 
-  <!-- ROW 2: Évolution Line chart (4 cols) -->
+  <!-- ROW 2: Évolution Line chart-->
   <div class="dash-card" style="grid-column: span 4;">
     <span class="dash-card-title">Évolution Mensuelle</span>
     <div class="dash-card-sub">Appels d'offres téléversés par mois ({{ evolutionChartData?.labels?.at(-1) || '' }})</div>
@@ -97,6 +96,7 @@
 
   <!-- ROW 3: Taux d'Avancement (2 cols) + Charge créateur (2 cols) -->
   <div class="dash-card" style="grid-column: span 2;">
+
     <span class="dash-card-title">Taux d'Avancement Global</span>
     <div style="margin-top:1.5rem;">
       <div *ngFor="let bar of progressBars" style="margin-bottom:1.4rem;">
@@ -119,7 +119,7 @@
     </div>
   </div>
 
-  <!-- ROW 4: Top 5 Clients (3 cols) + Navy CTA card (1 col) -->
+  <!-- ROW 4: Top 5 Clients -->
   <div class="dash-card" style="grid-column: span 3;">
     <span class="dash-card-title">Top 5 Organismes Clients</span>
     <div class="dash-card-sub">Par volume d'appels d'offres soumis</div>
@@ -128,52 +128,77 @@
     </div>
   </div>
 
-  <div class="dash-card" style="background:#0f1f3d;">
-    <span class="dash-card-title" style="font-weight:700px ;font-size: 1.25rem; color:#D7A9A4; border-bottom-color:rgba(198,224,158,0.25);">Accès Rapide</span>
-    <div style="margin-top:1.5rem; display:flex; flex-direction:column; gap:0.75rem;">
+  <div class="dash-card dash-card--cta" style="background: linear-gradient(145deg, #0f1f3d 0%, #1a3358 60%, #1e3d6e 100%); border: 1px solid rgba(74,133,134,0.25);">
+    <span class="dash-card-title" style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #D7A9A4; border-bottom: 1px solid #D7A9A4; padding-bottom: 0.65rem; display: block; margin-bottom: 0;">Accés Rapide</span>
+    <div style="margin-top:1.25rem; display:flex; flex-direction:column; gap:0.6rem;">
       <a routerLink="/clients" class="cta-link">Annuaire des clients</a>
-      <a routerLink="/admin/activites" class="cta-link">Journal d'activités</a>
+      <a routerLink="/admin/activites" class="cta-link">Journal d'activites</a>
+      <a routerLink="/appels-offres" class="cta-link">Liste de tout les appels d'offres</a>
       <a routerLink="/appels-offres/nouveau" class="cta-link" *ngIf="isChefProjet() || isCommercial()">Nouvel appel d'offres</a>
     </div>
-   
   </div>
+
 
 </div>
 
-<!-- ===== TABLE PRINCIPALE ===== -->
-<div class="page-container">
-  <div class="table-header-outside" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-    <!-- Titre à gauche -->
-    <div>
-      <span class="table-toolbar-title" *ngIf="!isAdmin() || showAllAO" style="font-size: 1.25rem;">Tous les appels d'offres</span>
-      <span class="table-toolbar-title" *ngIf="isAdmin() && !showAllAO" style="font-size: 1.25rem;">Récents</span>
-      <span class="table-toolbar-sub" *ngIf="!isAdmin() || showAllAO">— {{ appelOffres.length }} enregistrés</span>
+<!-- DIALOGUE AO URGENTS -->
+<p-dialog
+  [(visible)]="showUrgentDialog"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '600px' }"
+  styleClass="urgent-dialog">
+
+  <ng-template pTemplate="header">
+    <div class="urgent-dialog-header">
+      <span class="urgent-dialog-icon">⚠️</span>
+      <div>
+        <div class="urgent-dialog-title">Appels d’offres urgents</div>
+        <div class="urgent-dialog-sub">{{ urgentCount }} dossier(s) avec deadline ≤ 7 jours</div>
+      </div>
     </div>
-    
-    <!-- Bouton à droite -->
-    <div *ngIf="isAdmin()">
-      <p-button 
-        [label]="showAllAO ? 'Voir les plus récents' : 'Voir tout'" 
-        (onClick)="showAllAO = !showAllAO" 
-        styleClass="btn-voir-tout" >
-      </p-button>
+  </ng-template>
+
+  <div class="urgent-dialog-body">
+    <div *ngFor="let ao of urgentAOs" class="urgent-dialog-item" (click)="voirDetail(ao); showUrgentDialog = false">
+      <div class="urgent-dialog-item-left">
+        <span class="urgent-dialog-ref">#{{ ao.reference }}</span>
+        <span class="urgent-dialog-titre">{{ ao.titre }}</span>
+        <span class="urgent-dialog-client">{{ ao.organismeClient || '—' }}</span>
+      </div>
+      <div class="urgent-dialog-item-right">
+        <span class="urgent-days-badge" [class.urgent-days-badge--critical]="ao.joursRestants <= 2">
+          <i class="pi pi-clock"></i>
+          {{ ao.joursRestants === 0 ? "Aujourd'hui !" : ao.joursRestants + ' j restant' + (ao.joursRestants > 1 ? 's' : '') }}
+        </span>
+        <span class="urgent-dialog-date">{{ ao.dateLimiteReponse | date:'dd/MM/yyyy' }}</span>
+        <i class="pi pi-arrow-right urgent-dialog-arrow"></i>
+      </div>
     </div>
   </div>
 
+</p-dialog>
+
+<!--  TABLE PRINCIPALE (non Chef de Projet) -->
+<div class="page-container" *ngIf="!isChefProjet()">
+  <div class="table-header-outside" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+    <div>
+      <span class="table-toolbar-title" *ngIf="!isAdmin()" style="font-size: 1.25rem;">Tous les appels d'offres</span>
+      <span class="table-toolbar-title" *ngIf="isAdmin()" style="font-size: 1.25rem;">Récents</span>
+      <span class="table-toolbar-sub" *ngIf="!isAdmin()">— {{ appelOffres.length }} enregistrés</span>
+    </div>
+    <div *ngIf="isAdmin()">
+      <p-button label="Voir tout" routerLink="/appels-offres" styleClass="btn-voir-tout"></p-button>
+    </div>
+  </div>
   <div class="table-card">
-
-    <p-table
-      [value]="displayedAO"
-      [loading]="loading"
-      [paginator]="true"
-      [rows]="10"
-      [scrollable]="true"
-      [showCurrentPageReport]="true"
+    <p-table [value]="displayedAO" [loading]="loading" [paginator]="true" [rows]="10"
+      [scrollable]="true" [showCurrentPageReport]="true"
       currentPageReportTemplate="{first}–{last} sur {totalRecords}"
-      styleClass="tender-table"
-      responsiveLayout="scroll">
-
-      <ng-template pTemplate="header" style="min-width: 400px; text-align: center;">
+      styleClass="tender-table" responsiveLayout="scroll">
+      <ng-template pTemplate="header">
         <tr>
           <th style="width: 140px;">Référence</th>
           <th style="min-width: 500px; text-align: center;">Titre</th>
@@ -186,32 +211,19 @@
           <th style="width: 120px; text-align: center;">Statut</th>
         </tr>
       </ng-template>
-
       <ng-template pTemplate="body" let-ao>
         <tr class="clickable-row" (click)="voirDetail(ao)">
-          <td ><span class="ref-chip"><i class="pi pi-hashtag" style="font-size:0.4rem"></i>{{ ao.reference }}</span></td>
+          <td><span class="ref-chip"><i class="pi pi-hashtag" style="font-size:0.4rem"></i>{{ ao.reference }}</span></td>
           <td style="min-width: 600px; text-align: center;"><span class="title-text">{{ ao.titre }}</span></td>
-          <td style="min-width: 400px; text-align: center;">
-            <span class="title-text">
-              {{ ao.organismeClient || '—' }}
-            </span>
-          </td>
+          <td style="min-width: 400px; text-align: center;"><span class="title-text">{{ ao.organismeClient || '—' }}</span></td>
           <td style="text-align: center;"><span class="date-text">{{ (ao.dateTeleversement | date:'dd/MM/yyyy') || '—' }}</span></td>
-          <td style="text-align: center;"><span class="date-text" >{{ (ao.dateLimiteReponse | date:'dd/MM/yyyy') || '—' }}</span></td>
+          <td style="text-align: center;"><span class="date-text">{{ (ao.dateLimiteReponse | date:'dd/MM/yyyy') || '—' }}</span></td>
           <td style="text-align: center;"><span class="budget-text" style="font-weight: 500;">{{ ao.budgetEstime ? (ao.budgetEstime + ' TND') : '—' }}</span></td>
-          <td *ngIf="isAdmin()">
-            <span class="client-text">{{ ao.creePar || '—' }}</span>
-          </td>
-          <td *ngIf="isAdmin()">
-            <span class="client-text">{{ ao.traitePar || '—' }}</span>
-          </td>
-          <td style="text-align: center;">
-            <span class="status-badge status-{{ ao.statut }}">{{ ao.statut }}</span>
-          </td>
-          
+          <td *ngIf="isAdmin()"><span class="client-text">{{ ao.creePar || '—' }}</span></td>
+          <td *ngIf="isAdmin()"><span class="client-text">{{ ao.traitePar || '—' }}</span></td>
+          <td style="text-align: center;"><span class="status-badge status-{{ ao.statut }}">{{ ao.statut }}</span></td>
         </tr>
       </ng-template>
-
       <ng-template pTemplate="emptymessage">
         <tr>
           <td [attr.colspan]="isAdmin() ? 9 : 8" class="empty-cell">
@@ -222,7 +234,113 @@
           </td>
         </tr>
       </ng-template>
-
     </p-table>
   </div>
+</div>
+
+<!--  VUE CHEF DE PROJET-->
+<div class="page-container" *ngIf="isChefProjet()">
+
+  <!-- Section 1 : Mes dossiers personnels -->
+  <div class="section-block">
+    <div class="section-header">
+      <div class="section-header-left">
+        <div class="section-icon section-icon--personal">
+          <i class="pi pi-user"></i>
+        </div>
+        <div>
+          <div class="section-title">Mes dossiers</div>
+          <div class="section-sub">Appels d'offres que vous avez créés — {{ aoPersonnels.length }} dossier(s)</div>
+        </div>
+      </div>
+      <a routerLink="/appels-offres" [queryParams]="{filtre: 'perso'}" class="section-link">Voir tout </a>
+    </div>
+    <div class="table-card">
+      <p-table [value]="aoPersonnels" [loading]="loading" [rows]="4"
+        [scrollable]="true" styleClass="tender-table" responsiveLayout="scroll">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 140px;text-align: center;">Référence</th>
+            <th style="width: 200px; text-align: center;">Titre</th>
+            <th style="width: 200px; text-align: center;">Organisme Client</th>
+            <th style="width: 140px; text-align: center;">Date Limite</th>
+            <th style="width: 120px; text-align: center;">Statut</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-ao>
+          <tr class="clickable-row" (click)="voirDetail(ao)">
+            <td style="text-align: center;"><span class="ref-chip"><i class="pi pi-hashtag" style="font-size:0.4rem"></i>{{ ao.reference }}</span></td>
+            <td style="text-align: center;  min-width: 600px"><span class="title-text">{{ ao.titre }}</span></td>
+            <td style="text-align: center; min-width: 300px"><span class="title-text">{{ ao.organismeClient || '—' }}</span></td>
+            <td style="text-align: center;"><span class="date-text">{{ (ao.dateLimiteReponse | date:'dd/MM/yyyy') || '—' }}</span></td>
+            <td style="text-align: center;"><span class="status-badge status-{{ ao.statut }}">{{ ao.statut }}</span></td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="5" class="empty-cell">
+              <div class="empty-icon"><i class="pi pi-file-plus"></i></div>
+              <div class="empty-title">Aucun dossier personnel</div>
+              <div class="empty-sub">Créez votre premier appel d'offres.</div>
+              <p-button label="Créer" icon="pi pi-plus" styleClass="btn-primary" size="small" (onClick)="nouveau()"></p-button>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+
+  <!-- Section 2 : Dossiers assignés par un commercial -->
+  <div class="section-block" *ngIf="aoAssignesParCommercial.length > 0 || loading">
+    <div class="section-header">
+      <div class="section-header-left">
+        <div class="section-icon section-icon--assigned">
+          <i class="pi pi-send"></i>
+        </div>
+        <div>
+          <div class="section-title">Assignés par un commercial</div>
+          <div class="section-sub">Dossiers déposés par l'équipe commerciale — {{ aoAssignesParCommercial.length }} dossier(s)</div>
+        </div>
+      </div>
+    </div>
+    <div class="table-card">
+      <p-table [value]="aoAssignesParCommercial" [loading]="loading" [rows]="4"
+        [scrollable]="true" styleClass="tender-table" responsiveLayout="scroll">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 140px; text-align: center;">Référence</th>
+            <th style="width: 200px;text-align: center;" >Titre</th>
+            <th style="width: 200px;text-align: center;">Organisme Client</th>
+            <th style="width: 150px;text-align: center;">Créé par</th>
+            <th style="width: 140px; text-align: center;">Date Limite</th>
+            <th style="width: 120px; text-align: center;">Statut</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-ao>
+          <tr class="clickable-row" (click)="voirDetail(ao)">
+            <td style="text-align: center;"><span class="ref-chip"><i class="pi pi-hashtag" style="font-size:0.4rem"></i>{{ ao.reference }}</span></td>
+            <td style="text-align: center; min-width: 600px"><span class="title-text">{{ ao.titre }}</span></td>
+            <td style="text-align: center; min-width: 300px"><span class="title-text">{{ ao.organismeClient || '—' }}</span></td>
+            <td style="width: 200px;text-align: center;">
+              <span class="commercial-badge">
+                {{ ao.creePar || '—' }}
+              </span>
+            </td>
+            <td style="text-align: center;"><span class="date-text">{{ (ao.dateLimiteReponse | date:'dd/MM/yyyy') || '—' }}</span></td>
+            <td style="text-align: center;"><span class="status-badge status-{{ ao.statut }}">{{ ao.statut }}</span></td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="6" class="empty-cell">
+              <div class="empty-icon"><i class="pi pi-inbox"></i></div>
+              <div class="empty-title">Aucun dossier assigné</div>
+              <div class="empty-sub">Les dossiers créés par les commerciaux apparaîtront ici.</div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+
 </div>

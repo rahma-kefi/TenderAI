@@ -11,7 +11,7 @@
   background-color: #f4f7fb;
 }
 
-/* ═══════════════════════ PANNEAU GAUCHE ═══════════════════════ */
+/* PANNEAU GAUCHE  */
 .branding-panel {
   flex: 0 0 50%;
   position: relative;
@@ -82,7 +82,7 @@
   letter-spacing: 1px;
 }
 
-/* ═══════════════════════ PANNEAU DROIT ═══════════════════════ */
+/*  PANNEAU DROIT  */
 .form-panel {
   flex: 0 0 50%;
   display: flex; align-items: center; justify-content: center;
@@ -198,7 +198,6 @@
 .link { color: #059669; font-weight: 600; text-decoration: none; margin-left: 4px; }
 .link:hover { text-decoration: underline; }
 
-/* ═══════════════════════ ÉTAT SUCCÈS ═══════════════════════ */
 .success-state {
   display: flex; flex-direction: column;
   align-items: center; text-align: center;
@@ -231,7 +230,7 @@
 }
 .back-btn:hover { background: #eff6ff; }
 
-/* ═══════════════════════ RESPONSIVE ═══════════════════════ */
+/*  RESPONSIVE  */
 @media (max-width: 900px) {
   .inscription-page { flex-direction: column; }
   .branding-panel { flex: 0 0 auto; padding: 40px 30px; }

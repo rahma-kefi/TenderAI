@@ -1,0 +1,92 @@
+<p-toast></p-toast>
+
+<div class="page-header">
+  <div class="header-inner">
+    <button class="header-back-btn" type="button" (click)="retour()">
+      <i class="pi pi-arrow-left" style="font-size:0.8rem"></i>
+    </button>
+    <div style="flex-grow: 1;">
+      <div class="header-eyebrow">
+        <span class="header-badge">Dossiers</span>
+      </div>
+      <h1 class="header-title">Liste des Appels d'Offres</h1>
+      <p class="header-subtitle">Consultez, recherchez et filtrez tous les appels d'offres.</p>
+    </div>
+    <div *ngIf="isChefProjet() || isCommercial()">
+      <p-button
+        label="Nouvel Appel d'Offres"
+        icon="pi pi-plus"
+        (onClick)="nouveau()"
+        styleClass="btn-header-action">
+      </p-button>
+    </div>
+  </div>
+</div>
+
+<div class="page-container">
+<div class="table-header-outside" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">  
+  <div>
+    <span class="table-toolbar-title">{{ filtrePerso ? 'Mes dossiers' : 'Tous les dossiers' }}</span>
+    <span class="table-toolbar-sub">— {{ appelOffresFiltres.length }} enregistrés</span>
+  </div>
+  <div style="display: flex; gap: 1rem; align-items: center;">
+    <span class="p-input-icon-left custom-search">
+      <i class="pi pi-search"></i>
+      <input pInputText type="text" (input)="dt.filterGlobal($any($event.target).value, 'contains')" placeholder="Recherche globale..." />
+    </span>
+    <p-dropdown [options]="statutsOptions" (onChange)="dt.filter($event.value, 'statut', 'equals')" placeholder="Filtrer par statut" [showClear]="true" styleClass="custom-dropdown"></p-dropdown>
+  </div>
+</div>
+  <!-- TABLE -->
+  <div class="table-card" style="background: white; border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); overflow: hidden;">
+    
+    <p-table #dt [value]="appelOffresFiltres" [loading]="loading" [paginator]="true" [rows]="15"
+             [globalFilterFields]="['reference', 'titre', 'organismeClient', 'statut']"
+             [scrollable]="true" scrollHeight="flex"
+             styleClass="tender-table" responsiveLayout="scroll">
+
+      
+
+      <!-- EN-TETES -->
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="width: 140px; text-align: center;">Référence</th>
+          <th style="min-width: 600px; text-align: center;">Titre</th>
+          <th style="min-width: 250px; text-align: center;">Client</th>
+          <th style="width: 130px; text-align: center; text-align: center;">Téléversé le</th>
+          <th style="width: 130px; text-align: center; text-align: center;">Date Limite</th>
+          <th *ngIf="isAdmin()" style="width: 140px; text-align: center;">Créé par</th>
+          <th *ngIf="isAdmin()" style="width: 140px; text-align: center;">Traité par</th>
+          <th style="width: 120px; text-align: center; text-align: center;">Statut</th>
+        </tr>
+      </ng-template>
+
+      <!-- CORPS -->
+      <ng-template pTemplate="body" let-ao>
+        <tr class="clickable-row" (click)="voirDetail(ao)">
+          <td><span class="ref-chip"><i class="pi pi-hashtag" style="font-size:0.4rem"></i>{{ ao.reference }}</span></td>
+          <td><span class="title-text" style="text-align: center">{{ ao.titre }}</span></td>
+          <td><span class="title-text" style="text-align: center">{{ ao.organismeClient || '—' }}</span></td>
+          <td style="text-align: center; text-align: center;"><span class="date-text">{{ (ao.dateTeleversement | date:'dd/MM/yyyy') || '—' }}</span></td>
+          <td style="text-align: center;"><span class="date-text">{{ (ao.dateLimiteReponse | date:'dd/MM/yyyy') || '—' }}</span></td>
+          <td *ngIf="isAdmin()"><span class="client-text" style="text-align: center;">{{ ao.creePar || '—' }}</span></td>
+          <td *ngIf="isAdmin()"><span class="client-text">{{ao.traitePar || '—'}}</span></td>
+          <td style="text-align: center;">
+            <span class="status-badge status-{{ ao.statut }}">{{ ao.statut }}</span>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td [attr.colspan]="isAdmin() ? 7 : 6" class="empty-cell" style="text-align: center; padding: 3rem;">
+            <div style="font-size: 2rem; color: var(--text-muted); margin-bottom: 1rem;"><i class="pi pi-filter-slash"></i></div>
+            <div style="font-weight: 600; color: var(--text-primary); font-size: 1.1rem; margin-bottom: 0.5rem;">Aucun appel d'offres trouvé</div>
+            <div style="color: var(--text-muted); font-size: 0.9rem;">Essayez de modifier vos critères de recherche ou de filtres.</div>
+          </td>
+        </tr>
+      </ng-template>
+
+    </p-table>
+  </div>
+</div>

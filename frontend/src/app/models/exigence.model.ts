@@ -19,7 +19,6 @@ export interface Exigence {
 }
 
 
-// Ce que tu envoies pour créer 
 export interface ExigenceCreationRequest extends
   Pick<Exigence, 'libelle' | 'description'>  {
     idTypeExigence: number;

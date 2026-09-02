@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { Router } from '@angular/router';
 
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
@@ -61,7 +62,8 @@ export class AdminDemandesComponent implements OnInit {
 
   constructor(
     private demandeService: DemandeInscriptionService,
-    private messageService: MessageService
+    private messageService: MessageService,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
@@ -78,6 +80,10 @@ export class AdminDemandesComponent implements OnInit {
     } finally {
       this.loading = false;
     }
+  }
+
+  retour() {
+    this.router.navigate(['/']);
   }
 
   approuver(demande: DemandeInscriptionResponse): void {
@@ -149,8 +155,8 @@ export class AdminDemandesComponent implements OnInit {
       labels: ['Validées', 'En attente', 'Rejetées'],
       datasets: [{
         data: [countVal, countAtt, countRej],
-        backgroundColor: ['#059669', '#ea580c', '#dc2626'],
-        hoverBackgroundColor: ['#047857', '#c2410c', '#b91c1c'],
+        backgroundColor: ['#00A693', '#FF7F50', '#DC143C'],
+        hoverBackgroundColor: ['#067f71', '#c2532b', '#c71539'],
         borderWidth: 4,
         borderColor: '#ffffff'
       }]
@@ -158,19 +164,9 @@ export class AdminDemandesComponent implements OnInit {
 
     this.statutChartOptions = {
       plugins: { 
-        legend: { 
-          position: 'bottom', 
-          labels: { 
-            usePointStyle: true,
-            pointStyle: 'circle',
-            boxWidth: 8,
-            color: '#0f172a', 
-            font: { family: 'Inter', size: 13, weight: '600' },
-            padding: 24
-          } 
-        } 
+        legend: { display: false } 
       },
-      cutout: '70%',
+      cutout: '75%',
       layout: { padding: 10 },
       responsive: true,
       maintainAspectRatio: false
@@ -184,7 +180,7 @@ export class AdminDemandesComponent implements OnInit {
       datasets: [{
         label: 'Demandes par rôle',
         data: [countChef, countCom],
-        backgroundColor: ['#1B3A9A', '#0f1f3d'],
+        backgroundColor: ['#1B3A9A', '#1A7FA6'],
         borderRadius: 4,
         barThickness: 35
       }]

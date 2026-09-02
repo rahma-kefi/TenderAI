@@ -5,6 +5,7 @@ import { TagModule } from 'primeng/tag';
 import { AuditService } from '../../services/audit.service';
 import { AuditLog } from '../../models/audit.model';
 import { firstValueFrom } from 'rxjs';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-admin-activites',
@@ -27,7 +28,7 @@ export class AdminActivitesComponent implements OnInit {
     'REJET_INSCRIPTION'
   ];
 
-  constructor(private auditService: AuditService) {}
+  constructor(private auditService: AuditService, private router: Router) {}
 
   async ngOnInit() {
     try {
@@ -49,12 +50,16 @@ export class AdminActivitesComponent implements OnInit {
     }
   }
 
+  retour() {
+    this.router.navigate(['/']);
+  }
+
   getActionStyle(action: string): { bg: string; color: string; icon: string; label: string } {
     switch (action) {
       case 'TELEVERSEMENT': 
         return { bg: '#e0f2fe', color: '#0369a1', icon: 'pi pi-upload', label: 'Téléversement' };
       case 'EXTRACTION_IA': 
-        return { bg: '#fdfad3', color: '#e7ba8e', icon: 'pi pi-bolt', label: 'Extraction IA' };
+        return { bg: '#fae1eb', color: '#c3367c', icon: 'pi pi-bolt', label: 'Extraction IA' };
       case 'GENERATION_MATRICE': 
         return { bg: '#dcfce7', color: '#15803d', icon: 'pi pi-table', label: 'Matrice Générée' };
       case 'DEMANDE_INSCRIPTION': 

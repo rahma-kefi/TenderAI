@@ -10,7 +10,6 @@
   background: #f0f4f8;
 }
 
-/* ═══════════════════════ HEADER ═══════════════════════ */
 
 .page-header {
   background: #0f1f3d;
@@ -36,10 +35,30 @@
   max-width: 1400px;
   margin: 0 auto;
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
+  align-items: center;
+  gap: 1.25rem;
   position: relative;
   z-index: 1;
+}
+
+.header-back-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.header-back-btn:hover {
+  background: rgba(255,255,255,0.15);
+  color: white;
 }
 
 .header-eyebrow {
@@ -82,7 +101,6 @@
   padding: 0 2.5rem 3rem;
 }
 
-/* Stats pills */
 .header-stats { display: flex; align-items: center; gap: 12px; }
 
 .stat-pill {
@@ -119,7 +137,6 @@
   color: var(--text-primary);
   margin-bottom: 1rem;
 }
-/*  CELLULES  */
 .user-cell { display: flex; align-items: center; gap: 10px; }
 
 .user-avatar-sm {
@@ -153,7 +170,6 @@
 
 .date-cell { font-size: 12px; color: #64748b; white-space: nowrap; }
 
-/* Actions */
 .col-actions { width: 220px; }
 
 .actions-wrap { display: flex; gap: 10px; align-items: center; justify-content: center; }
@@ -197,7 +213,6 @@
   color: #e11d48 !important;
 }
 
-/* STATUT (TEXT ONLY) */
 .statut-text {
   font-size: 11px;
   font-weight: 700;
@@ -205,9 +220,9 @@
   text-transform: uppercase;
 }
 
-.statut-att { color: #d97706; } /* Orange/Warning color */
-.statut-val { color: #059669; } /* Green/Success color */
-.statut-rej { color: #dc2626; } /* Red/Danger color */
+.statut-att { color: #d97706; } 
+.statut-val { color: #059669; } 
+.statut-rej { color: #dc2626; } 
 
 .traitement-info {
   display: flex; align-items: center; gap: 4px;
@@ -234,7 +249,6 @@
   color: #0f172a;
 }
 
-/* Empty message */
 .empty-msg {
   text-align: center;
   padding: 60px 0 !important;
@@ -242,7 +256,7 @@
 }
 .empty-msg p { margin: 12px 0 0; font-size: 14px; }
 
-/* ═══════════════════════ DIALOG REJET (redesign) ═══════════════════════ */
+/*DIALOG REJET */
 
 /* Remove PrimeNG default content padding */
 :host ::ng-deep .rejet-dialog .p-dialog-content {
@@ -257,7 +271,6 @@
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.18) !important;
 }
 
-/* Shell */
 .dialog-shell {
   display: flex;
   flex-direction: column;
@@ -266,7 +279,6 @@
   font-family: 'Inter', sans-serif;
 }
 
-/* ── Header danger ── */
 .dialog-header-danger {
   display: flex;
   align-items: center;
@@ -307,7 +319,6 @@
   transition: background 0.15s;
 }
 
-/* ── Body ── */
 .dialog-body-inner {
   padding: 22px 22px 4px;
   background: #ffffff;
@@ -391,12 +402,12 @@
 }
 .raison-textarea::placeholder { color: #94a3b8; }
 .raison-textarea:focus {
-  border-color: #0f1f3d;
+  border-color: #00A693 !important;
+  box-shadow: 0 0 0 2px rgba(0, 166, 147, 0.25) !important;
+  outline: none !important;
   background: #fff;
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.08);
 }
 
-/* ── Footer ── */
 .dialog-footer-inner {
   padding: 16px 22px 20px;
   background: #fff;
@@ -465,7 +476,7 @@
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ═══════════════════════ DIALOG VOIR RAISON ═══════════════════════ */
+/* DIALOG VOIR RAISON */
 
 :host ::ng-deep .raison-dialog .p-dialog-content {
   padding: 0 !important;
@@ -514,7 +525,7 @@
   white-space: pre-wrap;
 }
 
-/* ===== DASHBOARD GRID ===== */
+/* DASHBOARD GRID */
 .dashboard-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -1,6 +1,6 @@
 
 
-import { Component, OnInit, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, DestroyRef, computed, inject, signal, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, FormsModule, Validators } from '@angular/forms';
@@ -9,6 +9,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { firstValueFrom, take } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
+import { renderAsync } from 'docx-preview';
 
 import { TableModule } from 'primeng/table';
 import { TabViewModule } from 'primeng/tabview';
@@ -53,7 +54,6 @@ export class AppelOffresDetailComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
-  //un service Angular de sécurité pour bloquer l'injection de scripts malveillants
   private sanitizer = inject(DomSanitizer);
   private authService = inject(AuthService);
 
@@ -80,6 +80,8 @@ export class AppelOffresDetailComponent implements OnInit {
   isCommercial = signal(false);
 
   documentUrl = signal<SafeResourceUrl | null>(null);
+  documentType = signal<string>('');
+  private documentBlob: Blob | null = null;
   docChargement = signal(true);
   docErreur = signal(false);
   private objectUrlBrut: string | null = null;
@@ -328,8 +330,23 @@ export class AppelOffresDetailComponent implements OnInit {
           }
           // Utiliser le vrai content-type retourné par le backend
           const contentType = response.headers.get('Content-Type') || 'application/octet-stream';
+          this.documentType.set(contentType);
+          this.documentBlob = blob;
+          
           this.objectUrlBrut = URL.createObjectURL(new Blob([blob], { type: contentType }));
           this.documentUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.objectUrlBrut));
+          
+          if (contentType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+             setTimeout(() => {
+                const container = document.querySelector('.docx-preview-container') as HTMLElement;
+                if (container) {
+                    renderAsync(blob, container, undefined, { className: 'docx', inWrapper: true, ignoreWidth: true })
+                        .then(() => console.log('docx rendered'))
+                        .catch(err => console.error('docx error', err));
+                }
+             }, 100);
+          }
+          
           this.docChargement.set(false);
         },
         error: (e: HttpErrorResponse) => {
@@ -338,6 +355,17 @@ export class AppelOffresDetailComponent implements OnInit {
           this.docErreur.set(true);
         }
       });
+  }
+
+  telechargerDocument(): void {
+     if (this.documentBlob && this.objectUrlBrut) {
+        const a = document.createElement('a');
+        a.href = this.objectUrlBrut;
+        a.download = this.appelOffres()?.nomFichierOriginal || 'document';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+     }
   }
 
   lancerExtraction(): void {
@@ -499,7 +527,7 @@ export class AppelOffresDetailComponent implements OnInit {
     this.authService.logout();
   }
 
-  // --- Lot ---
+  // Lot 
 
   ouvrirDialogLot(): void {
     this.lotForm.reset();
@@ -523,7 +551,7 @@ export class AppelOffresDetailComponent implements OnInit {
     });
   }
 
-  // --- Exigence ---
+  // Exigence 
 
   ouvrirDialogExigence(idLotPreselectionne: number | null = null): void {
     this.editingExigenceId.set(null);
@@ -607,7 +635,7 @@ export class AppelOffresDetailComponent implements OnInit {
     });
   }
 
-  // --- Jalon ---
+  // Jalon 
 
   validerJalon(jalon: Jalon): void {
     this.jalonService.valider(jalon.idAppelOffres,jalon.idJalon).pipe().subscribe({
@@ -659,12 +687,12 @@ export class AppelOffresDetailComponent implements OnInit {
     }
     const v = this.jalonForm.getRawValue();
 
-    // Conversion de la date saisie manuellement (dd/MM/yyyy) → YYYY-MM-DD pour le backend
     const parseDateFr = (str: string): string => {
-      const parts = str.trim().split('/');
-      if (parts.length !== 3) return str; // fallback si format inattendu
-      const [jour, mois, annee] = parts;
-      return `${annee}-${mois.padStart(2, '0')}-${jour.padStart(2, '0')}`;
+      const match = str.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (match) {
+        return `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}`;
+      }
+      return str; // On retourne tel quel si ce n'est pas un format jj/mm/aaaa strict
     };
 
     const dto: JalonUpdateRequest = {

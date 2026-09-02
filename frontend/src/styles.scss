@@ -99,7 +99,9 @@ body {
 }
 .p-toast .p-toast-message.p-toast-message-success .p-toast-summary,
 .p-toast .p-toast-message.p-toast-message-success .p-toast-detail,
-
+.p-toast .p-toast-message.p-toast-message-success .p-toast-icon-close {
+  color: #16a34a !important;
+}
 
 /* Erreur */
 .p-toast .p-toast-message.p-toast-message-error {
@@ -108,7 +110,9 @@ body {
 }
 .p-toast .p-toast-message.p-toast-message-error .p-toast-summary,
 .p-toast .p-toast-message.p-toast-message-error .p-toast-detail,
-
+.p-toast .p-toast-message.p-toast-message-error .p-toast-icon-close {
+  color: #ef4444 !important;
+}
 
 /* Avertissement */
 .p-toast .p-toast-message.p-toast-message-warn {

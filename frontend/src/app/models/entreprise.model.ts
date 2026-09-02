@@ -64,28 +64,70 @@ export interface ProjetEntreprise {
   equipe: EmployeSimple[];
 }
 
-// ─── Requêtes (Request) ─────────────────────────────────────────────────────
+
+/** Employé qui maîtrise une compétence, avec son niveau — inclus dans CompetenceDetail */
+export interface EmployeMaitrise {
+  idEmploye: number;
+  nom: String;
+  prenom: String;
+  niveauMaitrise: number;
+}
+
+/** Compétence avec la liste des employés qui la maîtrisent — un seul appel API */
+export interface CompetenceDetail {
+  idCompetence: number;
+  nom: String;
+  categorie: CategorieCompetence | null;
+  employes: EmployeMaitrise[];
+}
+
+/** Certificat avec le nom de l'employé inclus directement — un seul appel API */
+export interface CertificatDetail {
+  idCertificat: number;
+  idEmploye: number;
+  nomEmploye: String;
+  prenomEmploye: String;
+  nom: String;
+  organisme: String;
+  reference?: String;
+  nomFichier?: String;
+  documentType?: String;
+  dateExpiration: String | null;
+}
+
+/** Projet employé avec le nom de l'employé et le domaine inclus — un seul appel API */
+export interface ProjetDetail {
+  idprojet: number;
+  idEmploye: number;
+  nomEmploye: String;
+  prenomEmploye: String;
+  titre: String;
+  idDomaine: number;
+  nomDomaine: String;
+  description: String;
+}
+
 
 export interface PosteRequest {
-  intitule: string;
+  intitule: String;
 }
 
 export interface CompetenceRequest {
-  nom: string;
-  categorie: string;
+  nom: String;
+  categorie: String;
 }
 
 export interface DomaineCompetenceRequest {
-  nom: string;
+  nom: String;
   anneesExperience: number;
 }
 
 export interface CertificatRequest {
   idEmploye: number;
-  nom: string;
-  organisme: string;
-  dateExpiration: string | null;
-  reference?: string;
+  nom: String;
+  organisme: String;
+  dateExpiration: String | null;
+  reference?: String;
 }
 
 export interface EmployeCompetenceRequest {
@@ -96,15 +138,15 @@ export interface EmployeCompetenceRequest {
 
 export interface ProjetRequest {
   idEmploye: number;
-  titre: string;
+  titre: String;
   idDomaine: number;
-  description: string;
+  description: String;
 }
 
 /** Requête de création d'un projet entreprise avec liste multi-sélection de l'équipe */
 export interface ProjetEntrepriseRequest {
-  titre: string;
-  description: string;
+  titre: String;
+  description: String;
   idDomaine: number;
   idEmployes: number[];
 }

@@ -1,7 +1,7 @@
 <!-- Page de demande d'accès publique -->
 <div class="inscription-page">
 
-  <!-- ══════════════════ PANNEAU GAUCHE — Branding ══════════════════ -->
+  <!-- PANNEAU GAUCHE  -->
   <div class="branding-panel">
     <div class="decorative-circle"></div>
     <div class="decorative-circle-2"></div>
@@ -28,11 +28,11 @@
     <div class="brand-footer">TenderAI v1.0</div>
   </div>
 
-  <!-- ══════════════════ PANNEAU DROIT — Formulaire / Confirmation ══════════════════ -->
+  <!--  PANNEAU DROIT-->
   <div class="form-panel">
     <div class="form-card">
 
-      <!-- ─── ÉTAT : SUCCÈS ─── -->
+      <!--  ÉTAT : SUCCÈS  -->
       <div class="success-state" *ngIf="submitted">
         <div class="success-icon">
           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -47,7 +47,7 @@
           Vous recevrez vos identifiants de connexion par <strong>email</strong>.
         </p>
         
-        <!-- Ajout : Message affichant le compte à rebours avant la redirection automatique -->
+        <!-- Message affichant le compte à rebours avant la redirection automatique -->
         <p class="redirect-msg" style="color: #0f1f3d; font-size: 14px; font-weight: 500; margin-top: 20px;">
           Redirection automatique vers la page de connexion dans {{ countdown }} seconde{{ countdown > 1 ? 's' : '' }}...
         </p>
@@ -58,7 +58,7 @@
         </a>
       </div>
 
-      <!-- ─── ÉTAT : FORMULAIRE ─── -->
+      <!-- ÉTAT : FORMULAIRE  -->
       <ng-container *ngIf="!submitted">
         <div class="form-header">
           <h2>Demande d'accès</h2>

@@ -17,7 +17,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   // Ne pas ajouter le token pour les appels vers auth-service (login, refresh, logout) et route publique
   const isAuthRoute = req.url.includes('/auth/');
   // Seul le POST /demande-inscription est public (soumission du formulaire sans compte)
-  // Les autres méthodes (GET, PATCH...) sont réservées aux admins et nécessitent le token
   const isPublicRoute = req.method === 'POST' && req.url.includes('/demande-inscription') && !req.url.includes('/approuver') && !req.url.includes('/rejeter');
   const token = authService.getAccessToken();
 

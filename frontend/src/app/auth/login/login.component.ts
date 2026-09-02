@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -9,13 +9,13 @@ import { ButtonModule } from 'primeng/button';
 
 // Le chemin vers AuthService remonte de 4 niveaux : pages/auth/login → app/services
 import { AuthService } from '../../services/auth.service';
+import { take } from 'rxjs';
 
 @Component({
   selector: 'app-login',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterModule, InputTextModule, PasswordModule, ButtonModule],
   templateUrl: './login.component.html',
-  // Le CSS est maintenant co-localisé dans ce même dossier pages/auth/login/
   styleUrls: ['./login.component.css']
 })
 export class LoginComponent {
@@ -23,12 +23,11 @@ export class LoginComponent {
   loading = false;
   errorMessage = '';
   showPassword = false;
-
   constructor(
-    private fb: FormBuilder,
-    private authService: AuthService,
-    private router: Router,
-    private route: ActivatedRoute
+    private readonly fb: FormBuilder,
+    private readonly authService: AuthService,
+    private readonly router: Router,
+    private readonly route: ActivatedRoute
   ) {
     this.form = this.fb.group({
       username: ['', Validators.required],
@@ -45,7 +44,9 @@ export class LoginComponent {
     this.errorMessage = '';
     const { username, password } = this.form.value;
 
-    this.authService.login(username, password).subscribe({
+    this.authService.login(username, password)
+    .pipe(take(1))
+    .subscribe({
       next: () => {
         const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/';
         this.router.navigateByUrl(returnUrl);

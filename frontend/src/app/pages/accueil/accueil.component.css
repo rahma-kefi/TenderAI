@@ -35,7 +35,7 @@
 
 
 
-/* ===== PAGE HEADER ===== */
+/* PAGE HEADER */
 .page-header {
   background: var(--bg-header);
   padding: 2.5rem 2.5rem 3rem;
@@ -99,7 +99,6 @@
   margin: 0;
 }
 
-/* ===== STATS STRIP ===== */
 .stats-strip {
   max-width: 1400px;
   margin: -1.75rem auto 0;
@@ -141,7 +140,7 @@
 .stat-value.blue { color: var(--accent-blue); }
 
 
-/* ===== MAIN CONTENT ===== */
+/* MAIN CONTENT */
 .page-container {
   max-width: 1400px;
   margin: 2rem auto;
@@ -177,7 +176,7 @@
   margin-left: 0.5rem;
 }
 
-/* ===== TABLE OVERRIDES ===== */
+/* TABLE OVERRIDES */
 :host ::ng-deep .tender-table .p-datatable-wrapper {
   border-radius: 0;
 }
@@ -211,7 +210,7 @@
   font-size: 0.85rem;
 }
 
-/* ===== ROW HOVER ===== */
+/* ROW HOVER */
 .clickable-row {
   cursor: pointer;
   transition: background 0.15s ease;
@@ -221,7 +220,6 @@
   background: #f8fafc !important;
 }
 
-/* ===== REFERENCE CHIP ===== */
 .ref-chip {
   display: inline-flex;
   align-items: center;
@@ -256,7 +254,7 @@
    display:table-row;
   /* Utilise le multi-colonne natif pour créer 2 lignes horizontales infinies */
   columns: 2; 
-  height: 3rem;         /* 2 lignes x 1.5rem de line-height */
+  height: 3rem;         
   line-height: 1.5rem;
       overflow: visible;
   text-overflow: clip; 
@@ -268,7 +266,6 @@
   color: var(--text-primary);
 }
 
-/* ===== STATUS BADGES ===== */
 .status-badge {
   display: inline-flex;
   align-items: center;
@@ -294,7 +291,6 @@
 .status-VLD  { background: #eae6ff; color: #403294; }
 .status-ERR  { background: #ffebe6; color: #bf2600; }
 
-/* ===== EMPTY STATE ===== */
 .empty-cell {
   text-align: center;
   padding: 4rem 1rem !important;
@@ -326,9 +322,8 @@
   margin-bottom: 1.5rem;
 }
 
-/* ===== BUTTONS ===== */
+/* BUTTONS */
 
-/* Bouton principal (Indigo) */
 :host ::ng-deep .btn-header-action {
   background: #D7A9A4 !important;
   color: #0f1f3d !important;
@@ -350,7 +345,6 @@
   box-shadow: 0 6px 20px rgba(0,0,0,0.2) !important;
 }
 
-/* Bouton primaire standard */
 :host ::ng-deep .btn-primary {
   background: #0f1f3d !important;
   border-color: #0f1f3d !important;
@@ -375,7 +369,6 @@
   box-shadow: 0 6px 14px rgba(15, 31, 61, 0.35) !important;
 }
 
-/* Bouton texte Navy */
 :host ::ng-deep .btn-navy-text {
   background: transparent !important;
   border-color: transparent !important;
@@ -393,7 +386,6 @@
   background: rgba(15, 31, 61, 0.05) !important;
 }
 
-/* Bouton Soft Primary (Fond clair, texte bleu) */
 :host ::ng-deep .btn-primary-soft {
   background: var(--accent-primary-light) !important;
   border: none !important;
@@ -413,12 +405,11 @@
 }
 
 :host ::ng-deep .btn-primary-soft:hover {
-  background: #bfdbfe !important; /* un bleu légèrement plus foncé */
+  background: #bfdbfe !important; 
   transform: translateY(-1px);
 }
   
 
-/* Bouton Déconnexion */
 :host ::ng-deep .btn-logout {
   background: transparent !important;
   border-color: transparent !important;
@@ -442,7 +433,7 @@
   color: white !important;
 }
 
-/* ===== ADMIN DASHBOARD GRID ===== */
+/* ADMIN DASHBOARD GRID */
 .dashboard-grid {
   max-width: 1400px;
   margin: 2rem auto;
@@ -559,24 +550,178 @@
   font-size: 0.72rem;
   font-weight: 700;
   color: #dc2626;
-  background: #fee2e2;
   padding: 0.2rem 0.6rem;
   letter-spacing: 0.5px;
 }
 
-.cta-link {
-  display: block;
-  padding: 0.7rem 1rem;
-  background: rgba(74, 133, 134, 0.18);
-  color: #fce7f3;
-  font-size: 0.85rem;
+
+/* DIALOGUE AO URGENTS */
+:host ::ng-deep .urgent-dialog .p-dialog {
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(15, 31, 61, 0.25);
+}
+
+:host ::ng-deep .urgent-dialog .p-dialog-header {
+  background: #fff5f5;
+  border-bottom: 1px solid #fecaca;
+  padding: 1.25rem 1.5rem;
+}
+
+:host ::ng-deep .urgent-dialog .p-dialog-content {
+  padding: 0;
+}
+
+.urgent-dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.urgent-dialog-icon {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.urgent-dialog-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #991b1b;
+}
+
+.urgent-dialog-sub {
+  font-size: 0.78rem;
+  color: #b91c1c;
+  margin-top: 0.15rem;
+}
+
+.urgent-dialog-body {
+  display: flex;
+  flex-direction: column;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.urgent-dialog-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.urgent-dialog-item:last-child {
+  border-bottom: none;
+}
+
+.urgent-dialog-item:hover {
+  background: #fff5f5;
+}
+
+.urgent-dialog-item-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1;
+  overflow: hidden;
+}
+
+.urgent-dialog-ref {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #dc2626;
+  letter-spacing: 0.4px;
+}
+
+.urgent-dialog-titre {
+  font-size: 0.9rem;
   font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.urgent-dialog-client {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.urgent-dialog-item-right {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.urgent-days-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #ea580c;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  padding: 0.2rem 0.55rem;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.urgent-days-badge--critical {
+  color: #dc2626;
+  background: #fee2e2;
+  border-color: #fca5a5;
+  animation: pulse-urgent 1.4s ease-in-out infinite;
+}
+
+.urgent-dialog-date {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.urgent-dialog-arrow {
+  color: #cbd5e1;
+  font-size: 0.8rem;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.urgent-dialog-item:hover .urgent-dialog-arrow {
+  color: #dc2626;
+  transform: translateX(3px);
+}
+
+@keyframes pulse-urgent {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+
+.cta-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.9rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  color: rgba(215, 229, 245, 0.88);
+  font-size: 0.82rem;
+  font-weight: 500;
   text-decoration: none;
-  transition: background 0.18s ease;
+  letter-spacing: 0.2px;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
 }
 
 .cta-link:hover {
-  background: rgba(74, 133, 134, 0.35);
+  background: rgba(127, 107, 114, 0.55);
+  border-color: rgba(199, 147, 171, 0.55);
+  color: #D7A9A4;
+  transform: translateX(3px);
 }
 
 @media (max-width: 992px) {
@@ -652,3 +797,85 @@
   }
   .dash-card-value { font-size: 2rem; }
 }
+
+/* SECTIONS CHEF DE PROJET */
+.section-block {
+  margin-bottom: 2rem;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.85rem;
+  padding: 0 0.25rem;
+}
+
+.section-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.section-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.section-icon--personal {
+  background: linear-gradient(135deg, #0f1f3d, #1e3a5f);
+  color: white;
+}
+
+.section-icon--assigned {
+  background: linear-gradient(135deg, #00705f, #00A693);
+  color: white;
+}
+
+.section-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.section-sub {
+  font-size: 0.8rem;
+  color: #94a3b8;
+  font-weight: 500;
+  margin-top: 0.15rem;
+}
+
+.section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #0f1f3d;
+  text-decoration: none;
+  transition: color 0.15s;
+  border-bottom:2px solid #0f1f3d ;
+}
+
+.section-link:hover {
+  color: #1244a1;
+}
+
+.commercial-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.2rem 0.65rem;
+  border-radius: 20px;
+  color: #0f1f3d;
+}
+

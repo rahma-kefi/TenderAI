@@ -1,12 +1,20 @@
-<div class="page-container">
-
-  <!-- HEADER -->
-  <div class="page-header">
-    <div>
+<!-- HEADER -->
+<div class="page-header">
+  <div class="header-inner">
+    <button class="header-back-btn" type="button" (click)="retour()">
+      <i class="pi pi-arrow-left" style="font-size:0.8rem"></i>
+    </button>
+    <div style="flex-grow: 1;">
+      <div class="header-eyebrow">
+        <span class="header-badge">Administration</span>
+      </div>
       <h1 class="header-title">Journal d'Activités</h1>
       <p class="header-subtitle">Historique chronologique des actions sur la plateforme</p>
     </div>
   </div>
+</div>
+
+<div class="page-content">
 
   <!-- STATS CARDS -->
   <div class="stats-row">
@@ -18,7 +26,7 @@
       </div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon icon-ia" style="background: #fef9c3; color: #854d0e;"><i class="pi pi-bolt"></i></div>
+      <div class="stat-icon icon-ia" style="background: #fae1eb; color: #c3367c;"><i class="pi pi-bolt"></i></div>
       <div>
         <div class="stat-value">{{ stats.extractions }}</div>
         <div class="stat-label">Extractions IA</div>
@@ -48,7 +56,7 @@
       <ng-template pTemplate="header">
         <tr>
           <th style="width: 220px; text-align: center;">Action</th>
-          <th>Titre / Entité Ciblée</th>
+          <th style="width: 400px; text-align: center">Titre / Entité Ciblée</th>
           <th style="width: 180px; text-align: center;">Utilisateur</th>
           <th style="width: 160px; text-align: center;">Date &amp; Heure</th>
         </tr>
@@ -64,10 +72,10 @@
               <span>{{ getActionStyle(event.action).label }}</span>
             </div>
           </td>
-          <td>
+          <td style="width: 180px; text-align: center;">
             <span class="titre-cell">{{ event.nomEntite }}</span>
           </td>
-          <td style="text-align: center;">
+          <td style="width: 180px; text-align: center;">
             <div class="user-cell">
               <div class="user-avatar">{{ getInitials(event.utilisateur) }}</div>
               <span class="user-name">{{ event.utilisateur }}</span>

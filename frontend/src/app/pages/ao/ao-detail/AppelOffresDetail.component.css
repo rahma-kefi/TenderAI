@@ -27,7 +27,6 @@
 }
 
 
-/* ===== DETAIL HEADER ===== */
 .detail-header {
   background: var(--bg-header);
   padding: 1rem 2.5rem 1.25rem;
@@ -50,7 +49,6 @@
 
 .detail-header-left { flex: 1; }
 
-/* ===== BACK LINK ===== */
 .back-link {
   display: inline-flex;
   align-items: center;
@@ -65,7 +63,6 @@
 
 .back-link:hover { color: white; }
 
-/* ===== AO META ===== */
 .ao-meta {
   display: flex;
   align-items: center;
@@ -118,7 +115,6 @@
   margin: 0;
 }
 
-/* ===== HEADER ACTIONS ===== */
 .detail-header-actions {
   display: flex;
   align-items: center;
@@ -126,7 +122,6 @@
   flex-wrap: wrap;
 }
 
-/* ===== ACTION BUTTONS ===== */
 .action-btn {
   display: inline-flex;
   align-items: center;
@@ -183,7 +178,7 @@
 
 .action-btn--extract {
   background: #D7A9A4;
-  color: var(--bg-header); /* #0f1f3d */
+  color: var(--bg-header); 
   border: none;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
   transition: all 0.2s ease;
@@ -201,7 +196,7 @@
   transform: none;
 }
 
-/* ===== DETAIL BODY ===== */
+/* DETAIL BODY */
 .detail-body {
   max-width: 1600px;
   margin: 1.5rem auto 3rem;
@@ -219,7 +214,7 @@
   min-width: 0;
 }
 
-/* ===== PANNEAU PDF ===== */
+/* PANNEAU PDF */
 .pdf-panel {
   flex: 0 0 480px;
   height: calc(100vh - 180px);
@@ -309,7 +304,7 @@
 
 :host ::ng-deep .detail-tabs .p-tabview-panels { display: none !important; }
 
-/* ===== TABLE CARD ===== */
+/* TABLE CARD */
 .table-card {
   background: var(--bg-card);
   border-radius: 12px;
@@ -318,7 +313,7 @@
   box-shadow: 0 1px 2px rgba(0,0,0,0.05);
 }
 
-/* ===== TABLE OVERRIDES ===== */
+/* TABLE OVERRIDES */
 :host ::ng-deep .detail-table .p-datatable-thead > tr > th {
   background: var(--bg-page) !important;
   font-size: 0.75rem !important;
@@ -347,7 +342,7 @@
 
 .libelle-cell { font-weight: 500; }
 
-/* ===== LISTE COMPACTE (exigences / jalons) ===== */
+/* LISTE COMPACTE (exigences / jalons) */
 .exigences-toolbar {
   padding: 0.75rem 1.25rem;
   background: var(--bg-card);
@@ -494,7 +489,7 @@
 
 
 
-/* ===== BADGE NIVEAU (échelle 1 = Critique -> 5 = Faible) ===== */
+
 .niveau-badge {
   flex-shrink: 0;
   font-size: 0.7rem;
@@ -537,7 +532,6 @@
 .round-btn--danger { background: whitesmoke; color:var(--bg-header); }
 .round-btn--danger:hover { color: #dc2626; }
 
-/* Classe pour un bouton d'action plus compact utilisé pour "Modifier" en bas à droite */
 .action-btn--small {
   padding: 0.35rem 0.8rem;
   font-size: 0.75rem;
@@ -556,7 +550,6 @@
 
 .empty-row i { font-size: 1.5rem; color: #d1d5db; }
 
-/* ===== TYPE / NIVEAU CHIPS / ORIGINE ===== */
 .type-chip {
   display: inline-block;
   align-self: flex-start;
@@ -605,7 +598,6 @@
 }
 
 
-/* ===== VALIDATION BADGES ===== */
 .val-badge {
   display: inline-flex;
   align-items: center;
@@ -622,7 +614,6 @@
 .val-VAL { background: #d1fae5; color: #059669; }
 .val-REJ { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
 
-/* ===== ACCORDION STYLES ===== */
 .lots-container {
   display: flex;
   flex-direction: column;
@@ -656,7 +647,6 @@
   padding: 1.25rem;
 }
 
-/* ===== DATE CHIP ===== */
 .date-chip {
   display: inline-flex;
   align-items: center;
@@ -665,7 +655,6 @@
   color: var(--text-secondary);
 }
 
-/* ===== ICON BUTTONS ===== */
 .icon-btn {
   width: 32px;
   height: 32px;
@@ -685,7 +674,6 @@
 .icon-btn--danger { background: #fee2e2; color: #b91c1c; }
 .icon-btn--danger:hover { background: #dc2626; color: white; }
 
-/* ===== EMPTY CELL ===== */
 .empty-cell {
   text-align: center !important;
   padding: 4rem 1rem !important;
@@ -693,7 +681,7 @@
   font-size: 0.95rem !important;
 }
 
-/* ===== DIALOG ===== */
+/* DIALOG */
 :host ::ng-deep .tender-dialog .p-dialog-header {
   background: #0f1f3d !important;
   color: white !important;
@@ -776,7 +764,7 @@
 
 .action-btn--matrice {
   background: #e8c39e;
-  color: var(--bg-header); /* #0f1f3d */
+  color: var(--bg-header); 
   border: none;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
   transition: all 0.2s ease;
@@ -801,6 +789,33 @@
   font-weight: 600;
   letter-spacing: 0.02em;
 }
+
+/* ===== DOCX PREVIEW OVERRIDES ===== */
+:host ::ng-deep .docx-preview-container {
+  overflow: auto !important;
+  background: #f1f5f9 !important;
+}
+
+:host ::ng-deep .docx-wrapper {
+  background: transparent !important;
+  padding: 1rem !important;
+}
+
+:host ::ng-deep .docx-wrapper > section.docx {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+  margin-bottom: 0 !important;
+  min-height: auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 1.5rem !important; /* Réduit les marges natives du document Word */
+}
+
+:host ::ng-deep .docx-wrapper > section.docx table,
+:host ::ng-deep .docx-wrapper > section.docx img {
+  max-width: 100% !important; /* Empêche les tableaux et images de dépasser */
+}
+
 .action-btn--validate-ao:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 6px 18px rgba(26, 122, 74, 0.5);
@@ -881,7 +896,6 @@
 .badge-niveau { background-color: #e0e7ff; color: #3730a3; }
 .badge-page { background-color: #f3f4f6; color: #6b7280; font-family: monospace; }
 
-/* ===== RESPONSIVE ===== */
 @media (max-width: 1200px) {
   .detail-header { padding: 1rem 1.5rem 1.25rem; }
   .detail-body { padding: 0 1.5rem; }

@@ -7,6 +7,7 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { AppelOffresService } from '../../services/appel-offres.service';
 import { firstValueFrom } from 'rxjs';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-clients',
@@ -19,7 +20,7 @@ export class ClientsComponent implements OnInit {
   clients: any[] = [];
   loading: boolean = true;
 
-  constructor(private aoService: AppelOffresService) {}
+  constructor(private aoService: AppelOffresService, private router: Router) {}
 
   async ngOnInit() {
     try {
@@ -63,6 +64,10 @@ export class ClientsComponent implements OnInit {
     } finally {
       this.loading = false;
     }
+  }
+
+  retour(): void {
+    this.router.navigate(['/']);
   }
 
   getInitials(name: string): string {
