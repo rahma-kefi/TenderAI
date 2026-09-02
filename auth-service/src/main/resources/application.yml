@@ -48,4 +48,4 @@ management:
         include: health,info
   health:
     mail:
-      enabled: true
+      enabled: false
