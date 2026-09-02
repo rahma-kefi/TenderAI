@@ -1,5 +1,9 @@
 server:
   port: 8080
+  error:
+    include-message: always
+    include-exception: always
+    include-stacktrace: always
   tomcat:
     max-swallow-size: 500MB
     max-http-form-post-size: 510MB
@@ -21,9 +25,8 @@ spring:
     multipart:
       max-file-size: 500MB
       max-request-size: 510MB
-  # -------------------------------------------------------
+
   # Routes statiques (Spring Cloud Gateway MVC)
-  # -------------------------------------------------------
   cloud:
     gateway:
       mvc:
@@ -46,24 +49,24 @@ spring:
               filters:
                 - CircuitBreaker=authCB,forward:/fallback/auth
             - id: tenderai-ia
-              uri: http://localhost:8000
+              uri: http://tenderai-ai:8000
               predicates:
                 - Path=/ia/**
               filters:
                 - StripPrefix=1
                 - CircuitBreaker=iaCB,forward:/fallback/ia
             - id: tenderai-frontend-root
-              uri: http://localhost:4200/
+              uri: http://tenderai-frontend:80/
               predicates:
                 - Path=/
             - id: tenderai-frontend
-              uri: http://localhost:4200/
+              uri: http://tenderai-frontend:80/
               predicates:
                 - Path=/**
 
-# -------------------------------------------------------
+
 # Eureka Service Discovery
-# -------------------------------------------------------
+
 eureka:
   client:
     service-url:
@@ -71,12 +74,12 @@ eureka:
   instance:
     prefer-ip-address: true
 
-# -------------------------------------------------------
+
 # Resilience4j Circuit Breakers du Gateway
 # backendCB  : protège les routes /api/** vers le Backend
 # authCB     : protège les routes /auth/** vers le service Auth
 # iaCB       : protège les routes /ia/**  vers le Service IA
-# -------------------------------------------------------
+
 resilience4j:
   circuitbreaker:
     instances:
@@ -104,9 +107,9 @@ resilience4j:
         timeout-duration: 600s
         cancel-running-future: false
 
-# -------------------------------------------------------
+
 # Actuator - Endpoints de monitoring exposés
-# -------------------------------------------------------
+
 management:
   endpoints:
     web:

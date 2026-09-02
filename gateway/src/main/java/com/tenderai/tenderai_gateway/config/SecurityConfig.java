@@ -9,9 +9,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
-/**
- * Configuration de la sécurité du Gateway TenderAI.
- *
+/*
  * Responsabilités :
  *  - Validation des JWT Keycloak (defense en profondeur avant le Backend)
  *  - Configuration CORS pour autoriser le Frontend Angular

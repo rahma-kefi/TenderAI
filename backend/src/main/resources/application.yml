@@ -1,5 +1,9 @@
 server:
   port: 8082
+  error:
+    include-message: always
+    include-exception: always
+    include-stacktrace: always
   tomcat:
     #limite combien de données Tomcat est prêt à "avaler" dans ce processus de fermeture propre
     max-swallow-size: 500MB
@@ -10,10 +14,14 @@ server:
 spring:
   application:
     name: tenderai-backend
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
   datasource:
     url: jdbc:postgresql://localhost:5432/tenderai
     username: postgres
-    password: lm10#22
+    password: ${DB_PASSWORD}
   security:
     oauth2:
       resourceserver:
@@ -30,23 +38,19 @@ spring:
       max-request-size: 500MB  #Taille maximale autorisée pour un seul fichier dans la requête multipart
       max-file-size: 510MB #Taille maximale autorisée pour la requête multipart entière
 
-# -------------------------------------------------------
 # URL du Service IA (lue par WebClientConfig)
 # En production Docker, remplacée par la variable d'env :
 #   TENDERAI_IA-SERVICE_URL=http://tenderai-ai:8000
-# -------------------------------------------------------
 tenderai:
   ia-service:
-    url: http://localhost:8000
+    url: http://tenderai-ai:8000
   # URL de l'auth-service (lue par WebClientConfig)
   # En production Docker, remplacée par la variable d'env :
   #   TENDERAI_AUTH-SERVICE_URL=http://tenderai-auth:8083
   auth-service:
-    url: http://localhost:8083
+    url: http://tenderai-auth:8083
 
-# -------------------------------------------------------
 # Eureka Service Discovery
-# -------------------------------------------------------
 eureka:
   client:
     service-url:
@@ -54,9 +58,7 @@ eureka:
   instance:
     prefer-ip-address: true
 
-# -------------------------------------------------------
 # Resilience4j - Résilience pour les appels au Service IA
-# -------------------------------------------------------
 resilience4j:
 
   # Circuit Breaker : coupe le circuit si le service IA est trop souvent en erreur
@@ -92,9 +94,8 @@ resilience4j:
         timeout-duration: 600s
         cancel-running-future: true
 
-# -------------------------------------------------------
 # Actuator - Exposition des endpoints de monitoring
-# -------------------------------------------------------
+
 management:
   endpoints:
     web:

@@ -18,3 +18,7 @@ ai-service/__pycache__/
 # Général
 .env
 *.log
+
+# Package encadrant (contient des credentials - ne pas pusher sur Git)
+supervisor-package/.env
+supervisor-package/keycloak/

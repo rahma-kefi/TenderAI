@@ -103,4 +103,4 @@ CREATE TABLE projet_reference (
         REFERENCES domaine (id_domaine)
 );
 
-CREATE INDEX idx_projet_domaine ON projet (id_domaine);
+CREATE INDEX idx_projet_domaine ON projet_reference (id_domaine);

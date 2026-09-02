@@ -1,13 +1,13 @@
 services:
 
-  # ─────────────────────────────────────────────
+
   # Base de données PostgreSQL
-  # ─────────────────────────────────────────────
+
   tenderai-db:
     image: postgres:16
     container_name: tenderai-db
     environment:
-      POSTGRES_PASSWORD: lm10#22
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: tenderai
     ports:
       - "5432:5432"
@@ -19,9 +19,9 @@ services:
       timeout: 5s
       retries: 5
 
-  # ─────────────────────────────────────────────
+
   # Keycloak - Authentification & Autorisation
-  # ─────────────────────────────────────────────
+
   tenderai-keycloak:
     image: quay.io/keycloak/keycloak:26.0
     container_name: tenderai-keycloak
@@ -30,24 +30,25 @@ services:
       KEYCLOAK_ADMIN_PASSWORD: admin
       KC_SPI_THEME_CACHE_THEMES: "false"
       KC_SPI_THEME_CACHE_TEMPLATES: "false"
+      KC_HEALTH_ENABLED: "true"
     ports:
       - "8081:8080"
     command: start-dev --import-realm
     volumes:
       - tenderai_keycloak_data:/opt/keycloak/data
       - ./keycloak:/opt/keycloak/data/import
-      - ./keycloak/themes:/opt/keycloak/themes
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8080/health/ready || exit 1"]
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 5
 
-  # ─────────────────────────────────────────────
+
   # Eureka - Service Discovery
-  # ─────────────────────────────────────────────
+
   tenderai-discovery:
     build: ./discovery-server
+    image: rahmakefi/tenderai-discovery:latest
     container_name: tenderai-discovery
     ports:
       - "8761:8761"
@@ -57,11 +58,12 @@ services:
       timeout: 5s
       retries: 5
 
-  # ─────────────────────────────────────────────
+
   # Gateway - Point d'entrée unique
-  # ─────────────────────────────────────────────
+
   tenderai-gateway:
     build: ./gateway
+    image: rahmakefi/tenderai-gateway:latest
     container_name: tenderai-gateway
     ports:
       - "8080:8080"
@@ -72,13 +74,20 @@ services:
       tenderai-discovery:
         condition: service_healthy
       tenderai-keycloak:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
-  # ─────────────────────────────────────────────
+
   # Auth Service - Intermédiaire vers Keycloak
-  # ─────────────────────────────────────────────
+
   tenderai-auth:
     build: ./auth-service
+    image: rahmakefi/tenderai-auth:latest
     container_name: tenderai-auth
     ports:
       - "8083:8083"
@@ -88,46 +97,81 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://tenderai-keycloak:8080/realms/tenderai
     env_file:
       - .env
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -f http://localhost:8083/actuator/health || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     depends_on:
       tenderai-discovery:
         condition: service_healthy
       tenderai-keycloak:
         condition: service_started
 
-  # ─────────────────────────────────────────────
   # Backend Spring Boot - Logique Métier
-  # ─────────────────────────────────────────────
+
   tenderai-backend:
     build: ./backend
+    image: rahmakefi/tenderai-backend:latest
     container_name: tenderai-backend
     ports:
       - "8082:8082"
+    env_file:
+      - .env
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://tenderai-db:5432/tenderai
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://tenderai-keycloak:8080/realms/tenderai
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://tenderai-discovery:8761/eureka/
       # Le backend appelle directement le service IA (pas via le Gateway pour éviter une boucle)
       TENDERAI_IA-SERVICE_URL: http://tenderai-ai:8000
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -f http://localhost:8082/actuator/health || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     depends_on:
       tenderai-db:
         condition: service_healthy
       tenderai-discovery:
         condition: service_healthy
+      tenderai-keycloak:
+        condition: service_healthy
 
-  # ─────────────────────────────────────────────
   # Service IA FastAPI Python - Extraction LLM
-  # ─────────────────────────────────────────────
+
   tenderai-ai:
     build: ./ai-service
+    image: rahmakefi/tenderai-ai:latest
     container_name: tenderai-ai
     ports:
       - "8000:8000"
     environment:
       # Le service IA télécharge les PDFs directement depuis le backend
       BACKEND_URL: http://tenderai-backend:8082
+    env_file:
+      - .env
+
+
+  # Frontend Angular - Servi par Nginx
+
+  tenderai-frontend:
+    build: ./frontend
+    image: rahmakefi/tenderai-frontend:latest
+    container_name: tenderai-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      tenderai-gateway:
+        condition: service_healthy
+      tenderai-backend:
+        condition: service_healthy
+      tenderai-auth:
+        condition: service_healthy
+    restart: unless-stopped
+
 
 volumes:
   tenderai_pgdata:
-    external: true
-    name: a4ceec4dbb8142c6878015ac481616ba3d7fc4418fa2930f190c161ed20a48be
   tenderai_keycloak_data:

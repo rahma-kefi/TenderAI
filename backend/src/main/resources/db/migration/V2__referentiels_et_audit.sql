@@ -1,14 +1,6 @@
--- =========================================================
 -- TenderAI — V2 : Référentiels type_exigence / niveau
 --                 + table audit (traçabilité)
--- =========================================================
 
--- ---------------------------------------------------------
--- 1. Référentiels type_exigence et niveau
---    Remplacent l'ancien CHECK constraint sur exigence.type
---    et l'ancien CHECK 1-5 sur exigence.niveau : gérables en
---    base sans redéploiement de l'application.
--- ---------------------------------------------------------
 
 CREATE TABLE type_exigence (
                                 id_type_exigence  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -69,18 +61,14 @@ COMMENT ON TABLE type_exigence IS 'Referentiel des types d''exigence (remplace l
 COMMENT ON TABLE niveau IS 'Referentiel des niveaux de priorite, echelle 1-5 configurable (remplace l''ancien CHECK sur exigence.niveau)';
 
 
--- ---------------------------------------------------------
 -- 2. Table audit
---    Journal centralise et polymorphe : une seule table pour
---    tracer les actions sur n'importe quelle entite metier,
---    plutot qu'une table d'historique par entite.
--- ---------------------------------------------------------
+
 
 CREATE TABLE audit (
                         id_audit          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                        nom_entite        VARCHAR(50) NOT NULL,   -- ex: 'Exigence' -- identifie la table concernée
-                        id_entite         BIGINT NOT NULL,        -- ex: 42        -- identifie la ligne concernée
-                        action            VARCHAR(20) NOT NULL,   -- CREATE / UPDATE / VALIDATION / REJET...
+                        nom_entite        VARCHAR(50) NOT NULL,   
+                        id_entite         BIGINT NOT NULL,        
+                        action            VARCHAR(50) NOT NULL,   
                         champ_modifie     VARCHAR(100),
                         ancienne_valeur   TEXT,
                         nouvelle_valeur   TEXT,
