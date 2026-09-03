@@ -328,13 +328,13 @@
           </div>
 
           <div class="p-table">
-          <p-table [value]="projets" styleClass="profil-table" [loading]="loading">
+          <p-table [value]="projets" styleClass="profil-table" [loading]="loading" [scrollable]="true">
             <ng-template pTemplate="header">
               <tr>
                 <th style="text-align: center;">Titre du projet</th>
                 <th style="text-align: center;">Employé affecté</th>
                 <th style="text-align: center;">Domaine d'expertise</th>
-                <th style="text-align: center;">Description</th>
+                <th style=" text-align: center;">Description</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-p>
@@ -342,8 +342,10 @@
                 <td class="title-text" style="text-align: center;">{{ p.titre }}</td>
                 <td style="text-align: center;">{{ p.nomEmploye }} {{ p.prenomEmploye }}</td>
                 <td style="text-align: center;"><span class="cat-chip">{{ p.nomDomaine }}</span></td>
-                <td style="max-width:300px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align: center;">
-                  {{ p.description || '—' }}
+                <td style="text-align: center;">
+                  <div class="desc-clamp" style="color: var(--text-secondary); font-size: 0.88rem;">
+                    {{ p.description || '—' }}
+                  </div>
                 </td>
               </tr>
             </ng-template>
@@ -379,13 +381,13 @@
 
         <div class="table-card">
           <p-table [value]="projetsEntreprise" styleClass="profil-table" [loading]="loading"
-                   dataKey="idProjetEntreprise" [expandedRowKeys]="expandedRowsPE">
+                   [scrollable]="true" dataKey="idProjetEntreprise" [expandedRowKeys]="expandedRowsPE">
             <ng-template pTemplate="header">
               <tr>
                 <th style="width: 3rem;"></th>
                 <th style="width: 38%; min-width: 250px; text-align: center;">Titre du Projet</th>
                 <th style="width: 20%; min-width: 150px; text-align: center;">Domaine</th>
-                <th style="width: 39%; text-align: center;">Description</th>
+                <th style="width: 39%; min-width: 250px; text-align: center;">Description</th>
               </tr>
             </ng-template>
 
