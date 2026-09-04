@@ -54,7 +54,6 @@ import { Router } from '@angular/router';
 })
 export class AdminEmployesComponent implements OnInit {
 
-  // ─── Données par onglet ───────────────────────────────────────────────────
   postes: Poste[] = [];
   employes: EmployeResponse[] = [];
 
@@ -64,10 +63,9 @@ export class AdminEmployesComponent implements OnInit {
   projets: ProjetDetail[] = [];
   projetsEntreprise: ProjetEntreprise[] = [];
 
-  // Données légères pour les formulaires (dropdowns)
   categories: CategorieCompetence[] = [];
 
-  // ─── État de chargement par onglet ────────────────────────────────────────
+  //  État de chargement par onglet 
   /** Tracks quel onglet a déjà été chargé pour éviter les appels redondants */
   private loaded = {
     tab0: false, // Postes & Employés
@@ -79,7 +77,7 @@ export class AdminEmployesComponent implements OnInit {
   };
   loading = false;
 
-  // ─── Dialogs ──────────────────────────────────────────────────────────────
+  // Dialogs 
   afficherDialogPoste = false;
   afficherDialogEmploye = false;
   afficherDialogCompetence = false;
@@ -90,12 +88,12 @@ export class AdminEmployesComponent implements OnInit {
   afficherDialogProjet = false;
   afficherDialogProjetEntreprise = false;
 
-  // ─── Expansion des lignes ─────────────────────────────────────────────────
+  //Expansion des lignes 
   expandedPostes: { [key: string]: boolean } = {};
   expandedCompetences: { [key: string]: boolean } = {};
   expandedRowsPE: { [key: string]: boolean } = {};
 
-  // ─── Formulaires ──────────────────────────────────────────────────────────
+  // Formulaires 
   posteForm!: FormGroup;
   employeForm!: FormGroup;
   competenceForm!: FormGroup;
@@ -202,7 +200,7 @@ export class AdminEmployesComponent implements OnInit {
     form.markAsUntouched();
   }
 
-  // ─── Lifecycle ────────────────────────────────────────────────────────────
+  //  Lifecycle 
 
   ngOnInit(): void {
     // Charge uniquement le premier onglet visible au démarrage
@@ -213,7 +211,7 @@ export class AdminEmployesComponent implements OnInit {
     this.router.navigate(['/']);
   }
 
-  // ─── Lazy Loading par onglet ──────────────────────────────────────────────
+  //Lazy Loading par onglet 
 
   onTabChange(event: TabViewChangeEvent): void {
     switch (event.index) {
@@ -365,7 +363,7 @@ export class AdminEmployesComponent implements OnInit {
     }
   }
 
-  // ─── Helpers ──────────────────────────────────────────────────────────────
+  
 
   toggleRowPE(pe: any): void {
     const key = String(pe.idProjetEntreprise);
@@ -413,7 +411,6 @@ export class AdminEmployesComponent implements OnInit {
     return diffDays < 90 && date > today;
   }
 
-  // ─── Dialogs d'ouverture ──────────────────────────────────────────────────
 
   ouvrirDialogEmploye(idPoste?: number): void {
     this.employeForm.reset({ nom: '', prenom: '', idPoste: idPoste || null, anneesExperience: null });
@@ -437,7 +434,6 @@ export class AdminEmployesComponent implements OnInit {
     this.afficherDialogLienCompetence = true;
   }
 
-  // ─── Soumissions ──────────────────────────────────────────────────────────
 
   soumettrePoste(): void {
     if (this.posteForm.invalid) { this.posteForm.markAllAsTouched(); return; }
@@ -628,7 +624,7 @@ export class AdminEmployesComponent implements OnInit {
       });
   }
 
-  // ─── Fichier (Certificat) ─────────────────────────────────────────────────
+  //Fichier (Certificat)
 
   onDragOver(event: DragEvent): void { event.preventDefault(); this.isDragging = true; }
   onDragLeave(event: DragEvent): void { event.preventDefault(); this.isDragging = false; }
