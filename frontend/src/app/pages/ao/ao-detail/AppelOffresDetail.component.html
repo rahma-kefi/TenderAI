@@ -47,14 +47,14 @@
         <!-- Le libellé du bouton change selon l'état du chargement -->
         <span>{{ chargementExtraction() ? 'Extraction en cours…' : (ao.statut !== 'TEL' ? 'Extraction terminée' : "Lancer l'extraction IA") }}</span>
       </button>
-      <!-- Bouton génération matrice IA : désactivé pendant le traitement grâce à [disabled] -->
-      <button class="action-btn action-btn--matrice" [disabled]="chargementMatrice() || matricePersistee()" (click)="genererMatrice()">
+      <!-- Bouton génération matrice IA : désactivé pendant le traitement -->
+      <button class="action-btn action-btn--matrice" [disabled]="chargementMatrice()" (click)="genererMatrice()">
         <!-- Spinner animé : affiché uniquement quand chargementMatrice() est true -->
         @if (chargementMatrice()) {
           <i class="pi pi-spin pi-spinner" style="font-size: 0.9rem;"></i>
         } 
         <!--Le libellé du bouton change selon l'état du chargement et si la matrice est déjà persistée -->
-        <span>{{ chargementMatrice() ? 'Génération...' : (matricePersistee() ? 'Matrice générée' : 'Générer Matrice Conformité') }}</span>
+        <span>{{ chargementMatrice() ? 'Génération...' : (matricePersistee() ? 'Regénérer Matrice Conformité' : 'Générer Matrice Conformité') }}</span>
       </button>
     </div>
   </div>
