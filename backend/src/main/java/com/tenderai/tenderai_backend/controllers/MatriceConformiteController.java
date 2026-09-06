@@ -19,7 +19,7 @@ public class MatriceConformiteController {
     }
 
 
-    @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET')")
+    @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET','ADMIN')")
     @GetMapping("/{id}/matrice")
     public ResponseEntity<MatriceConformiteResponse> getMatriceJson(@PathVariable Long id) {
         MatriceConformiteResponse response = matriceConformiteService.getMatrice(id);
@@ -42,7 +42,7 @@ public class MatriceConformiteController {
     }
 
 
-    @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET')")
+    @PreAuthorize("hasAnyRole('COMMERCIAL','CHEF_PROJET','ADMIN')")
     @GetMapping("/{id}/matrice/excel")
     public ResponseEntity<byte[]> telechargerMatriceExcel(@PathVariable("id") Long idAppelOffres) {
         byte[] excelBytes = matriceConformiteService.getMatriceExcel(idAppelOffres);
