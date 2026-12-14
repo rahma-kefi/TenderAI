@@ -49,6 +49,8 @@ tenderai:
   #   TENDERAI_AUTH-SERVICE_URL=http://tenderai-auth:8083
   auth-service:
     url: http://tenderai-auth:8083
+  rag:
+    enabled: true
 
 # Eureka Service Discovery
 eureka:
