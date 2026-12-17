@@ -3,6 +3,8 @@ import re
 import json
 import logging
 import io
+import asyncio
+from contextlib import asynccontextmanager
 
 import httpx
 import pymupdf
@@ -13,6 +15,9 @@ from typing import List, Optional, Literal
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
 from dotenv import load_dotenv
+
+import rag_conformite as rag
+import extraction_blocs as blocs
 
 try:
     from docx import Document as DocxDocument
@@ -34,18 +39,32 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("tenderai-ia")
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Charge le modèle d'embedding au démarrage (évite la latence/timeout de la 1re requête RAG).
+    # Un échec ne doit pas empêcher /extract et /matrice-conformite de fonctionner.
+    try:
+        await asyncio.to_thread(rag.get_embedder)
+    except Exception as e:
+        log.warning(f"[RAG] Modèle d'embedding indisponible au démarrage : {e}")
+    yield
+
+
 app = FastAPI(
     title="TenderAI - Service IA",
     description="Service d'extraction automatique d'exigences, jalons et matrice de conformité depuis un cahier des charges PDF.",
-    version="3.0.0"
+    version="3.0.0",
+    lifespan=lifespan,
 )
 
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 
 # Liste de secours (utilisée si l'API OpenRouter est injoignable au démarrage) ──
 MODELES_FALLBACK_SECOURS = [
-    "dots-studio/dots-3-note-preview:free",
-    "nvidia/nemotron-3.5-lightning:free",   # Rapide et fiable
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia/nemotron-3.5-lightning:free",   # Rapide et fiable (a répondu 200 dans les logs)
+    "meta/muse-ember-1.1:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
     "liquid/lfm-2.5-2.6b:free",
     "inclusionai/ling-3.0-flash-fin:free",
     "thinkingmachines/inkling:free",
@@ -462,6 +481,31 @@ Retourne le JSON structuré.""")
     )
 
 
+def extraire_par_blocs(texte_cdc: str, appel_offres_id: int) -> ExtractionIaResponse:
+    """
+    Extraction des lots, exigences et jalons, sans perdre la fin des longs documents.
+    - Texte <= blocs.SEUIL_BLOC_UNIQUE caractères : un seul appel, comportement d'origine.
+    - Texte plus long : découpage en blocs avec chevauchement, un appel au LLM par bloc, puis fusion et dédoublonnage.
+    Si un bloc échoue sur tous les modèles, l'extraction échoue (on ne renvoie jamais un résultat partiel silencieux).
+    """
+    if len(texte_cdc) <= blocs.SEUIL_BLOC_UNIQUE:
+        return appeler_llm(texte_cdc, appel_offres_id)
+
+    liste = blocs.decouper_en_blocs(texte_cdc)
+    log.info(f"[IA] Document long ({len(texte_cdc)} caractères) : extraction en {len(liste)} blocs")
+    resultats = []
+    for i, bloc in enumerate(liste, start=1):
+        log.info(f"[IA] Bloc {i}/{len(liste)} ({len(bloc)} caractères)")
+        try:
+            resultats.append(appeler_llm(bloc, appel_offres_id).model_dump())
+        except HTTPException as e:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Échec de l'extraction sur le bloc {i}/{len(liste)} : {e.detail}"
+            )
+    return ExtractionIaResponse(**blocs.fusionner_extractions(resultats, appel_offres_id))
+
+
 def appeler_llm_matrice(texte_cdc: str, appel_offres_id: int, profil_entreprise: str = "") -> MatriceConformiteResponse:
     """
     Appelle le LLM pour générer la matrice de conformité.
@@ -579,6 +623,49 @@ Génère la matrice de conformité complète au format JSON en te basant impéra
     )
 
 
+# ── RAG : helper LLM avec fallback (async) + endpoint ─────────────────────────────────
+
+def _extraire_json(contenu: str) -> dict:
+    """Même logique d'extraction que appeler_llm / appeler_llm_matrice, factorisée."""
+    match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", contenu, re.DOTALL)
+    if match:
+        json_str = match.group(1)
+    else:
+        start_idx, end_idx = contenu.find('{'), contenu.rfind('}')
+        if start_idx == -1 or end_idx <= start_idx:
+            raise ValueError(f"Pas de JSON trouvé. Début de la réponse: {contenu[:200]}")
+        json_str = contenu[start_idx:end_idx + 1]
+    return json.loads(json_str)
+
+
+async def invoquer_avec_fallback(messages: list, valider=None) -> dict:
+    """Essaie chaque modèle de MODELES_FALLBACK_SECOURS ; un JSON invalide ou rejeté par `valider`
+    déclenche le modèle suivant (comme pour les erreurs 429). Utilise ainvoke : ne bloque pas la boucle async."""
+    derniere_erreur = None
+    for modele in MODELES_FALLBACK_SECOURS:
+        try:
+            log.info(f"[IA] [RAG] Essai avec le modèle : {modele}")
+            reponse = await creer_llm(modele).ainvoke(messages)
+            data = _extraire_json(reponse.content)
+            if valider:
+                valider(data)
+            log.info(f"[IA] [RAG] Succès avec le modèle : {modele}")
+            return data
+        except Exception as e:
+            log.warning(f"[IA] [RAG] Échec avec le modèle {modele} : {e}")
+            derniere_erreur = e
+    raise HTTPException(
+        status_code=500,
+        detail=f"Impossible de générer une réponse valide. Dernière erreur : {derniere_erreur}"
+    )
+
+
+class MatriceRagRequest(BaseModel):
+    appel_offres_id: int
+    exigences: List[rag.ExigenceEntree]
+    documents_entreprise: List[rag.DocumentEntreprise]
+
+
 #Endpoints
 
 @app.post(
@@ -607,7 +694,7 @@ async def extraire(
         log.warning(f"[IA] Document vide ou illisible pour AO id={appel_offres_id}")
         return ExtractionIaResponse(appelOffresId=appel_offres_id)
 
-    resultat = appeler_llm(texte_cdc, appel_offres_id)
+    resultat = await asyncio.to_thread(extraire_par_blocs, texte_cdc, appel_offres_id)
 
     log.info(
         f"[IA] === Extraction terminée : "
@@ -662,6 +749,33 @@ async def generer_matrice(
         f"[IA] === Matrice terminée : "
         f"{len(resultat.lignes)} lignes, score={resultat.scoreConformite}% ==="
     )
+    return resultat
+
+
+@app.post(
+    "/matrice-conformite-rag",
+    response_model=MatriceConformiteResponse,
+    summary="Matrice de conformité par RAG (retrieval hybride sur les documents de l'entreprise)",
+    description="""
+    Reçoit en JSON les exigences DÉJÀ extraites (table exigence) et les documents de l'entreprise
+    (un par employé / projet / domaine). Pour chaque exigence : retrieval hybride (embeddings + mots-clés),
+    puis jugement du LLM ancré sur les seuls documents retrouvés. Le score reste calculé par calculer_score().
+    """
+)
+async def generer_matrice_rag(req: MatriceRagRequest) -> MatriceConformiteResponse:
+    log.info(f"[IA] === Début matrice RAG pour AO id={req.appel_offres_id} "
+             f"({len(req.exigences)} exigences, {len(req.documents_entreprise)} documents) ===")
+    try:
+        lignes = await rag.generer_lignes(req.exigences, req.documents_entreprise, invoquer_avec_fallback)
+    except RuntimeError as e:   # ex. sentence-transformers absent / modèle non téléchargeable
+        raise HTTPException(status_code=503, detail=f"Service d'embedding indisponible : {e}")
+
+    resultat = MatriceConformiteResponse(
+        appelOffresId=req.appel_offres_id,
+        scoreConformite=calculer_score(lignes),
+        lignes=lignes,
+    )
+    log.info(f"[IA] === Matrice RAG terminée : {len(resultat.lignes)} lignes, score={resultat.scoreConformite}% ===")
     return resultat
 
 

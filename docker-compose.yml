@@ -125,6 +125,7 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://tenderai-discovery:8761/eureka/
       # Le backend appelle directement le service IA (pas via le Gateway pour éviter une boucle)
       TENDERAI_IA-SERVICE_URL: http://tenderai-ai:8000
+      TENDERAI_RAG_ENABLED: "true"
     healthcheck:
       test: [ "CMD-SHELL", "curl -f http://localhost:8082/actuator/health || exit 1" ]
       interval: 10s
@@ -150,6 +151,10 @@ services:
     environment:
       # Le service IA télécharge les PDFs directement depuis le backend
       BACKEND_URL: http://tenderai-backend:8082
+      # tes variables existantes (clé API, URL du backend...) restent ici
+      HF_HOME: /models
+    volumes:
+      - hf_cache:/models
     env_file:
       - .env
 
@@ -175,3 +180,4 @@ services:
 volumes:
   tenderai_pgdata:
   tenderai_keycloak_data:
+  hf_cache:

@@ -34,3 +34,10 @@ langchain-openai==0.2.8   # Intégration OpenAI/OpenRouter compatible avec ChatO
 
 # Chargement des variables d'environnement depuis le fichier .env
 python-dotenv==1.0.1
+
+# RAG — embeddings multilingues (modèle intfloat/multilingual-e5-base, téléchargé depuis Hugging Face)
+# Installer torch en version CPU AVANT (voir Dockerfile) : sinon pip tire ~3 Go de dépendances CUDA
+sentence-transformers==6.3.0
+
+# langchain==0.3.7 refuse numpy 2.x (pip revient à 1.26.4) : on le fixe explicitement
+numpy>=1.26,<2

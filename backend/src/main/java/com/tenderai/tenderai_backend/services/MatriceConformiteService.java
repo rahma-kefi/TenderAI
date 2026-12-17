@@ -5,7 +5,9 @@ import com.tenderai.tenderai_backend.dto.MatriceConformiteResponse;
 import com.tenderai.tenderai_backend.entities.AppelOffres;
 import com.tenderai.tenderai_backend.entities.Certificat;
 import com.tenderai.tenderai_backend.entities.Employe;
+import com.tenderai.tenderai_backend.entities.Exigence;
 import com.tenderai.tenderai_backend.entities.ProjetEntreprise;
+import com.tenderai.tenderai_backend.enums.StatutValidation;
 import com.tenderai.tenderai_backend.repositories.*;
 import com.tenderai.tenderai_backend.exception.ServiceIndisponibleException;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
@@ -17,6 +19,7 @@ import org.apache.poi.xssf.usermodel.XSSFColor;        // AJOUT : couleur RGB pe
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.stereotype.Service;
@@ -29,8 +32,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 @Service
 public class MatriceConformiteService {
@@ -50,6 +57,8 @@ public class MatriceConformiteService {
     private final ProjetEntrepriseRepository projetEntrepriseRepository;
     private final CertificatService certificatService;
     private final AuditService auditService;
+    private final ExigenceRepository exigenceRepository;
+    private final boolean ragActive;   // tenderai.rag.enabled : true = matrice par RAG, false = ancien comportement
 
     public MatriceConformiteService(WebClient iaWebClient, AppelOffresService appelOffresService,
                                     com.tenderai.tenderai_backend.repositories.AppelOffresRepository appelOffresRepository,
@@ -59,7 +68,9 @@ public class MatriceConformiteService {
                                     DomaineCompetenceRepository domaineCompetenceRepository,
                                     ProjetRepository projetRepository,
                                     ProjetEntrepriseRepository projetEntrepriseRepository,
-                                    CertificatService certificatService, AuditService auditService) {
+                                    CertificatService certificatService, AuditService auditService,
+                                    ExigenceRepository exigenceRepository,
+                                    @Value("${tenderai.rag.enabled:false}") boolean ragActive) {
         this.iaWebClient = iaWebClient;
         this.appelOffresService = appelOffresService;
         this.appelOffresRepository = appelOffresRepository;
@@ -72,6 +83,8 @@ public class MatriceConformiteService {
         this.projetEntrepriseRepository = projetEntrepriseRepository;
         this.certificatService = certificatService;
         this.auditService = auditService;
+        this.exigenceRepository = exigenceRepository;
+        this.ragActive = ragActive;
     }
 
 
@@ -88,7 +101,7 @@ public class MatriceConformiteService {
                     List<com.tenderai.tenderai_backend.entities.Employe> employesDuPoste = entry.getValue();
 
                     int effectifTotal = employesDuPoste.size();
-                    
+
                     int maxExperience = employesDuPoste.stream()
                             .mapToInt(e -> e.getAnneesExperience() != null ? e.getAnneesExperience() : 0)
                             .max().orElse(0);
@@ -97,13 +110,13 @@ public class MatriceConformiteService {
                     java.util.Set<String> certificatsUniques = new java.util.HashSet<>();
 
                     for (Employe e : employesDuPoste) {
-                        employeCompetenceRepository.findByIdEmploye(e.getIdEmploye()).forEach(ec -> 
-                            competencesUniques.add(ec.getCompetence().getNom() + " (niv " + ec.getNiveauMaitrise() + "/5)")
+                        employeCompetenceRepository.findByIdEmploye(e.getIdEmploye()).forEach(ec ->
+                                competencesUniques.add(ec.getCompetence().getNom() + " (niv " + ec.getNiveauMaitrise() + "/5)")
                         );
-                        
+
                         certificatRepository.findByIdEmploye(e.getIdEmploye()).stream()
-                            .filter(certificatService::estValide)
-                            .forEach(c -> certificatsUniques.add(c.getNom() + " - " + c.getOrganisme()));
+                                .filter(certificatService::estValide)
+                                .forEach(c -> certificatsUniques.add(c.getNom() + " - " + c.getOrganisme()));
                     }
 
                     return Map.<String, Object>of(
@@ -165,26 +178,135 @@ public class MatriceConformiteService {
     }
 
 
-    @Transactional
-    @CircuitBreaker(name = INSTANCE_NAME, fallbackMethod = "genererMatriceFallback")
-    @Retry(name = INSTANCE_NAME, fallbackMethod = "genererMatriceFallback")
-    public MatriceConformiteResponse genererMatrice(Long appelOffresId) {
-        log.info("[Matrice] Début génération pour AO id={}", appelOffresId);
-
+    private MatriceConformiteResponse appelerIaClassique(Long appelOffresId) {
         byte[] pdfBytes = appelOffresService.telechargerDocumentInterne(appelOffresId);
 
         MultipartBodyBuilder bodyBuilder = new MultipartBodyBuilder();
         bodyBuilder.part("file", pdfBytes).filename("document.pdf").contentType(MediaType.APPLICATION_PDF);
         bodyBuilder.part("appel_offres_id", appelOffresId);
-        bodyBuilder.part("profil_entreprise", construireProfilEntreprise()); // AJOUT : ancrage sur les donnees reelles
+        bodyBuilder.part("profil_entreprise", construireProfilEntreprise());
 
-        MatriceConformiteResponse response = iaWebClient.post()
+        return iaWebClient.post()
                 .uri("/matrice-conformite")
                 .contentType(MediaType.MULTIPART_FORM_DATA)
                 .bodyValue(bodyBuilder.build())
                 .retrieve()
                 .bodyToMono(MatriceConformiteResponse.class)
                 .block();
+    }
+
+    private MatriceConformiteResponse appelerIaRag(Long appelOffresId) {
+        Map<String, Object> corps = Map.of(
+                "appel_offres_id", appelOffresId,
+                "exigences", construireExigences(appelOffresId),
+                "documents_entreprise", construireDocumentsEntreprise());
+
+        return iaWebClient.post()
+                .uri("/matrice-conformite-rag")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(corps)
+                .retrieve()
+                .bodyToMono(MatriceConformiteResponse.class)
+                .block();
+    }
+
+    /**
+     * Exigences DÉJÀ extraites et stockées en base : le RAG ne ré-extrait pas depuis le PDF.
+     * - Les exigences REJETÉES à la revue (faux positifs d'extraction, statut REJ) sont exclues ; ATT et VAL sont gardées.
+     * - "niveau" = Niveau.valeur, attendu de 1 (CRITIQUE) à 5 (FAIBLE) comme dans le prompt d'extraction.
+     *   VÉRIFIE avec : SELECT id_niveau, valeur FROM niveau;  Si ton échelle est inversée ou hors 1..5,
+     *   corrige ici (ex. 6 - valeur) : une valeur hors 1..5 fait échouer la requête en 422 (échec visible),
+     *   mais une échelle inversée serait silencieuse.
+     */
+    private List<Map<String, Object>> construireExigences(Long appelOffresId) {
+        return exigenceRepository.findByIdAppelOffres(appelOffresId).stream()
+                .filter(x -> x.getStatutValidation() != StatutValidation.REJ)
+                .map(this::versExigenceIa)
+                .toList();
+    }
+
+    private Map<String, Object> versExigenceIa(Exigence x) {
+        Integer valeur = x.getNiveau() != null ? x.getNiveau().getValeur() : null;
+        return Map.<String, Object>of(
+                "libelle", x.getLibelle(),
+                "description", x.getDescription() != null ? x.getDescription() : "",
+                "niveau", valeur != null ? valeur : 3);   // 3 = MOYENNE si le niveau est absent
+    }
+
+    /**
+     * Corpus de preuves : un document par employé, par projet réalisé et par domaine.
+     * - UN DOCUMENT PAR EMPLOYÉ (et non par poste) : « une même personne cumule 5 ans d'expérience ET la certification X »
+     *   reste vérifiable. L'agrégation par poste de construireProfilEntreprise() mélange les compétences de tous
+     *   les employés d'un poste et peut produire de faux CONFORME sur les exigences combinées.
+     * - Pas de nom d'employé : le texte part vers un LLM externe (OpenRouter).
+     * - Reconstruit à chaque génération -> certificats expirés et compteurs toujours à jour ; le service IA ne
+     *   ré-embedde que si le contenu a changé (cache par hash).
+     */
+    private List<Map<String, Object>> construireDocumentsEntreprise() {
+        List<Map<String, Object>> docs = new ArrayList<>();
+
+        int n = 1;
+        for (Employe e : employeRepository.findAll()) {
+            String poste = e.getPoste() != null ? e.getPoste().getIntitule() : "non assigné";
+            int experience = e.getAnneesExperience() != null ? e.getAnneesExperience() : 0;
+            String competences = employeCompetenceRepository.findByIdEmploye(e.getIdEmploye()).stream()
+                    .map(ec -> ec.getCompetence().getNom() + " (niv " + ec.getNiveauMaitrise() + "/5)")
+                    .collect(Collectors.joining(", "));
+            String certificats = certificatRepository.findByIdEmploye(e.getIdEmploye()).stream()
+                    .filter(certificatService::estValide)
+                    .map(c -> c.getNom() + " - " + c.getOrganisme())
+                    .collect(Collectors.joining(", "));
+            docs.add(Map.of(
+                    "id", "emp-" + n++,
+                    "type", "employe",
+                    "texte", "Employé — poste : " + poste + " ; expérience : " + experience + " ans"
+                            + " ; compétences : " + (competences.isBlank() ? "aucune" : competences)
+                            + " ; certifications valides : " + (certificats.isBlank() ? "aucune" : certificats)));
+        }
+
+        n = 1;
+        for (ProjetEntreprise pe : projetEntrepriseRepository.findAllWithEmployesAndDomaine()) {
+            Set<String> competences = new TreeSet<>();
+            if (pe.getEmployes() != null) {
+                for (Employe emp : pe.getEmployes()) {
+                    employeCompetenceRepository.findByIdEmploye(emp.getIdEmploye())
+                            .forEach(ec -> competences.add(ec.getCompetence().getNom()));
+                }
+            }
+            String domaine = pe.getDomaine() != null ? pe.getDomaine().getNom() : "non spécifié";
+            docs.add(Map.of(
+                    "id", "proj-" + n++,
+                    "type", "projet",
+                    "texte", "Projet réalisé : " + (pe.getTitre() != null ? pe.getTitre() : "")
+                            + " ; domaine : " + domaine
+                            + " ; description : " + (pe.getDescription() != null ? pe.getDescription() : "")
+                            + " ; équipe : " + (pe.getEmployes() != null ? pe.getEmployes().size() : 0) + " personnes"
+                            + " ; compétences : " + String.join(", ", competences)));
+        }
+
+        n = 1;
+        for (var dom : domaineCompetenceRepository.findAll()) {
+            docs.add(Map.of(
+                    "id", "dom-" + n++,
+                    "type", "domaine",
+                    "texte", "Domaine d'expertise : " + dom.getNom()
+                            + " ; " + dom.getAnneesExperience() + " ans d'expérience"
+                            + " ; projets : " + projetRepository.countByIdDomaine(dom.getIdDomaine())
+                            + " ; projets entreprise : " + projetEntrepriseRepository.countByIdDomaine(dom.getIdDomaine())));
+        }
+        return docs;
+    }
+
+
+    @Transactional
+    @CircuitBreaker(name = INSTANCE_NAME, fallbackMethod = "genererMatriceFallback")
+    @Retry(name = INSTANCE_NAME, fallbackMethod = "genererMatriceFallback")
+    public MatriceConformiteResponse genererMatrice(Long appelOffresId) {
+        log.info("[Matrice] Début génération pour AO id={} (mode {})", appelOffresId, ragActive ? "RAG" : "classique");
+
+        MatriceConformiteResponse response = ragActive
+                ? appelerIaRag(appelOffresId)
+                : appelerIaClassique(appelOffresId);
 
         if (response == null) {
             throw new ServiceIndisponibleException("Le service IA a retourné une réponse vide pour la matrice");
@@ -397,7 +519,7 @@ public class MatriceConformiteService {
                 } else {
                     c2.setCellStyle(styleRangee);      // style par défaut si valeur inconnue
                 }
-                
+
                 Cell c3 = row.createCell(3); c3.setCellValue(ligne.preuve());   c3.setCellStyle(styleRangee);
                 Cell c4 = row.createCell(4); c4.setCellValue(ligne.commentaire());  c4.setCellStyle(styleRangee);
 
