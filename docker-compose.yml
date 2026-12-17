@@ -125,6 +125,7 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://tenderai-discovery:8761/eureka/
       # Le backend appelle directement le service IA (pas via le Gateway pour éviter une boucle)
       TENDERAI_IA-SERVICE_URL: http://tenderai-ai:8000
+      TENDERAI_RAG_ENABLED: "true"
     healthcheck:
       test: [ "CMD-SHELL", "curl -f http://localhost:8082/actuator/health || exit 1" ]
       interval: 10s

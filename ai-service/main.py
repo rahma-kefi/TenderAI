@@ -17,6 +17,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from dotenv import load_dotenv
 
 import rag_conformite as rag
+import extraction_blocs as blocs
 
 try:
     from docx import Document as DocxDocument
@@ -60,8 +61,10 @@ OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 
 # Liste de secours (utilisée si l'API OpenRouter est injoignable au démarrage) ──
 MODELES_FALLBACK_SECOURS = [
-    "dots-studio/dots-3-note-preview:free",
-    "nvidia/nemotron-3.5-lightning:free",   # Rapide et fiable
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia/nemotron-3.5-lightning:free",   # Rapide et fiable (a répondu 200 dans les logs)
+    "meta/muse-ember-1.1:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
     "liquid/lfm-2.5-2.6b:free",
     "inclusionai/ling-3.0-flash-fin:free",
     "thinkingmachines/inkling:free",
@@ -478,6 +481,31 @@ Retourne le JSON structuré.""")
     )
 
 
+def extraire_par_blocs(texte_cdc: str, appel_offres_id: int) -> ExtractionIaResponse:
+    """
+    Extraction des lots, exigences et jalons, sans perdre la fin des longs documents.
+    - Texte <= blocs.SEUIL_BLOC_UNIQUE caractères : un seul appel, comportement d'origine.
+    - Texte plus long : découpage en blocs avec chevauchement, un appel au LLM par bloc, puis fusion et dédoublonnage.
+    Si un bloc échoue sur tous les modèles, l'extraction échoue (on ne renvoie jamais un résultat partiel silencieux).
+    """
+    if len(texte_cdc) <= blocs.SEUIL_BLOC_UNIQUE:
+        return appeler_llm(texte_cdc, appel_offres_id)
+
+    liste = blocs.decouper_en_blocs(texte_cdc)
+    log.info(f"[IA] Document long ({len(texte_cdc)} caractères) : extraction en {len(liste)} blocs")
+    resultats = []
+    for i, bloc in enumerate(liste, start=1):
+        log.info(f"[IA] Bloc {i}/{len(liste)} ({len(bloc)} caractères)")
+        try:
+            resultats.append(appeler_llm(bloc, appel_offres_id).model_dump())
+        except HTTPException as e:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Échec de l'extraction sur le bloc {i}/{len(liste)} : {e.detail}"
+            )
+    return ExtractionIaResponse(**blocs.fusionner_extractions(resultats, appel_offres_id))
+
+
 def appeler_llm_matrice(texte_cdc: str, appel_offres_id: int, profil_entreprise: str = "") -> MatriceConformiteResponse:
     """
     Appelle le LLM pour générer la matrice de conformité.
@@ -666,7 +694,7 @@ async def extraire(
         log.warning(f"[IA] Document vide ou illisible pour AO id={appel_offres_id}")
         return ExtractionIaResponse(appelOffresId=appel_offres_id)
 
-    resultat = appeler_llm(texte_cdc, appel_offres_id)
+    resultat = await asyncio.to_thread(extraire_par_blocs, texte_cdc, appel_offres_id)
 
     log.info(
         f"[IA] === Extraction terminée : "
